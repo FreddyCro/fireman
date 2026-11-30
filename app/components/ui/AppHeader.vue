@@ -4,7 +4,6 @@ import {
   NmdHeader,
   NmdHeaderShare,
   NmdMenu,
-  NmdMenuItem,
   NmdProgressbar,
 } from '@udn-digital-center/common-components';
 import { useShareUrls } from '@/utils/share';
@@ -27,17 +26,12 @@ const strHeader = useCopy().header;
       </ClientOnly>
       <NmdHamburger />
     </NmdHeader>
-    <!-- NmdMenuItem 一律 target="_blank"，放站內錨點會另開分頁，選單只放外部連結；語系切換另見 AppMenuLangs。 -->
+    <!-- NmdMenuItem 一律 target="_blank"，站內章節改用 AppMenuAnchor；語系切換另見 AppMenuLangs。 -->
     <NmdMenu>
       <AppMenuLangs />
-      <NmdMenuItem
-        v-for="item in strHeader.menu"
-        :key="item.title"
-        :to="item.link"
-        :is-current="item.isCurrent"
-      >
+      <AppMenuAnchor v-for="item in strHeader.menu" :key="item.anchor" :anchor="item.anchor">
         {{ item.title }}
-      </NmdMenuItem>
+      </AppMenuAnchor>
     </NmdMenu>
   </div>
 </template>

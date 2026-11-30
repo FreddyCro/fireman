@@ -25,22 +25,26 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({ src, alt: str.meifu.alt[i] ?
       </header>
     </PinText>
 
-    <!-- 重大火災 vs 殉職：pc 是捲動動畫，平板、手機沿用 pin 圖表 -->
-    <div class="sec-no-trapped__chart-pc">
+    <!--
+      重大火災 vs 殉職：pc 是捲動動畫，平板、手機沿用 pin 圖表。
+      以下到 dilemma 都是原地淡入淡出、一段接一段（__chain 疊跑道，pc 的圖表前後才接得上，見 NoTrapped.scss）
+    -->
+    <div class="sec-no-trapped__chart-pc sec-no-trapped__chain-pc">
       <NoTrappedFireChart :copy="str.fireChart" :alt="str.chart.alt" :note="str.chart.note" :source="str.chart.source" />
     </div>
     <div class="sec-no-trapped__chart-narrow">
       <PinChart :layout="CHART" :copy="str.chart" />
     </div>
 
-    <PinText>
+    <PinText class="sec-no-trapped__chain-pc">
       <div class="sec-no-trapped__text sec-no-trapped__text--pin">
         <p>{{ str.transition }}</p>
       </div>
     </PinText>
 
     <BlurTitle
-      class="sec-no-trapped__title"
+      id="no-trapped-title"
+      class="sec-no-trapped__title sec-no-trapped__chain"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"
       :svg-mob="str.titleSvgMob"
@@ -48,7 +52,7 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({ src, alt: str.meifu.alt[i] ?
       natural
       pin
     />
-    <PinText>
+    <PinText class="sec-no-trapped__chain">
       <div class="sec-no-trapped__text sec-no-trapped__text--pin sec-no-trapped__text--wide">
         <p>{{ str.dilemma }}</p>
       </div>
@@ -71,14 +75,14 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({ src, alt: str.meifu.alt[i] ?
       <p v-for="p in str.afterPriorities" :key="p">{{ p }}</p>
     </div>
 
-    <PinText blur>
+    <!-- 引言原地淡入（模糊變清楚）、原地淡出，接著「超哥故事」第一張插畫原地淡入 -->
+    <PinText class="sec-no-trapped__quote-pin" blur>
       <blockquote class="sec-no-trapped__quote">
         <span class="sec-no-trapped__quote-mark" aria-hidden="true">“</span>
         <p>{{ str.quote }}</p>
       </blockquote>
     </PinText>
-    <!-- 引言延伸的「超哥故事」捲動動畫 -->
-    <NoTrappedEscape />
+    <NoTrappedEscape class="sec-no-trapped__chain" />
 
     <div class="sec-no-trapped__text">
       <p v-for="p in str.meifu.paragraphs" :key="p">{{ p }}</p>

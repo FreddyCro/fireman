@@ -78,6 +78,7 @@ export const barX = (i: number) => CHART.barX0 + i * CHART.barPitch;
 
 // ── 時間軸：跑道進度 0～1 切成幾段，權重 ≈ 捲動距離 ──
 const PHASES = [
+  ['enter', 0.4], // 原地淡入（設計師回饋：圖表原地淡入再接綁捲動的動態）
   ['hold1', 0.6], // 設計稿 1 停留
   ['shrink', 2.2], // 1 → 2：火災點減少、殉職點增加、整組重新置中
   ['hold2', 0.6], // 設計稿 2 停留
@@ -85,6 +86,7 @@ const PHASES = [
   ['align', 1.2], // → 4：齊左、疊到圖表起點，圖表框淡入
   ['grow', 2.4], // → 5：長條與折線向右長出
   ['hold3', 0.5], // 設計稿 5 停留
+  ['exit', 0.4], // 原地淡出，接下一段原地淡入的文字
 ] as const;
 export type PhaseName = (typeof PHASES)[number][0];
 const TOTAL = PHASES.reduce((s, [, w]) => s + w, 0);
@@ -241,6 +243,8 @@ export interface FireChartState {
   compareOpacity: number;
   /** 設計稿 5 的圖表框 */
   chartOpacity: number;
+  /** 整個舞台：頭尾原地淡入、淡出 */
+  stageOpacity: number;
 }
 
 export function stateAt(p: number): FireChartState {
@@ -255,6 +259,7 @@ export function stateAt(p: number): FireChartState {
     compareOpacity: 1 - clamp01(collapse / 0.4),
     // 設計稿 4 的框是半透明，長出來時才變實；等點齊左（align 前半）之後才淡入，橘點橫移時不壓到註解
     chartOpacity: clamp01((align - 0.5) / 0.5) * 0.35 + clamp01(grow / 0.3) * 0.65,
+    stageOpacity: phase(p, 'enter') * (1 - phase(p, 'exit')),
   };
 }
 

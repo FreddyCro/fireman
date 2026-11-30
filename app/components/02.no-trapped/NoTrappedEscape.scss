@@ -3,11 +3,13 @@
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 
 .no-trapped-escape {
-  // 滿版：抵銷 .sec-no-trapped 的左右 padding
-  margin: 0 -26px 40px;
+  // 滿版：抵銷 .sec-no-trapped 的左右 padding。不寫 margin-top：接在引言後面往上疊（NoTrapped.scss __chain）
+  margin-inline: -26px;
+  margin-bottom: 40px;
 
   @include rwd-min('tablet') {
-    margin: 0 -40px 80px;
+    margin-inline: -40px;
+    margin-bottom: 80px;
   }
 
   &__caption {

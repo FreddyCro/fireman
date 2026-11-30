@@ -17,6 +17,7 @@ useScrollBlur(quote, quote);
 <template>
   <section id="manpower" class="sec-manpower">
     <BlurTitle
+      id="manpower-title"
       class="sec-manpower__title"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"

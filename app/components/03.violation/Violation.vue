@@ -16,6 +16,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
 <template>
   <section id="violation" class="sec-violation">
     <BlurTitle
+      id="violation-title"
       class="sec-violation__title"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"
@@ -24,7 +25,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
       natural
       pin
     />
-    <PinText>
+    <PinText class="sec-violation__chain">
       <div class="sec-violation__text sec-violation__text--pin">
         <p>{{ str.opening }}</p>
       </div>

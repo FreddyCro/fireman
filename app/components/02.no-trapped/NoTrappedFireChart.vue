@@ -1,6 +1,7 @@
 <!--
   02 重大火災 vs 殉職人數：pc 版捲動動畫（設計稿 CH 2726:218165，只有 pc；平板、手機沿用 ui/PinChart）。
   跑道 sticky 100svh，舞台是 1280×720 的設計座標，依視窗高度等比縮小。
+  舞台頭尾原地淡入、淡出（時間軸的 enter／exit 段），前後接的都是原地淡入淡出的段落（NoTrapped.scss 的 __chain-pc）。
   點、長條、折線用 Canvas 畫（3 萬多顆點），文字留在 HTML 跟著同一套座標；
   時間軸與版面在 utils/02.no-trapped/fireChart.ts。
 -->
@@ -168,7 +169,8 @@ onBeforeUnmount(() => {
 <template>
   <div class="no-trapped-fire-chart">
     <div ref="track" class="no-trapped-fire-chart__track" :style="{ '--track': TRACK_VH }">
-      <div class="no-trapped-fire-chart__stage">
+      <!-- 頭尾原地淡入、淡出；減少動態時不淡 -->
+      <div class="no-trapped-fire-chart__stage" :style="{ opacity: reduced ? 1 : state.stageOpacity }">
         <div
           class="no-trapped-fire-chart__frame"
           :style="{ width: `${FRAME.w}px`, height: `${FRAME.h}px`, '--scale': scale }"

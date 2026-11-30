@@ -7,8 +7,9 @@
 
   兩種模式：
   ・預設：元件進入視窗（start）到 end 之間完成清晰。
-  ・pin：外層 trackVh 高的跑道、內層 sticky 100svh 置中，pin 住的期間依跑道進度 blur，
-    進度到 clearAt 時全清、之後停留；往回捲會再糊回去。
+  ・pin：外層 trackVh 高的跑道、內層 sticky 100svh 置中，原地淡入 → 停留 → 原地淡出（usePinFade），
+    淡入的同時從模糊變清楚，進度到 clearAt 全清；往回捲會反向。
+    根元素的 data-anchor-at 是「大標完整顯示」的跑道進度，漢堡選單（AppMenuAnchor）跳到這裡。
   prefers-reduced-motion 時不做動畫、直接清晰。
 -->
 <script setup lang="ts">
@@ -40,6 +41,10 @@ const props = withDefaults(
     trackVh?: number;
     /** pin 模式：跑道進度到此比例時全清 */
     clearAt?: number;
+    /** pin 模式：跑道進度 0 → fadeInTo 淡入 */
+    fadeInTo?: number;
+    /** pin 模式：跑道進度 fadeOutAt → 1 淡出 */
+    fadeOutAt?: number;
   }>(),
   {
     svg: '',
@@ -51,13 +56,16 @@ const props = withDefaults(
     end: 'center 50%',
     pin: false,
     natural: false,
-    trackVh: 200,
-    clearAt: 0.6,
+    trackVh: 240,
+    clearAt: 0.45,
+    fadeInTo: 0.2,
+    fadeOutAt: 0.8,
   },
 );
 
 const assetUrl = useAssetUrl();
 const root = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
 const img = ref<HTMLElement | null>(null);
 
 // pin：跑道從貼頂到貼底、進度到 clearAt 全清；預設：元件本身從 start 到 end
@@ -68,11 +76,21 @@ useScrollBlur(
     ? { maxBlur: props.maxBlur, start: 'top top', end: 'bottom bottom', clearAt: props.clearAt }
     : { maxBlur: props.maxBlur, start: props.start, end: props.end },
 );
+if (props.pin) usePinFade(stage, root, { fadeInTo: props.fadeInTo, fadeOutAt: props.fadeOutAt });
+
+/** 全清之後、開始淡出之前的中點 */
+const anchorAt = props.pin ? (props.clearAt + props.fadeOutAt) / 2 : undefined;
 </script>
 
 <template>
-  <div ref="root" class="blur-title" :class="{ 'blur-title--pin': pin, 'blur-title--natural': natural }" :style="pin ? { '--track': trackVh } : undefined">
-    <div class="blur-title__stage">
+  <div
+    ref="root"
+    class="blur-title"
+    :class="{ 'blur-title--pin': pin, 'blur-title--natural': natural }"
+    :style="pin ? { '--track': trackVh } : undefined"
+    :data-anchor-at="anchorAt"
+  >
+    <div ref="stage" class="blur-title__stage">
       <component :is="tag" class="blur-title__title">
         <picture v-if="svg">
           <source v-if="svgMob" :media="`(max-width: ${TABLET_BREAKPOINTS - 0.02}px)`" :srcset="assetUrl(svgMob)" />
