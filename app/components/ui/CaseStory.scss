@@ -1,7 +1,7 @@
 // 案例區（ui/CaseStory.vue），設計稿 1110 定版。
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
 // pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500，情境圖 362 → 400。
-// pc（≥1280）：左 500（頂端齊右欄第一項，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
+// pc（≥1280）：左 500（頂端在右欄文件小字分隔線下 10，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
 // 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45（字距 0）、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）；英文內文、文件標題靠左字距 0。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 $text: #f0f0f0;
@@ -46,6 +46,13 @@ $ease: 0.3s ease;
     justify-content: center;
     margin-bottom: 80px;
     padding-top: 107px;
+  }
+
+  // 文件小字行數隨案例、語系而變，高度由 JS 量（--lead-h）
+  &__aside {
+    @include rwd-min('pc') {
+      padding-top: calc(var(--lead-h, 0px) + 10px);
+    }
   }
 
   // PC 左欄 sticky 盒只有內容高，右欄捲完就一起往上收，下一段不會多出空白。

@@ -79,6 +79,8 @@ const active = ref<number | null>(null);
 const steps = reactive<Record<string, number>>({});
 /** 左欄高度，PC sticky 垂直置中用 */
 const introH = ref(0);
+/** 右欄文件小字（含分隔線）高度，PC 左欄起始位置用 */
+const leadH = ref(0);
 
 let raf = 0;
 let resizeObs: ResizeObserver | null = null;
@@ -118,11 +120,16 @@ const onScroll = () => {
 };
 
 onMounted(() => {
-  resizeObs = new ResizeObserver(([e]) => {
-    introH.value = e?.contentRect.height ?? 0;
+  const lead = itemEls.value.find((n) => n.dataset.index === '0' && props.layout.items[0]?.kind === 'heading');
+  resizeObs = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      if (e.target === introBox.value) introH.value = e.contentRect.height;
+      else leadH.value = e.borderBoxSize[0]?.blockSize ?? 0;
+    }
     onScroll();
   });
   if (introBox.value) resizeObs.observe(introBox.value);
+  if (lead) resizeObs.observe(lead);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll, { passive: true });
   update();
@@ -137,7 +144,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px` }">
+  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }">
     <div class="case-story__aside">
       <div class="case-story__intro">
         <div ref="introBox" class="case-story__intro-box">
