@@ -14,6 +14,8 @@ export interface CaseOverlayArrow {
   y: number;
   /** 箭頭寬度（照片寬的百分比） */
   w: number;
+  /** 英文版的位置（英文疊字較長，箭頭要讓開） */
+  en?: Partial<Omit<CaseOverlayArrow, 'en' | 'src'>>;
 }
 
 export interface CaseOverlayText {
@@ -26,7 +28,13 @@ export interface CaseOverlayText {
   center?: boolean;
   /** 深色字（照片上方是淺色天空）；預設白字 */
   dark?: boolean;
+  /** 英文版覆蓋的設定（英文較長要換行） */
+  en?: Partial<Omit<CaseOverlayText, 'en'>>;
 }
+
+/** 疊字、箭頭依語系取版面：英文有給 en 就疊上去 */
+export const forLocale = <T extends { en?: Partial<T> }>(o: T, locale: string): T =>
+  locale === 'en' && o.en ? { ...o, ...o.en } : o;
 
 export type CaseItem =
   | { kind: 'heading'; id: string }

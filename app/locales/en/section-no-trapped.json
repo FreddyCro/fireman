@@ -1,11 +1,11 @@
 {
   "intro": {
-    "title": "27 Firefighters Killed in a Decade: Two Systemic Gaps That Keep Burning",
-    "lead": "National Fire Agency yearbooks show that major fires fell sharply over the past decade compared with the decade before, yet the number of firefighters killed on the fireground has only grown."
+    "title": "27 Firefighters Dead in a Decade: The Systemic Breaches Inside the Fire Service",
+    "lead": "According to the National Fire Agency’s annual reports, the number of major fires fell sharply over the past decade compared with the previous ten years. Yet the number of firefighters who died during fire rescue operations continued to rise."
   },
-  "transition": "The causes of firefighter deaths are complex. For this report we interviewed Dr. Chang Hsien-ho, along with Lin Chang-chih, secretary-general, and Cheng Shao-shu, deputy chair, of the Taiwan Firefighters' Rights Association, to look at fireground entry rules, factory safety, staffing and daily duties, and ask how to learn from past tragedies, reduce risk and save lives.",
+  "transition": "The factors behind firefighter deaths are complex. For this special report, we spoke with Ray Hsienho Chang, Ph.D., as well as Lin Chang-chih, secretary-general of the National Association for Firefighters’ Rights (NAFR), and Cheng Shao-shu, its vice chair. From decisions about entering burning buildings and industrial safety to staffing, deployment, and routine duties, we examine how lessons from past tragedies can help reduce risks and save lives.",
   "dilemma": "Firefighting is a job that puts lives at risk. When no one is trapped in a burning building, but the spreading fire threatens to cause more property damage, how should commanders weigh the risks? Firefighters often face a difficult choice: Is it safer to act, or to hold back?",
-  "title": "Fires With No One Trapped",
+  "title": "If No One Is Trapped, Why Send Firefighters Inside?",
   "titleSvg": "/img/no-trapped/title0101_en_pc.svg",
   "titleSvgNarrow": "/img/no-trapped/title0101_en_pad.svg",
   "titleSvgMob": "/img/no-trapped/title0101_en_mob.svg",
@@ -73,25 +73,27 @@
     }
   },
   "story": {
-    "_story": "first paragraph contains a link: before + link + after form one sentence",
+    "_story": "first paragraph contains a link: before + link + after",
     "first": {
-      "before": "Dr. Chang Hsien-ho, now a tenured associate professor at Embry-Riddle Aeronautical University's Worldwide Campus, once wrote in ",
-      "link": "United Daily News' Opinion column",
+      "before": "Dr. Chang Hsien-ho, now a tenured associate professor at Embry-Riddle Aeronautical University’s Worldwide Campus in the United States, recalled this question in ",
+      "link": "a column for UDN’s Opinion platform",
       "href": "https://opinion.udn.com/opinion/story/6663/2804816",
-      "after": " about a question a classmate asked him while he was studying in the United States in 2005. It has stayed with him ever since."
+      "after": ". If no one is trapped inside, why send firefighters in and risk their lives just to put the fire out sooner? A classmate asked him while he was studying in the U.S. in 2005. The exchange left a lasting impression."
     },
     "rest": [
-      "At the time, a fierce apartment fire was about to burn the building to the ground. No firefighters went inside; they only sprayed water from the perimeter to stop it spreading. In class the next day he asked a classmate why they had not gone in to attack the seat of the fire. The classmate shot back: \"Nobody was trapped. Why send firefighters in to risk their lives just to put it out a little sooner?\" He was struck by how different this was from Taiwan. Just months before he left for the US, a fire had broken out at an illegal electrical factory in Sanxia, then Taipei County. A firefighter went in alone to look for the fire's source in a building with no one trapped, and did not come out alive."
+      "A massive apartment fire had broken out, and the building appeared on the verge of being completely destroyed. No firefighters entered. Instead, they sprayed water from outside to keep the flames from spreading.",
+      "In class the following day, Chang asked the student sitting beside him why the firefighters had not gone inside to attack the fire at its source. His classmate’s response revealed a striking contrast with firefighting practices in Taiwan.",
+      "Just months before Chang left for the U.S., a major fire had broken out at an illegally built electrical equipment factory in Sanxia, then part of Taipei County. A firefighter entered alone to locate the source of the fire, even though no one was trapped inside. He died in the line of duty."
     ]
   },
   "profile": {
-    "name": "Dr. Chang Hsien-ho",
-    "bio": "Tenured associate professor at Embry-Riddle Aeronautical University's Worldwide Campus. A former section chief at the New Taipei City Fire Department, he went on to earn his doctorate in the US and has taken part in major disaster research and response-policy planning in both the US and Taiwan.",
+    "name": "Ray Hsienho Chang, Ph.D.",
+    "bio": "Dr. Ray Hsienho Chang is an internationally recognized disaster management and emergency response expert, scholar, and former fire service leader. He previously served as a Battalion Captain (Division Chief) with Taiwan’s New Taipei City Fire Department before earning his Ph.D. in Disaster Science and Management from the University of Delaware in the United States. He subsequently served as a tenured Associate Professor and Program Chair at Embry-Riddle Aeronautical University’s Worldwide Campus. His expertise spans disaster preparedness and response, emergency management systems, incident command, emergency operations centers, and disaster response policy. He continues to contribute to disaster preparedness initiatives, research, and professional collaborations in the United States and Taiwan.",
     "alt": "Dr. Chang Hsien-ho during the interview"
   },
   "priorities": {
     "_priorities": "svg is the Chinese artwork (number, Chinese title and English subtitle are all in the image); when svg is empty the title / sub text is rendered instead",
-    "lead": "Dr. Chang points to the three incident priorities used in the United States:",
+    "lead": "In our interview, Chang outlined three priorities that guide emergency response in the United States:",
     "items": [
       {
         "svg": "",
@@ -111,10 +113,11 @@
     ]
   },
   "afterPriorities": [
-    "Dr. Chang stresses that when the risk to firefighters is likely to rise, commanders must assess carefully rather than rushing to shrink the fire or protect property. This order of priorities should hold from training through to the fireground, and firefighters should not have to pay for management failures that could have been controlled. Since Taiwan passed the three firefighter-rights amendments in 2019, neglecting risk assessment can lead to serious casualties.",
-    "On the experience of front-line crews in recent years, Cheng Shao-shu shared the account of an anonymous firefighter, nicknamed Chao, who narrowly escaped a factory fire."
+    "Chang stressed that any increase in the risk of firefighter injury or death requires careful assessment. Decisions should not be driven solely by the desire to bring an incident under control quickly or protect property.",
+    "These priorities must guide both training and emergency operations. Firefighters should not bear the consequences of preventable failures in management. This is especially important following Taiwan’s passage of legislation protecting three key firefighter rights in 2019: neglecting risk assessment can lead to devastating casualties.",
+    "Drawing on recent frontline experiences, NAFR (National Association for Firefighters' Rights) vice chair Cheng Shao-shu shared the account of a firefighter identified here by the pseudonym “Chao,” who narrowly escaped death during a factory fire."
   ],
-  "quote": "I once went into a factory with no one trapped. I heard an explosion and a rush of gas. I yelled run! We scrambled out on our hands and knees......",
+  "quote": "“I went into a factory where no one was trapped. Then I heard an explosion and the sound of gas rushing out. I shouted, ‘Run!’ We scrambled out…”",
   "escape": {
     "_note": "Draft translation, pending copy review",
     "fire": "Chao-ge says it was the closest brush with death he has had in recent years. The factory had already been burning for a day; by the second day it was a total wreck......",
@@ -129,13 +132,13 @@
   },
   "meifu": {
     "paragraphs": [
-      "Years on, fireground risk assessment for firefighter safety has not fully changed even after the right-to-retreat amendment. But Cheng Shao-shu points to the 2022 Meifu warehouse fire, fought defensively, as a case where the risk assessment was more cautious.",
-      "Crews advanced slowly from outside. The fire burned for 21 days before it was out, and the stench hung over the whole neighbourhood. The commander withstood pressure from residents and local politicians, refusing to chase a quick knockdown and putting firefighters' lives first."
+      "Years later, on-site commanders' approach to assessing risks to firefighters has not completely changed, even after legal reforms gave firefighters the right to withdraw from dangerous situations. However, Cheng Shao-shu, vice chairman of the Firefighters' Rights Promotion Association, pointed to the 2022 Meifu warehouse fire as an example of a more cautious approach to risk assessment.",
+      "Firefighters adopted a defensive strategy, gradually fighting the fire from the outside. It took 21 days to extinguish the blaze, with foul odors spreading across nearby communities. Despite pressure from local residents and elected officials, the incident commander prioritized firefighters' lives over putting out the fire as quickly as possible."
     ],
     "alt": [
       "The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department",
       "Firefighters on an aerial ladder putting out the smouldering fourth-floor cold store on the south side of the Meifu warehouse"
     ],
-    "caption": "The fourth-floor cold store on the south side of the Meifu warehouse smouldered until the operator removed the sealed steel panels, letting firefighters finally reach the fire. Photo: Yang Chan-hua"
+    "caption": "A fire smoldered in a fourth-floor freezer room on the south side of the Meifu warehouse. Firefighters were only able to put out the flames after the company removed tightly sealed steel panels. Photo: Reporter Yang Chan-hua / Taoyuan Fire Department"
   }
 }

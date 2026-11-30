@@ -3,7 +3,7 @@
   都在 scroll handler 裡即時量位置：active 會改變高度、推動下方素材，事先算好的 ScrollTrigger 會失準。
 -->
 <script setup lang="ts">
-import { isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
+import { forLocale, isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import './CaseStory.scss';
 
@@ -39,8 +39,20 @@ const MQ_PAD = `(max-width: ${PC_BREAKPOINTS - 0.02}px)`;
 /** body 依 **…** 切段：偶數段一般文字、奇數段重點 */
 const bodyParts = computed(() => props.copy.body.split(/\*\*(.+?)\*\*/));
 
+const { locale } = useI18n();
+
 const items = computed(() =>
-  props.layout.items.map((it, index) => ({ ...it, index, copy: props.copy.items[it.id] ?? ({} as ItemCopy) })),
+  props.layout.items.map((it, index) => {
+    const copy = props.copy.items[it.id] ?? ({} as ItemCopy);
+    if (it.kind !== 'photo') return { ...it, index, copy };
+    return {
+      ...it,
+      index,
+      copy,
+      overlayText: it.overlayText && forLocale(it.overlayText, locale.value),
+      arrows: it.arrows?.map((a) => forLocale(a, locale.value)),
+    };
+  }),
 );
 
 /** steps item 目前這一步的標題與溫度計文字 */
@@ -196,7 +208,11 @@ onBeforeUnmount(() => {
           <p
             v-if="it.overlayText && it.copy.overlay"
             class="case-story__overlay"
-            :class="{ 'case-story__overlay--center': it.overlayText.center, 'case-story__overlay--dark': it.overlayText.dark }"
+            :class="{
+              'case-story__overlay--wrap': it.overlayText.w,
+              'case-story__overlay--center': it.overlayText.center,
+              'case-story__overlay--dark': it.overlayText.dark,
+            }"
             :style="{
               left: `${it.overlayText.x}%`,
               top: `${it.overlayText.y}%`,
