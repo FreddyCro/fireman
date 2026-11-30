@@ -2,7 +2,8 @@
 // 設計稿：CH「Frame 1321314697」（2726:218165）五個 1280×720 畫面＋註記；座標全部是該 frame 的設計 px。
 //   1 前 10 年：火災點 7 塊（每塊 5000 點、50×100 排）＋殉職 17 顆（20px、間距 30、一排 5 顆）
 //   2 近 10 年：火災點剩 3 塊、殉職往上長到 27 顆，整組重新置中
-//   3 火災只剩左上一顆、殉職只剩左下一顆 → 4 齊左、疊到折線起點與第一根長條底部 → 5 長條與折線向右長出
+//   3 火災點一列一列依序消失（由右下往左上）只剩左上一顆、殉職只剩左下一顆；全部收完那顆白點才放大
+//   → 4 齊左、疊到折線起點與第一根長條底部 → 5 長條與折線向右長出
 // 平板、手機沿用 ui/PinChart（設計師：只改 pc）。
 
 // ── 逐年資料：從設計稿 5 的向量反推（長條 7 人 = 295.137px、折線 7000 件 = 295.137px）──
@@ -24,7 +25,8 @@ export const PERIODS = [
 
 // ── 版面（設計 px，1280×720 frame）──
 export const FRAME = { w: 1280, h: 720 };
-export const COLOR = { fire: '#FFEDD9', death: '#FF6600', line: '#FFFFFF' };
+/** 火災點純白（設計師回饋，原本 #FFEDD9） */
+export const COLOR = { fire: '#FFFFFF', death: '#FF6600', line: '#FFFFFF' };
 
 /** 圓點區：上緣 186.5、下緣 570.5（高 384） */
 const AREA_TOP = 186.5;
@@ -82,7 +84,8 @@ const PHASES = [
   ['hold1', 0.6], // 設計稿 1 停留
   ['shrink', 2.2], // 1 → 2：火災點減少、殉職點增加、整組重新置中
   ['hold2', 0.6], // 設計稿 2 停留
-  ['collapse', 1.2], // → 3：只剩兩顆點，文字淡出
+  ['collapse', 1.2], // → 3：依序收到只剩兩顆點，文字淡出
+  ['enlarge', 0.4], // 收完之後，左上那顆白點才放大
   ['align', 1.2], // → 4：齊左、疊到圖表起點，圖表框淡入
   ['grow', 2.4], // → 5：長條與折線向右長出
   ['hold3', 0.5], // 設計稿 5 停留
@@ -134,14 +137,6 @@ export interface FireDots {
   keep: number;
   removed: number;
   survivors: number;
-}
-
-/** 固定種子的亂數，畫面每次一樣 */
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  };
 }
 
 /**
@@ -208,14 +203,11 @@ export function buildFireDots(): FireDots {
   const keepK = Math.floor((topLeft.keep - 1) / BLOCK.cols) * BLOCK.cols;
   const keep = index.get(`0,0,${keepK}`)!;
 
-  // → 3：其他留下的點隨機消失
-  const rand = rng(20261126);
+  // → 3：其他留下的點依排列順序消失（設計師回饋：跟殉職圓點一樣排列狀減少，不要隨機）：
+  // 由下而上一列一列，每列由右而左（下排兩塊同一列一起收），最後一列收到左上那一顆為止
   const pool: number[] = [];
   for (let j = 0; j < n; j++) if (shrinkRank[j]! < 0 && j !== keep) pool.push(j);
-  for (let j = pool.length - 1; j > 0; j--) {
-    const s = Math.floor(rand() * (j + 1));
-    [pool[j], pool[s]] = [pool[s]!, pool[j]!];
-  }
+  pool.sort((a, b) => y[b]! - y[a]! || x[b]! - x[a]!);
   pool.forEach((j, r) => (collapseRank[j] = r));
 
   return { x, y, shrinkRank, collapseRank, keep, removed: rank, survivors: pool.length + 1 };
@@ -235,7 +227,10 @@ export function deathDot(i: number, groupX: number) {
 export interface FireChartState {
   /** 1 → 2 的進度（點的增減、置中、數字） */
   shrink: number;
+  /** → 3 依序消失的進度 */
   collapse: number;
+  /** 收完之後左上白點放大的進度 */
+  enlarge: number;
   align: number;
   /** 長出來的位置：0 → YEARS.length */
   grow: number;
@@ -254,6 +249,7 @@ export function stateAt(p: number): FireChartState {
   return {
     shrink: phase(p, 'shrink'),
     collapse,
+    enlarge: phase(p, 'enlarge'),
     align,
     grow: grow * YEARS.length,
     compareOpacity: 1 - clamp01(collapse / 0.4),
@@ -332,9 +328,9 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: 
       ctx.arc(lerp(d0x, deathTarget.x, ax), lerp(d0y, deathTarget.y, ay), DEATH_DOT / 2, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 火災主角點：→3 從 1px 長成 10px
-    const r = lerp(FIRE_DOT / 2, 5, smooth(s.collapse));
-    ctx.fillStyle = s.collapse > 0 ? COLOR.line : COLOR.fire;
+    // 火災主角點：其他點收完之後才從 1px 長成 10px
+    const r = lerp(FIRE_DOT / 2, 5, smooth(s.enlarge));
+    ctx.fillStyle = COLOR.fire;
     ctx.beginPath();
     if (r < 1) ctx.rect(keepX - FIRE_DOT / 2, keepY - FIRE_DOT / 2, FIRE_DOT, FIRE_DOT);
     else ctx.arc(lerp(keepX, fireTarget.x, ax), lerp(keepY, fireTarget.y, ay), r, 0, Math.PI * 2);
