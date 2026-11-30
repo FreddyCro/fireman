@@ -1,8 +1,8 @@
 // 案例區（ui/CaseStory.vue），設計稿 1110 定版。
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
-// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500。
-// pc（≥1280）：左 500（sticky 置中）＋ 間距 40 ＋ 右 500；右欄素材 400 → active 500，排列間距 20。
-// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）。
+// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500，情境圖 362 → 400。
+// pc（≥1280）：左 500（頂端齊右欄第一項，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
+// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45（字距 0）、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）；英文內文、文件標題靠左字距 0。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 $text: #f0f0f0;
 $orange: #ed7223;
@@ -45,13 +45,15 @@ $ease: 0.3s ease;
     column-gap: 40px;
     justify-content: center;
     margin-bottom: 80px;
+    padding-top: 107px;
   }
 
-  // PC 左欄 sticky 盒只有內容高，右欄捲完就一起往上收，下一段不會多出空白
+  // PC 左欄 sticky 盒只有內容高，右欄捲完就一起往上收，下一段不會多出空白。
+  // 比畫面高時改成底部貼齊視窗底才定住，否則上半段看不到
   &__intro {
     @include rwd-min('pc') {
       position: sticky;
-      top: calc(50vh - var(--intro-h, 0px) / 2);
+      top: min(calc(50vh - var(--intro-h, 0px) / 2), calc(100vh - var(--intro-h, 0px)));
     }
   }
 
@@ -111,7 +113,6 @@ $ease: 0.3s ease;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
-    letter-spacing: 0.14em;
     color: #f5f5f5;
   }
 
@@ -123,7 +124,6 @@ $ease: 0.3s ease;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
-    letter-spacing: 0.1em;
     color: #f5f5f5;
 
     @include rwd-min('tablet') {
@@ -140,6 +140,12 @@ $ease: 0.3s ease;
     letter-spacing: 0.1em;
     color: #f5f5f5;
     text-align: justify;
+
+    // 英文齊頭齊尾會把字距硬撐開
+    &:lang(en) {
+      letter-spacing: 0;
+      text-align: left;
+    }
   }
 
   &__em {
@@ -172,7 +178,6 @@ $ease: 0.3s ease;
 
     @include rwd-min('pc') {
       margin: 0;
-      padding: 107px 0 0;
     }
   }
 
@@ -195,13 +200,14 @@ $ease: 0.3s ease;
     width: var(--w-wide);
 
     @include rwd-min('tablet') {
+      --w-active: 80%; // 400 / 500
       width: 72.4%; // 362 / 500
     }
   }
 
   // 放在 steps 之後，active 才蓋得過
   &__item--active {
-    width: 100%;
+    width: var(--w-active, 100%);
     margin: var(--gap-grow) 0;
   }
 
@@ -224,6 +230,11 @@ $ease: 0.3s ease;
     letter-spacing: 0.1em;
     text-align: center;
     border-bottom: 1px solid $text;
+
+    &:lang(en) {
+      letter-spacing: 0;
+      text-align: left;
+    }
   }
 
   // pad、mob 稿還是舊的單行版，沿用 pc 的行高
