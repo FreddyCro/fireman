@@ -139,6 +139,17 @@ $column: 620px;
       gap: 22px;
       align-items: flex-start;
     }
+
+    // 英文簡歷長很多：EN pc 稿整張卡 820 寬、照片與文字間距 20（pad、mob 沒有新版英文稿，沿用中文欄寬）
+    &:lang(en) {
+      @include rwd-min('tablet') {
+        gap: 20px;
+      }
+
+      @include rwd-min('pc') {
+        max-width: 820px;
+      }
+    }
   }
 
   &__profile-img {
@@ -159,14 +170,23 @@ $column: 620px;
 
     @include rwd-min('tablet') {
       padding-top: 16px;
+
+      &:lang(en) {
+        padding-top: 0;
+      }
     }
   }
 
+  // 英文字級照 EN pc 稿（18、12/20），pad、mob 沒有新版英文稿，同樣套用
   &__profile-name {
     margin: 0 0 5px;
     font-size: 22px;
     line-height: 30px;
     letter-spacing: 0.1em;
+
+    &:lang(en) {
+      font-size: 18px;
+    }
   }
 
   &__profile-bio {
@@ -174,6 +194,11 @@ $column: 620px;
     font-size: 15px;
     line-height: 25px;
     text-align: justify;
+
+    &:lang(en) {
+      font-size: 12px;
+      line-height: 20px;
+    }
   }
 
   // ── 3 項災害應變順序 ──
@@ -299,6 +324,11 @@ $column: 620px;
   &__quote-mark {
     display: block;
     line-height: 1;
+
+    // 英文稿引號寫在句子裡
+    &:lang(en) {
+      display: none;
+    }
   }
 
   // ── 美福倉儲照片：mob 上下疊、tablet 以上並排 ──

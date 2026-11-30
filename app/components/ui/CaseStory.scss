@@ -338,8 +338,12 @@ $ease: 0.3s ease;
     white-space: nowrap;
   }
 
+  &__overlay--wrap {
+    line-height: calc(25 / 18);
+    white-space: normal;
+  }
+
   &__overlay--center {
-    font-weight: 500;
     line-height: 1.4;
     letter-spacing: 0.1em;
     text-align: center;
@@ -348,6 +352,7 @@ $ease: 0.3s ease;
   }
 
   &__overlay--dark {
+    font-weight: 500;
     color: #404040;
   }
 
