@@ -3,6 +3,7 @@
   "titleSvg": "/img/violation/title0101_en_pc.svg",
   "titleSvgNarrow": "/img/violation/title0101_en_pad.svg",
   "titleSvgMob": "/img/violation/title0101_en_mob.svg",
+  "opening": "According to the 2025 Annual Fire Statistics Report, the number of major fires (A1 and A2) has declined over the past decade. However, fires at factories and warehouses have risen sharply, exposing firefighters to greater risks and more unpredictable conditions. This makes strict government inspections of factories operating illegally especially important to prevent fires before they start.",
   "cases": {
     "pingtung": {
       "date": "September 22, 2023",
