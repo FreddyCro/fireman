@@ -11,6 +11,8 @@ interface ItemCopy {
   text?: string;
   alt?: string;
   overlay?: string;
+  /** doc：英文版報紙翻譯 */
+  translation?: string;
   steps?: Record<string, { title?: string; label?: string }>;
 }
 
@@ -169,6 +171,10 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             loading="lazy"
           />
+          <!-- 英文版報紙翻譯：疊在剪報底部，active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
+          <div v-if="it.copy.translation" class="case-story__translation">
+            <p class="case-story__translation-text">{{ it.copy.translation }}</p>
+          </div>
         </div>
 
         <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">

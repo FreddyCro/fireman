@@ -65,6 +65,9 @@
       "items": {
         "heading": {
           "text": "United Daily News published a report in its print edition the day after the fire."
+        },
+        "clipping": {
+          "translation": "A senior fire officer said that although no one was trapped at the time, firefighters must not only put out fires but also prevent them from spreading. If they fail to actively locate the source of a fire because no one is trapped, and the fire spreads and causes further property damage, factory owners could accuse them of neglecting their duties. “They're damned if they do and damned if they don't.”"
         }
       }
     }

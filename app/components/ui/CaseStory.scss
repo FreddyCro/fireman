@@ -270,6 +270,49 @@ $ease: 0.3s ease;
     }
   }
 
+  // 英文版報紙翻譯（EN 設計稿 2813:579）：剪報放大到 500 寬時，底部滿版框、Sans Regular 12/20、白字、
+  // 內距 4 / 17 / 4 / 16；底色 #525252 80% multiply。字級隨剪報寬度縮放（12 / 500），手機最小 10px。
+  // 只在 active 出現：平常的剪報太小（mob 262 寬）讀不了。
+  // 底色與文字分開淡入：opacity 若加在整個框上，框會自成一層先合成，底色的 multiply 碰不到後面的剪報
+  // （同 FEEDBACK_1 ending 導購火的黑框問題）。
+  &__translation {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 0.8cqw 3.4cqw 0.8cqw 3.2cqw;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: #525252;
+      mix-blend-mode: multiply;
+      opacity: 0;
+      transition: opacity $ease;
+    }
+
+    .case-story__item--active &::before {
+      opacity: 0.8;
+    }
+  }
+
+  &__translation-text {
+    position: relative;
+    margin: 0;
+    font-size: max(10px, 2.4cqw);
+    font-weight: 400;
+    line-height: calc(20 / 12);
+    color: #fff;
+    opacity: 0;
+    transition: opacity $ease;
+
+    .case-story__item--active & {
+      opacity: 1;
+    }
+  }
+
   &__arrow {
     position: absolute;
     display: block;
