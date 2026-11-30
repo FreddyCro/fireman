@@ -26,28 +26,18 @@ export const PHOTOS: CollagePhoto[] = [
   { id: 'search2', src: '/img/ending/photo-chengzhong-search2.jpg' },
   { id: 'feili', src: '/img/ending/photo-feili.jpg' },
   { id: 'sleep2', src: '/img/ending/photo-chengzhong-sleep2.jpg', zoom: true },
+  { id: 'gear', src: '/img/ending/photo-jingpeng-gear.jpg' },
 ];
 
-/** 最後一幕：照片 pin 在中央，捲動中與導購交叉淡入淡出 */
+/** 最後一幕：最後一張照片捲到畫面中央時整個拼貼定住，照片全部淡出後才淡入導購 */
 export const FINALE = {
   id: 'gear',
-  src: '/img/ending/photo-jingpeng-gear.jpg',
-  /** 一開始接在拼貼下方的位置與寬度（mob 寬度 null＝滿版） */
-  start: {
-    mob: { top: 20, w: null },
-    pad: { top: 37, w: 103 },
-    pc: { top: 62, w: 171 },
-  },
-  /** 移到畫面中央後的寬度 */
-  w: { mob: 260, pad: 171, pc: 171 },
-  /** 高 / 寬 */
-  ratio: 436 / 342,
-  /** 從起點移到畫面中央的捲動距離 */
-  moveVh: 60,
-  /** 在中央停多久才開始淡出 */
-  holdVh: 100,
-  /** 淡出到導購的捲動距離 */
-  fadeVh: 60,
+  /** 定住後多久才開始淡出 */
+  holdVh: 60,
+  /** 照片淡出 */
+  outVh: 60,
+  /** 導購淡入 */
+  inVh: 50,
   /** 導購出現後再停多久才鬆開 */
   afterVh: 40,
 };
@@ -72,7 +62,7 @@ export type Breakpoint = 'mob' | 'pad' | 'pc';
 export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
   // mob 大圖不縮，照片滿版往下排
   mob: {
-    frame: { x: 0, y: 0, w: 414, h: 3301, overlap: 500 },
+    frame: { x: 0, y: 0, w: 414, h: 3849, overlap: 500 },
     stack: [
       { id: 'hero', x: 0, y: 0, w: 414, h: 500 },
       { id: 'rest', x: 0, y: 520, w: 414, h: 472 },
@@ -82,11 +72,12 @@ export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
       { id: 'luzhou', x: 0, y: 2205, w: 414, h: 466 },
       { id: 'sleep2', x: 0, y: 2691, w: 414, h: 276 },
       { id: 'feili', x: 0, y: 2987, w: 414, h: 314 },
+      { id: 'gear', x: 0, y: 3321, w: 414, h: 528 },
     ],
   },
   // pad 沒有大圖縮小的稿，hero 照 pc 等比
   pad: {
-    frame: { x: 0, y: 55, w: 768, h: 866, overlap: 256, maxW: 768 },
+    frame: { x: 0, y: 55, w: 768, h: 1035, overlap: 256, maxW: 768 },
     stack: [
       { id: 'sleep', x: 39, y: 359, w: 119, h: 128 },
       { id: 'sleep2', x: 176, y: 772, w: 224, h: 149 },
@@ -99,10 +90,11 @@ export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
       { id: 'search2', x: 649, y: 656, w: 119, h: 137 },
       { id: 'rest', x: 148, y: 248, w: 153, h: 175 },
       { id: 'feili', x: 455, y: 717, w: 202, h: 154 },
+      { id: 'gear', x: 333, y: 959, w: 103, h: 131 },
     ],
   },
   pc: {
-    frame: { x: 0, y: 92, w: 1280, h: 1444, overlap: 426, maxW: 1280 },
+    frame: { x: 0, y: 92, w: 1280, h: 1724, overlap: 426, maxW: 1280 },
     stack: [
       { id: 'sleep', x: 65, y: 598, w: 198, h: 213 },
       { id: 'sleep2', x: 293, y: 1287, w: 374, h: 249 },
@@ -115,6 +107,7 @@ export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
       { id: 'search2', x: 1082, y: 1094, w: 198, h: 229 },
       { id: 'rest', x: 246, y: 414, w: 255, h: 291 },
       { id: 'feili', x: 759, y: 1195, w: 337, h: 256 },
+      { id: 'gear', x: 555, y: 1598, w: 171, h: 218 },
     ],
   },
 };
