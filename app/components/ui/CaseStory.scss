@@ -2,7 +2,7 @@
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
 // pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500。
 // pc（≥1280）：左 500（sticky 置中）＋ 間距 40 ＋ 右 500；右欄素材 400 → active 500，排列間距 20。
-// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35。
+// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 $text: #f0f0f0;
 $orange: #ed7223;
@@ -226,6 +226,15 @@ $ease: 0.3s ease;
     border-bottom: 1px solid $text;
   }
 
+  // pad、mob 稿還是舊的單行版，沿用 pc 的行高
+  &__doc-title--lines {
+    line-height: 25px;
+  }
+
+  &__doc-line {
+    display: block;
+  }
+
   &__quote {
     margin: 0;
     font-size: 20px;
@@ -350,7 +359,7 @@ $ease: 0.3s ease;
     margin: 0;
   }
 
-  // 沒有標題的步驟（屏東 c）保留一行高，圖不跳動
+  // 某一步缺標題時仍保留一行高，換圖時不跳動
   &__steps-title {
     min-height: 36px;
     transition: padding $ease;

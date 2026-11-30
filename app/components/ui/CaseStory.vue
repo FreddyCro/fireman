@@ -9,6 +9,8 @@ import './CaseStory.scss';
 
 interface ItemCopy {
   text?: string;
+  /** heading 分行（報告名＋日期），取代 text */
+  lines?: string[];
   alt?: string;
   overlay?: string;
   /** doc：英文版報紙翻譯 */
@@ -157,7 +159,10 @@ onBeforeUnmount(() => {
         :class="[`case-story__item--${it.kind}`, { 'case-story__item--active': active === it.index }]"
         :data-index="it.index"
       >
-        <p v-if="it.kind === 'heading'" class="case-story__doc-title">{{ it.copy.text }}</p>
+        <p v-if="it.kind === 'heading' && it.copy.lines" class="case-story__doc-title case-story__doc-title--lines">
+          <span v-for="l in it.copy.lines" :key="l" class="case-story__doc-line">{{ l }}</span>
+        </p>
+        <p v-else-if="it.kind === 'heading'" class="case-story__doc-title">{{ it.copy.text }}</p>
 
         <p v-else-if="it.kind === 'quote'" class="case-story__quote">{{ it.copy.text }}</p>
 
