@@ -92,21 +92,21 @@
     "alt": "Dr. Chang Hsien-ho during the interview"
   },
   "priorities": {
-    "_priorities": "svg is the Chinese artwork (number, Chinese title and English subtitle are all in the image); when svg is empty the title / sub text is rendered instead",
+    "_priorities": "svg is the outlined artwork per row (number + title, plus the English subtitle on the Chinese page); all three share one coordinate frame so they line up at equal width. title / sub are only used for alt text",
     "lead": "In our interview, Chang outlined three priorities that guide emergency response in the United States:",
     "items": [
       {
-        "svg": "",
+        "svg": "/img/no-trapped/priority-1_en.svg",
         "title": "Life Safety",
         "sub": "Life Safety"
       },
       {
-        "svg": "",
+        "svg": "/img/no-trapped/priority-2_en.svg",
         "title": "Incident Stability",
         "sub": "Incident Stability"
       },
       {
-        "svg": "",
+        "svg": "/img/no-trapped/priority-3_en.svg",
         "title": "Property Conservation",
         "sub": "Property Conservation"
       }
@@ -139,6 +139,6 @@
       "The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department",
       "Firefighters on an aerial ladder putting out the smouldering fourth-floor cold store on the south side of the Meifu warehouse"
     ],
-    "caption": "A fire smoldered in a fourth-floor freezer room on the south side of the Meifu warehouse. Firefighters were only able to put out the flames after the company removed tightly sealed steel panels. Photo: Reporter Yang Chan-hua / Taoyuan Fire Department"
+    "caption": "A fire smoldered in a fourth-floor freezer room on the south side of the Meifu warehouse. Firefighters were only able to put out the flames after the company removed tightly sealed steel panels.\nPhoto: Reporter Yang Chan-hua / Taoyuan Fire Department"
   }
 }

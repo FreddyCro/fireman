@@ -100,7 +100,7 @@
     "alt": "張賢龢博士受訪照"
   },
   "priorities": {
-    "_priorities": "svg 是中文正式稿（數字＋中文＋英文副標都在圖裡）；沒有 svg 時用 title / sub 渲染文字",
+    "_priorities": "svg 是外框化的正式稿（數字＋中文＋英文副標都在圖裡），三張共用同一座標框；title / sub 只用於 alt",
     "lead": "張博士受訪指出，美國的3項災害應變順序(Priorities)：",
     "items": [
       {

@@ -1,8 +1,6 @@
 <!--
-  美國 3 項災害應變順序：引言＋三行「大數字＋中文＋英文副標」，捲到時一項一項淡入。
-  中文版每行是一張 SVG（設計稿文字已轉外框），英文版沒有圖，走文字 fallback：數字用序號、title／sub 用文案。
-  三張 SVG 寬高不同（350×100、370×95、339×107），若各自撐滿欄寬會縮放比例不一、數字與文字欄對不齊；
-  改成以同一比例縮放（寬＝自然寬 / 設計稿欄寬 370）並靠左，數字欄與文字欄左緣就會對齊（設計師回饋 FEEDBACK_1 section 3-4）。
+  美國 3 項災害應變順序：引言＋三行外框化 SVG（數字＋標題），捲到時一項一項淡入。
+  同一語系的三張共用同一座標框（中文 370 寬、英文 491 寬），文字欄起點相同，所以同寬排就對齊。
 -->
 <script setup lang="ts">
 defineProps<{ data: { lead: string; items: { svg: string; title: string; sub: string }[] } }>();
@@ -12,13 +10,9 @@ const assetUrl = useAssetUrl();
 const items = ref<HTMLElement[]>([]);
 const shown = useReveal(items, { threshold: 0.5 });
 
-/** 設計稿欄寬 */
-const DESIGN_W = 370;
-const widths = ref<string[]>([]);
-const onLoad = (e: Event, i: number) => {
-  const img = e.target as HTMLImageElement;
-  if (img.naturalWidth) widths.value[i] = `${((img.naturalWidth / DESIGN_W) * 100).toFixed(2)}%`;
-};
+// 英文的 title 與 sub 相同，alt 不重複唸
+const altOf = (it: { title: string; sub: string }, i: number) =>
+  [i + 1, it.title, it.sub === it.title ? '' : it.sub].filter(Boolean).join(' ');
 </script>
 
 <template>
@@ -32,21 +26,7 @@ const onLoad = (e: Event, i: number) => {
         class="sec-no-trapped__priorities-item"
         :class="{ 'sec-no-trapped__priorities-item--shown': shown[i] }"
       >
-        <img
-          v-if="it.svg"
-          class="sec-no-trapped__priorities-img"
-          :src="assetUrl(it.svg)"
-          :alt="`${i + 1} ${it.title} ${it.sub}`"
-          :style="widths[i] ? { width: widths[i] } : undefined"
-          @load="onLoad($event, i)"
-        />
-        <template v-else>
-          <span class="sec-no-trapped__priorities-num" aria-hidden="true">{{ i + 1 }}</span>
-          <span class="sec-no-trapped__priorities-text">
-            <span class="sec-no-trapped__priorities-title">{{ it.title }}</span>
-            <span class="sec-no-trapped__priorities-sub">{{ it.sub }}</span>
-          </span>
-        </template>
+        <img class="sec-no-trapped__priorities-img" :src="assetUrl(it.svg)" :alt="altOf(it, i)" />
       </li>
     </ol>
   </div>
