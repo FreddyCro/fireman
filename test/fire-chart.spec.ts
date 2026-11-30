@@ -24,6 +24,28 @@ describe('fireChart', () => {
     expect(dots.y[dots.keep]).toBe(minY);
   });
 
+  // 設計師回饋：火災點「排列狀」減少（跟殉職圓點一樣），不要隨機；收完左上那顆才放大
+  it('→ 3 依序消失：由下而上一列一列、每列由右而左，最後剩左上那一顆', () => {
+    const order: number[] = [];
+    for (let i = 0; i < dots.x.length; i++) if (dots.collapseRank[i]! >= 0) order[dots.collapseRank[i]!] = i;
+    expect(order).toHaveLength(dots.survivors - 1);
+    for (let r = 1; r < order.length; r++) {
+      const [a, b] = [order[r - 1]!, order[r]!];
+      const dy = dots.y[a]! - dots.y[b]!;
+      expect(dy > 0 || (dy === 0 && dots.x[a]! > dots.x[b]!), `rank ${r}`).toBe(true);
+    }
+    const last = order.at(-1)!;
+    expect(dots.y[last]).toBe(dots.y[dots.keep]);
+    expect(dots.x[last]).toBeGreaterThan(dots.x[dots.keep]!);
+  });
+
+  it('白點放大在其他點全部消失之後才開始', () => {
+    for (let p = 0; p <= 1; p += 0.001) {
+      const s = stateAt(p);
+      if (s.collapse < 1) expect(s.enlarge, `p=${p}`).toBe(0);
+    }
+  });
+
   it('逐年資料：年份 23 根長條、折線 22 點；2015–2025 火災加總等於設計稿 2', () => {
     expect(DEATHS).toHaveLength(YEARS.length);
     expect(FIRES).toHaveLength(YEARS.length - 1);
