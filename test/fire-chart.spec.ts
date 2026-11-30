@@ -35,4 +35,14 @@ describe('fireChart', () => {
     expect(stateAt(0)).toMatchObject({ shrink: 0, collapse: 0, align: 0, grow: 0, compareOpacity: 1 });
     expect(stateAt(1)).toMatchObject({ shrink: 1, collapse: 1, align: 1, grow: YEARS.length, chartOpacity: 1 });
   });
+
+  // 設計師回饋：圖表原地淡入再接綁捲動的動態；結尾置中原地淡出，再接下一段文字
+  it('舞台頭尾原地淡入、淡出：起點與終點透明，淡入完才開始動', () => {
+    expect(stateAt(0).stageOpacity).toBe(0);
+    expect(stateAt(1).stageOpacity).toBe(0);
+    let firstOpaque = 0;
+    while (stateAt(firstOpaque).stageOpacity < 1) firstOpaque += 0.001;
+    expect(stateAt(firstOpaque).shrink).toBe(0);
+    expect(stateAt(0.5).stageOpacity).toBe(1);
+  });
 });

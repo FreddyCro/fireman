@@ -1,8 +1,8 @@
 {
   "_menu": "英文設計稿 menu_pc 2464:12590",
   "menu": [
-    { "title": "Why Enter an Empty Fire?", "link": "#", "isCurrent": true },
-    { "title": "More High-Risk Fire Entries" },
-    { "title": "Understaffed, Yet Going Door to Door" }
+    { "anchor": "no-trapped-title", "title": "Why Enter an Empty Fire?" },
+    { "anchor": "violation-title", "title": "More High-Risk Fire Entries" },
+    { "anchor": "manpower-title", "title": "Understaffed, Yet Going Door to Door" }
   ]
 }

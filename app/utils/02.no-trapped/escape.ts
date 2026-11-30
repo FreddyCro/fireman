@@ -42,6 +42,8 @@ const LOOP_FPS = 6;
 const FRAME_XF = 24;
 
 // ── 段落位置（vh）──
+/** 1 火燒：舞台貼頂後原地淡入（設計師回饋：引言原地淡出後，第一張插畫原地淡入） */
+const FIRE_IN: [number, number] = [0, 60];
 /** 1 火燒 → 2 水簾洞（交叉淡化） */
 const STAIR_IN: [number, number] = [170, 230];
 /** 樓梯長圖由上往下看 */
@@ -215,7 +217,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       sprite: sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire),
       frameMode: 'time',
       fps: LOOP_FPS,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ hideAt: STAIR_IN[1] })),
+      keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] })),
     },
     // 2 水簾洞：輪播＋長圖往下看
     {

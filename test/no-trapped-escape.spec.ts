@@ -47,6 +47,14 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     }
   });
 
+  // 設計師回饋：引言原地淡出後，第一張插畫原地淡入（舞台疊上來時是透明的，不會蓋住還在淡出的引言）
+  it('火燒工廠從透明淡入', () => {
+    const fire = scene.elements.find((e) => e.id === 'fire')!;
+    expect(fire.keyframes[0]).toMatchObject({ p: 0, opacity: 0 });
+    const oneAt = fire.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(Math.round(oneAt * (ESCAPE_TRACK_VH - 100))).toBe(60);
+  });
+
   it('逃跑 6-1 淡入（不硬切）', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
     const zeroAt = run.keyframes.filter((k) => k.opacity === 0)[1]!.p;

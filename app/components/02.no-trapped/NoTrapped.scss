@@ -99,13 +99,31 @@ $column: 620px;
     margin: 0 auto;
   }
 
-  // 大標改用 ui/BlurTitle（SVG + 滾動 blur），這裡只管與案例的間距
+  // 大標改用 ui/BlurTitle（SVG + 滾動 blur＋原地淡入淡出）；後面直接接原地淡入的導言，不留間距
   &__title {
-    margin: 0 0 48px;
+    margin: 0;
+  }
 
-    @include rwd-min('tablet') {
-      margin-bottom: 64px;
+  // ── 原地淡出 → 原地淡入的接續（usePinFade）──
+  // 跑道往上疊一個舞台高（前一段 sticky 舞台 100svh）：前一段淡出完的同一點，這段剛好貼頂開始淡入，
+  // 中間不會多一整個視窗高的空白捲動。疊住時這段的舞台會從下方滑上來，所以開場必須是透明的。
+  &__chain {
+    margin-top: -100vh;
+    margin-top: -100svh;
+  }
+
+  // 只有 pc 才接：pc 的圖表是原地淡入淡出的捲動動畫；平板、手機的 PinChart 是捲上來的，不能疊
+  &__chain-pc {
+    @include rwd-min('pc') {
+      margin-top: -100vh;
+      margin-top: -100svh;
     }
+  }
+
+  // 引言後面疊上來的超哥插畫舞台是不透明黑底：引言整條跑道疊在上層，淡出前不會被黑底蓋掉
+  &__quote-pin {
+    position: relative;
+    z-index: 1;
   }
 
   // ── 受訪者卡：mob 照片滿版在上；tablet 以上照片 204×140 在左、文字在右 ──
