@@ -1,6 +1,7 @@
 <!--
   03 工安違法事實。順序照設計稿 section3：
-  blur 大標 → 開頭段落（pin，設計稿 1121 新增）→ 屏東明揚案例 → 桃園敬鵬案例 → 消防年報段落 → pin 圖表＋訪談段落
+  blur 大標 → 開頭段落（pin，設計稿 1121 新增）→ 屏東明揚案例 → 桃園敬鵬案例 → 消防年報段落
+  → 圖表（pc 為捲動動畫 ViolationFireChart，平板、手機為 pin 圖表）→ 訪談段落
 -->
 <script setup lang="ts">
 import { CASES } from '~/utils/03.violation/cases';
@@ -36,9 +37,24 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
       <p>{{ str.lead }}</p>
     </div>
 
-    <!-- 工廠／倉庫火災件數：圖表 pin 住切換兩個十年，跑道走完才接訪談段落 -->
-    <PinChart :layout="CHART" :copy="str.chart">
+    <!--
+      工廠／倉庫火災件數：pc 是捲動動畫（模擬稿，照 02 殉職數圖表的量化排列），平板、手機沿用 pin 圖表
+      （pin 住切換兩個十年）。跑道走完才接訪談段落。
+    -->
+    <div class="sec-violation__chart-pc">
+      <ViolationFireChart
+        :copy="str.fireChart"
+        :titles="[str.chart.slides.before.title, str.chart.slides.after.title]"
+        :legend="str.chart.slides.after.legend"
+        :alt="str.chart.alt"
+        :source="str.chart.source"
+      />
+    </div>
+    <div class="sec-violation__chart-narrow">
+      <PinChart :layout="CHART" :copy="str.chart" />
+    </div>
+    <div class="sec-violation__text sec-violation__text--after">
       <p v-for="q in str.quotes" :key="q">{{ q }}</p>
-    </PinChart>
+    </div>
   </section>
 </template>
