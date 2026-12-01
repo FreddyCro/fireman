@@ -9,4 +9,6 @@ metadata:
 
 **Why:** 原本規則是英文缺的留空、fallback 顯示中文，讓缺漏「看得見」；使用者 2026-12-01 改成「都先用文章內文跟圖片本身意義翻譯並補上表格」——英文頁不要出現中文，可追蹤性改由對照表承擔。
 
-**How to apply:** 新增或修改 `app/locales/en/*.json` 時，英文稿有的照抄；沒有的自譯並記入對照表（目前在 `architecture/2026-11-30-design-1130-update-design.md` 第四節）。英文多出中文沒有的內容要回報。陣列是整段替換。`test/copy.spec.ts` 會擋英文空字串與殘留中文。相關：[[source-priority]]、[[figma-section-map]]
+**判定「稿上沒有」之前先整頁搜：** EN 頁（`2464:1095`）用 plugin 搜全部 TEXT 圖層，主欄以外的插畫排版區、SVG 素材裡的字也算。2026-12-01 曾把超哥字幕、02 pc 圖表標題、殉職人數 alt 誤判成「找不到原文」而自譯，使用者指出「有英文」。
+
+**How to apply:** 新增或修改 `app/locales/en/*.json` 時，英文稿有的照抄；沒有的自譯並記入對照表（表上標「來源」：稿上／自譯）（目前在 `architecture/2026-11-30-design-1130-update-design.md` 第四節）。英文多出中文沒有的內容要回報。陣列是整段替換。`test/copy.spec.ts` 會擋英文空字串與殘留中文。相關：[[source-priority]]、[[figma-section-map]]

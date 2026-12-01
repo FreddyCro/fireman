@@ -60,52 +60,52 @@
 - 桃園情境圖（`spread` 兩張防火區劃示意圖）：換成深色底新插畫；第二張加疊字「排風管延燒路徑，火勢朝多樓層蔓延」（18 / 25 白字＋指向風管的直線），圖下加「圖 / 專案報告繪製示意參考」。
 - 02 受訪者卡：張賢龢博士新的直式正式照（168×204）。
 
-## 四、英文自譯對照
+## 四、英文對照（EN 稿原文與自譯）
 
-EN 稿沒有原文的，依文章內文與圖片內容自行翻譯補上（含畫面上看得到的字與圖片 alt）。用語對齊文章英文版：屏東 Ming Yang International、桃園 Chin Poon、殉職人數 Firefighters Killed in the Line of Duty、圖表 Major Fires／Line-of-Duty Deaths。
+英文頁這些字原本缺譯或是暫譯，現在都補上了。「來源」欄：**稿上**＝EN 稿有原文，照抄；**自譯**＝EN 稿沒有原文，依文章內文與圖片內容翻譯，用語對齊文章英文版（屏東 Ming Yang International、桃園 Chin Poon、殉職人數 Firefighters Killed in the Line of Duty、圖表 Major Fires／Line-of-Duty Deaths）。
 
-| 位置 | key | 類型 | 中文 | 英文 |
-|---|---|---|---|---|
-| 02 台中 | `cases.taichung.countAlt` | alt | 2人殉職 | 2 Firefighters Killed in the Line of Duty |
-| 02 台中 | `cases.taichung.items.clipping.alt` | alt | 2019年10月4日聯合報剪報〈沒人受困 也要控制火勢〉 | United Daily News clipping, October 4, 2019: "No One Trapped, but the Fire Still Has to Be Contained" |
-| 02 台中 | `cases.taichung.items.aerial.alt` | alt | 台中大雅木材工廠大火現場，圖／台中市消防局提供 | The fire at a lumber factory in Taichung's Daya District. Photo courtesy of Taichung City Fire Department |
-| 02 台中 | `cases.taichung.items.rescue.alt` | alt | 台中大雅鐵皮違建工廠惡火，消防員射水灌救 | Firefighters spray water on the blaze at an illegally built sheet-metal factory in Taichung's Daya District |
-| 02 pc 圖表 | `fireChart.title` | 畫面 | 近10年重大火災減少 殉職人數卻增加了 | Fewer Major Fires, More Firefighter Deaths |
-| 02 pc 圖表 | `fireChart.chartTitle` | 畫面 | 20年間殉職數並未因為重大火災數下降而減少 | Over 20 Years, Line-of-Duty Deaths Did Not Fall as Major Fires Declined |
-| 02 受訪者卡 | `profile.alt` | alt | 張賢龢博士受訪照 | Ray Hsienho Chang, Ph.D. |
-| 02 美福 | `meifu.alt.0` | alt | 美福倉儲火災。桃園市消防局提供 | The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department |
-| 02 美福 | `meifu.alt.1` | alt | 美福倉儲南面4樓冷凍庫房起火悶燒，消防員以雲梯車打熄火點 | Firefighters on an aerial ladder putting out the smouldering fourth-floor cold store on the south side of the Meifu warehouse |
-| 02 超哥字幕 | `escape.fire` | 畫面 | 超哥說這是近年最感到生死一線間的經驗，該工廠已經燒了一天，第二天已燒得一塌糊塗...... | Chao-ge says it was the closest brush with death he has had in recent years. The factory had already been burning for a day; by the second day it was a total wreck… |
-| 02 超哥字幕 | `escape.stair` | 畫面 | 之前弟兄們射了很多水都從樓梯流下來，很像進入一個水濂洞。 | All the water our crews had sprayed earlier was pouring down the stairs. It was like walking into a waterfall cave. |
-| 02 超哥字幕 | `escape.acid` | 畫面 | 外面的人跟我說，試紙測試地上的水，顯示PH值為強酸，雖然我們的裝備是抗腐蝕的，我還是有點猶豫，但最後還是直接進去了。 | People outside told me a test strip showed the water on the floor was strongly acidic. Our gear is corrosion-resistant, but I still hesitated. In the end we went straight in. |
-| 02 超哥字幕 | `escape.corridor` | 畫面 | 沿路上檢查行經之處有無危險的東西，先打開一個房間.... | Along the way we checked for anything dangerous. First we opened a room… |
-| 02 超哥字幕 | `escape.labels` | 畫面 | 上面寫了XX氫氣、XX烷之類的，反正看起來都是易燃品，但那間房間還沒有燒起來 | The labels said hydrogen this, something-ane that — all flammable, by the look of it. But that room had not caught fire yet. |
-| 02 超哥字幕 | `escape.closeDoor` | 畫面 | 我就把房門關上，跟旁邊的同事說這裡不宜久留我們先繼續走。 | So I shut the door and told the colleague next to me we should not stay here, and we kept moving. |
-| 02 超哥字幕 | `escape.explosion` | 畫面 | 當天下午，我和弟兄第二輪進去，還沒走到執行任務的地點，就聽到早上檢查的房間發生了一聲爆炸！還有快速的氣體流動聲... | That afternoon, my crew and I went in for a second round. Before we reached our assignment, the room I had checked that morning exploded! Then came a rush of gas... |
-| 02 超哥字幕 | `escape.run` | 畫面 | 我說趕快跑！然後連滾帶爬逃出來...... | I said run! And we scrambled out on our hands and knees… |
-| 02 超哥字幕 | `escape.burn` | 畫面 | 後來火勢更猛烈，燒到外牆磁磚剝落，玻璃都熔化了，一直燒到三天後火勢才被撲滅。 | The fire then grew even fiercer. Tiles peeled off the outer walls and the glass melted. It took three days to put it out. |
-| 03 屏東 | `cases.pingtung.countAlt` | alt | 4人殉職 | 4 Firefighters Killed in the Line of Duty |
-| 03 屏東 | `cases.pingtung.items.cause.alt` | alt | 明揚國際後火災案專案報告：消防人員經爆炸引發火災波及而死亡 | Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion |
-| 03 屏東 | `cases.pingtung.items.storage.alt` | alt | 明揚倉庫超量堆放 C40-P 情境圖 | Illustration of the excessive C40-P stored in the Ming Yang warehouse |
-| 03 屏東 | `cases.pingtung.items.sds.alt` | alt | 明揚國際後火災案專案報告：化學品安全資料表未置於工作場所易取得之處 | Special report on the Ming Yang International fire: Chemical safety data sheets were not kept where workers could easily reach them |
-| 03 屏東 | `cases.pingtung.items.conceal.alt` | alt | 明揚國際後火災案專案報告：業者隱匿使用並超量存放公共危險物品 | Special report on the Ming Yang International fire: The company concealed its use of hazardous materials and stored them above permitted amounts |
-| 03 桃園 | `cases.taoyuan.countAlt` | alt | 6人殉職 | 6 Firefighters Killed in the Line of Duty |
-| 03 桃園 | `cases.taoyuan.items.report.alt` | alt | 全方位檢討策進專案報告：違章建築及防火區劃的破壞導致火災蔓延 | Comprehensive review and improvement report: Illegal construction and damaged fire barriers allowed the fire to spread |
-| 03 桃園 | `cases.taoyuan.items.spread.alt` | alt | 敬鵬工廠防火區劃與火勢延燒路徑示意圖 | Illustration of the fire barriers at the Chin Poon factory and the path the fire took |
-| 03 桃園 | `cases.taoyuan.items.ducts.alt` | alt | 敬鵬工廠內排風管穿洞，破壞防火區劃 | Ventilation ducts penetrating walls at the Chin Poon factory compromised fire barriers |
-| 03 桃園 | `cases.taoyuan.items.outside.alt` | alt | 敬鵬工廠破壞防火區劃的排風管穿出室外 | Ventilation ducts at the Chin Poon factory extended outside through damaged fire barriers |
-| ending | `hero.alt` | alt | 明揚國際科技廠區大火，火焰與濃煙吞沒廠房 | Fire and smoke engulf the Ming Yang International plant |
-| ending 照片 | `photos.rest` | alt | 敬鵬大火後，同袍心情沉重，疲憊地坐在路邊擦拭汗水 | Heavy-hearted and exhausted, firefighters sit by the roadside wiping off sweat after the Chin Poon fire |
-| ending 照片 | `photos.search` | alt | 高雄城中城大樓大火，消防員逐戶清查搜救 | Firefighters search the Chengzhongcheng building in Kaohsiung unit by unit after the fire |
-| ending 照片 | `photos.sleep` | alt | 高雄城中城大樓大火，消防員累癱倒地而睡 | Exhausted firefighters fall asleep on the ground after the Chengzhongcheng building fire in Kaohsiung |
-| ending 照片 | `photos.funeral` | alt | 台中殉職消防員謝志雄、張哲嘉公祭，同袍看追思影片泣不成聲 | Colleagues break down watching a memorial video at the funeral of Taichung firefighters Hsieh Chih-hsiung and Chang Che-chia |
-| ending 照片 | `photos.meifu` | alt | 美福倉儲火災現場的消防員 | A firefighter at the Meifu warehouse fire |
-| ending 照片 | `photos.luzhou` | alt | 新北蘆洲民宅火警，消防員搶救後累倒在地 | Firefighters collapse on the ground, exhausted, after battling a house fire in Luzhou, New Taipei |
-| ending 照片 | `photos.quanzhou` | alt | 台北泉州路木造平房火警撲滅後，消防員累癱在地 | Exhausted firefighters lie on the ground after putting out a fire in wooden row houses on Quanzhou Road, Taipei |
-| ending 照片 | `photos.search2` | alt | 高雄城中城大樓大火，消防員在現場搜救 | Firefighters search the scene of the Chengzhongcheng building fire in Kaohsiung |
-| ending 照片 | `photos.feili` | alt | 高雄翡麗婚紗門市火警，女消防員在第一波搶救後脫下消防衣補充水分 | A firefighter rehydrates after taking off her gear following the first wave of firefighting at a bridal shop fire in Kaohsiung |
-| ending 照片 | `photos.sleep2` | alt | 高雄城中城大樓大火，消防員累癱倒地而睡 | Exhausted firefighters fall asleep on the ground after the Chengzhongcheng building fire in Kaohsiung |
-| ending 照片 | `photos.gear` | alt | 敬鵬大火後，搶救一夜的消防員脫下滿身大汗的消防衣 | A firefighter takes off his sweat-soaked turnout gear after battling the Chin Poon fire all night |
+| 位置 | key | 類型 | 來源 | 中文 | 英文 |
+|---|---|---|---|---|---|
+| 02 台中 | `cases.taichung.countAlt` | alt | 稿上（殉職人數 SVG 的英文） | 2人殉職 | 2 Firefighters Killed in the Line of Duty |
+| 02 台中 | `cases.taichung.items.clipping.alt` | alt | 自譯 | 2019年10月4日聯合報剪報〈沒人受困 也要控制火勢〉 | United Daily News clipping, October 4, 2019: "No One Trapped, but the Fire Still Has to Be Contained" |
+| 02 台中 | `cases.taichung.items.aerial.alt` | alt | 自譯 | 台中大雅木材工廠大火現場，圖／台中市消防局提供 | The fire at a lumber factory in Taichung's Daya District. Photo courtesy of Taichung City Fire Department |
+| 02 台中 | `cases.taichung.items.rescue.alt` | alt | 自譯 | 台中大雅鐵皮違建工廠惡火，消防員射水灌救 | Firefighters spray water on the blaze at an illegally built sheet-metal factory in Taichung's Daya District |
+| 02 pc 圖表 | `fireChart.title` | 畫面 | 稿上（02 圖表第二張標題） | 近10年重大火災減少 殉職人數卻增加了 | Most Recent 10 Years: Fewer Major Fires, More Firefighter Deaths |
+| 02 pc 圖表 | `fireChart.chartTitle` | 畫面 | 自譯 | 20年間殉職數並未因為重大火災數下降而減少 | Over 20 Years, Line-of-Duty Deaths Did Not Fall as Major Fires Declined |
+| 02 受訪者卡 | `profile.alt` | alt | 稿上（卡片姓名） | 張賢龢博士受訪照 | Ray Hsienho Chang, Ph.D. |
+| 02 美福 | `meifu.alt.0` | alt | 自譯 | 美福倉儲火災。桃園市消防局提供 | The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department |
+| 02 美福 | `meifu.alt.1` | alt | 自譯（用語對齊稿上圖說） | 美福倉儲南面4樓冷凍庫房起火悶燒，消防員以雲梯車打熄火點 | Firefighters on an aerial ladder put out the fire smoldering in a fourth-floor freezer room on the south side of the Meifu warehouse |
+| 02 超哥字幕 | `escape.fire` | 畫面 | 稿上（兩個字幕圖層合併） | 超哥說這是近年最感到生死一線間的經驗，該工廠已經燒了一天，第二天已燒得一塌糊塗...... | Chao described it as one of his closest brushes with death in recent years. The factory had already been burning for a day. By the second day, the interior was a wreck. |
+| 02 超哥字幕 | `escape.stair` | 畫面 | 稿上（超哥插畫字幕） | 之前弟兄們射了很多水都從樓梯流下來，很像進入一個水濂洞。 | The crews before us had sprayed so much water that it was pouring down the stairs. Going in felt like walking through a waterfall. |
+| 02 超哥字幕 | `escape.acid` | 畫面 | 稿上（超哥插畫字幕） | 外面的人跟我說，試紙測試地上的水，顯示PH值為強酸，雖然我們的裝備是抗腐蝕的，我還是有點猶豫，但最後還是直接進去了。 | Someone outside told me they had tested the water on the ground with pH paper. It was strongly acidic. Our gear was corrosion-resistant, but I still hesitated. In the end, I went in anyway. |
+| 02 超哥字幕 | `escape.corridor` | 畫面 | 稿上（超哥插畫字幕） | 沿路上檢查行經之處有無危險的東西，先打開一個房間.... | As we moved through the building, we checked for hazards along the way. I opened the door to one room… |
+| 02 超哥字幕 | `escape.labels` | 畫面 | 稿上（超哥插畫字幕） | 上面寫了XX氫氣、XX烷之類的，反正看起來都是易燃品，但那間房間還沒有燒起來 | There were labels mentioning hydrogen, some kind of alkane—everything looked flammable. But that room hadn’t caught fire yet. |
+| 02 超哥字幕 | `escape.closeDoor` | 畫面 | 稿上（補上稿上漏的結尾引號） | 我就把房門關上，跟旁邊的同事說這裡不宜久留我們先繼續走。 | I closed the door and told the colleague beside me, ‘We shouldn’t stay here. Let’s keep moving.’ |
+| 02 超哥字幕 | `escape.explosion` | 畫面 | 稿上（超哥插畫字幕） | 當天下午，我和弟兄第二輪進去，還沒走到執行任務的地點，就聽到早上檢查的房間發生了一聲爆炸！還有快速的氣體流動聲... | That afternoon, we went in for a second time. Before we even reached the area where we were supposed to work, we heard an explosion from the room we’d checked that morning, followed by the sound of gas rushing out. |
+| 02 超哥字幕 | `escape.run` | 畫面 | 稿上（超哥插畫字幕） | 我說趕快跑！然後連滾帶爬逃出來...... | I shouted, ‘Run!’ We scrambled out… |
+| 02 超哥字幕 | `escape.burn` | 畫面 | 稿上（超哥插畫字幕） | 後來火勢更猛烈，燒到外牆磁磚剝落，玻璃都熔化了，一直燒到三天後火勢才被撲滅。 | The fire grew even more intense. Tiles fell off the exterior walls, and the glass melted. It wasn’t until three days later that the fire was finally put out. |
+| 03 屏東 | `cases.pingtung.countAlt` | alt | 稿上（殉職人數 SVG 的英文） | 4人殉職 | 4 Firefighters Killed in the Line of Duty |
+| 03 屏東 | `cases.pingtung.items.cause.alt` | alt | 自譯 | 明揚國際後火災案專案報告：消防人員經爆炸引發火災波及而死亡 | Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion |
+| 03 屏東 | `cases.pingtung.items.storage.alt` | alt | 自譯（用語對齊稿上情境圖標題） | 明揚倉庫超量堆放 C40-P 情境圖 | Illustration of the excessive C40-P stored in the Ming Yang warehouse |
+| 03 屏東 | `cases.pingtung.items.sds.alt` | alt | 自譯 | 明揚國際後火災案專案報告：化學品安全資料表未置於工作場所易取得之處 | Special report on the Ming Yang International fire: Chemical safety data sheets were not kept where workers could easily reach them |
+| 03 屏東 | `cases.pingtung.items.conceal.alt` | alt | 自譯 | 明揚國際後火災案專案報告：業者隱匿使用並超量存放公共危險物品 | Special report on the Ming Yang International fire: The company concealed its use of hazardous materials and stored them above permitted amounts |
+| 03 桃園 | `cases.taoyuan.countAlt` | alt | 稿上（殉職人數 SVG 的英文） | 6人殉職 | 6 Firefighters Killed in the Line of Duty |
+| 03 桃園 | `cases.taoyuan.items.report.alt` | alt | 自譯（用語對齊稿上文件小字） | 全方位檢討策進專案報告：違章建築及防火區劃的破壞導致火災蔓延 | Comprehensive review and improvement report: Illegal construction and damaged fire barriers allowed the fire to spread |
+| 03 桃園 | `cases.taoyuan.items.spread.alt` | alt | 自譯 | 敬鵬工廠防火區劃與火勢延燒路徑示意圖 | Illustration of the fire barriers at the Chin Poon factory and the path the fire took |
+| 03 桃園 | `cases.taoyuan.items.ducts.alt` | alt | 稿上（標籤 13 疊字句） | 敬鵬工廠內排風管穿洞，破壞防火區劃 | Ventilation ducts penetrating walls at the Chin Poon factory compromised fire barriers |
+| 03 桃園 | `cases.taoyuan.items.outside.alt` | alt | 稿上（標籤 13 疊字句） | 敬鵬工廠破壞防火區劃的排風管穿出室外 | Ventilation ducts at the Chin Poon factory extended outside through damaged fire barriers |
+| ending | `hero.alt` | alt | 自譯 | 明揚國際科技廠區大火，火焰與濃煙吞沒廠房 | Fire and smoke engulf the Ming Yang International plant |
+| ending 照片 | `photos.rest` | alt | 自譯 | 敬鵬大火後，同袍心情沉重，疲憊地坐在路邊擦拭汗水 | Heavy-hearted and exhausted, firefighters sit by the roadside wiping off sweat after the Chin Poon fire |
+| ending 照片 | `photos.search` | alt | 自譯 | 高雄城中城大樓大火，消防員逐戶清查搜救 | Firefighters search the Chengzhongcheng building in Kaohsiung unit by unit after the fire |
+| ending 照片 | `photos.sleep` | alt | 自譯 | 高雄城中城大樓大火，消防員累癱倒地而睡 | Exhausted firefighters fall asleep on the ground after the Chengzhongcheng building fire in Kaohsiung |
+| ending 照片 | `photos.funeral` | alt | 自譯 | 台中殉職消防員謝志雄、張哲嘉公祭，同袍看追思影片泣不成聲 | Colleagues break down watching a memorial video at the funeral of Taichung firefighters Hsieh Chih-hsiung and Chang Che-chia |
+| ending 照片 | `photos.meifu` | alt | 自譯 | 美福倉儲火災現場的消防員 | A firefighter at the Meifu warehouse fire |
+| ending 照片 | `photos.luzhou` | alt | 自譯 | 新北蘆洲民宅火警，消防員搶救後累倒在地 | Firefighters collapse on the ground, exhausted, after battling a house fire in Luzhou, New Taipei |
+| ending 照片 | `photos.quanzhou` | alt | 自譯 | 台北泉州路木造平房火警撲滅後，消防員累癱在地 | Exhausted firefighters lie on the ground after putting out a fire in wooden row houses on Quanzhou Road, Taipei |
+| ending 照片 | `photos.search2` | alt | 自譯 | 高雄城中城大樓大火，消防員在現場搜救 | Firefighters search the scene of the Chengzhongcheng building fire in Kaohsiung |
+| ending 照片 | `photos.feili` | alt | 自譯 | 高雄翡麗婚紗門市火警，女消防員在第一波搶救後脫下消防衣補充水分 | A firefighter rehydrates after taking off her gear following the first wave of firefighting at a bridal shop fire in Kaohsiung |
+| ending 照片 | `photos.sleep2` | alt | 自譯 | 高雄城中城大樓大火，消防員累癱倒地而睡 | Exhausted firefighters fall asleep on the ground after the Chengzhongcheng building fire in Kaohsiung |
+| ending 照片 | `photos.gear` | alt | 自譯 | 敬鵬大火後，搶救一夜的消防員脫下滿身大汗的消防衣 | A firefighter takes off his sweat-soaked turnout gear after battling the Chin Poon fire all night |
 
 ## 五、進度紀錄
 
@@ -125,4 +125,5 @@ EN 稿沒有原文的，依文章內文與圖片內容自行翻譯補上（含�
 | `396f0cd` | ending 大圖縮小落點、拼貼隨寬放大（17） |
 | `94d336b` | 刪除未引用的舊應變順序 SVG `no-trapped/n030{1,2,3}_*.svg`（18 個，要找回看 git 紀錄） |
 | `3396f32` | 文件整理、規格優先順序 memory |
-| （本次） | 英文 alt 與暫譯補齊（第四節對照表） |
+| `ff64965` | 英文 alt 與暫譯補齊（第四節對照表） |
+| （本次） | 超哥字幕、02 pc 圖表標題改用 EN 稿原文；對照表加來源欄 |

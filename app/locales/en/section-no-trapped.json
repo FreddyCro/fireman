@@ -32,8 +32,8 @@
     "source": "Source: National Fire Agency, Ministry of the Interior, Taiwan — Annual Fire Statistics."
   },
   "fireChart": {
-    "_fireChart": "No English in the EN design: title and chartTitle are translated from the Chinese, using the EN design terms Major Fires / Line-of-Duty Deaths",
-    "title": "Fewer Major Fires, More Firefighter Deaths",
+    "_fireChart": "title is the EN design title of the second chart slide; chartTitle has no English in the design and is translated from the Chinese (terms Major Fires / Line-of-Duty Deaths)",
+    "title": "Most Recent 10 Years: Fewer Major Fires, More Firefighter Deaths",
     "periods": [
       "2004–2014",
       "2015–2025"
@@ -127,16 +127,16 @@
   ],
   "quote": "“I went into a factory where no one was trapped. Then I heard an explosion and the sound of gas rushing out. I shouted, ‘Run!’ We scrambled out…”",
   "escape": {
-    "_note": "Translated from the Chinese subtitles (no English in the EN design)",
-    "fire": "Chao-ge says it was the closest brush with death he has had in recent years. The factory had already been burning for a day; by the second day it was a total wreck…",
-    "stair": "All the water our crews had sprayed earlier was pouring down the stairs. It was like walking into a waterfall cave.",
-    "acid": "People outside told me a test strip showed the water on the floor was strongly acidic. Our gear is corrosion-resistant, but I still hesitated. In the end we went straight in.",
-    "corridor": "Along the way we checked for anything dangerous. First we opened a room…",
-    "labels": "The labels said hydrogen this, something-ane that — all flammable, by the look of it. But that room had not caught fire yet.",
-    "closeDoor": "So I shut the door and told the colleague next to me we should not stay here, and we kept moving.",
-    "explosion": "That afternoon, my crew and I went in for a second round. Before we reached our assignment, the room I had checked that morning exploded! Then came a rush of gas...",
-    "run": "I said run! And we scrambled out on our hands and knees…",
-    "burn": "The fire then grew even fiercer. Tiles peeled off the outer walls and the glass melted. It took three days to put it out."
+    "_note": "From the EN design (story illustrations). fire joins two subtitle layers; closeDoor adds the missing closing quote",
+    "fire": "Chao described it as one of his closest brushes with death in recent years. The factory had already been burning for a day. By the second day, the interior was a wreck.",
+    "stair": "The crews before us had sprayed so much water that it was pouring down the stairs. Going in felt like walking through a waterfall.",
+    "acid": "Someone outside told me they had tested the water on the ground with pH paper. It was strongly acidic. Our gear was corrosion-resistant, but I still hesitated. In the end, I went in anyway.",
+    "corridor": "As we moved through the building, we checked for hazards along the way. I opened the door to one room…",
+    "labels": "There were labels mentioning hydrogen, some kind of alkane—everything looked flammable. But that room hadn’t caught fire yet.",
+    "closeDoor": "I closed the door and told the colleague beside me, ‘We shouldn’t stay here. Let’s keep moving.’",
+    "explosion": "That afternoon, we went in for a second time. Before we even reached the area where we were supposed to work, we heard an explosion from the room we’d checked that morning, followed by the sound of gas rushing out.",
+    "run": "I shouted, ‘Run!’ We scrambled out…",
+    "burn": "The fire grew even more intense. Tiles fell off the exterior walls, and the glass melted. It wasn’t until three days later that the fire was finally put out."
   },
   "meifu": {
     "paragraphs": [
@@ -145,7 +145,7 @@
     ],
     "alt": [
       "The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department",
-      "Firefighters on an aerial ladder putting out the smouldering fourth-floor cold store on the south side of the Meifu warehouse"
+      "Firefighters on an aerial ladder put out the fire smoldering in a fourth-floor freezer room on the south side of the Meifu warehouse"
     ],
     "caption": "A fire smoldered in a fourth-floor freezer room on the south side of the Meifu warehouse. Firefighters were only able to put out the flames after the company removed tightly sealed steel panels.\nPhoto: Reporter Yang Chan-hua / Taoyuan Fire Department"
   }
