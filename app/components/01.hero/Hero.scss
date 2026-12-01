@@ -2,17 +2,19 @@
 // 對應設計稿 414×736 的文字欄（pc、pad 稿也是把同一欄置中），所以設計稿 px ÷ 4.14 ＝ cqw、÷ 7.36 ＝ cqh。
 // 字級、間距都用 cqw，三種載具共用；只有教訓文字的斷行依載具不同。
 //
-// 字型（設計稿標註）：中文小標、內文、「他沒能再走出來」用 Noto Serif TC Regular，人數、人名、日期、教訓用 Noto Sans TC；
-// 英文稿另外設計：大多是 Inter，只有教訓文字是 Noto Sans TC。字型在 nuxt.config.ts 從 Google Fonts 載入。
-$hero-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+// 字型：中文在殉職名單出來前的文字（事件日期與內文、面罩字幕、「他沒能再走出來」、名單前的殉職說明）
+// 用細黑體 Noto Sans TC Light（設計師回饋，原本是 Noto Serif TC Regular）；人數、人名、日期、教訓用 Noto Sans TC。
+// 英文稿另外設計：大多是 Inter，只有教訓文字是 Noto Sans TC。
 $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
-// 只有中文用襯線；英文沿用 .sec-hero:lang(en) 的 Inter
-@mixin hero-serif {
-  font-family: $hero-serif;
+// 中文細黑體；英文沿用 .sec-hero:lang(en) 的 Inter Regular
+@mixin hero-light {
+  font-family: $hero-sans;
+  font-weight: 300;
 
   &:lang(en) {
     font-family: inherit;
+    font-weight: 400;
   }
 }
 
@@ -55,7 +57,7 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   }
 
   &__incident-date {
-    @include hero-serif;
+    @include hero-light;
     margin: 0;
     font-size: 6.76cqw; // 28px
     line-height: 1.43; // 40px
@@ -69,7 +71,7 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
   &__incident-body,
   &__caption {
-    @include hero-serif;
+    @include hero-light;
     margin: 0;
     font-size: 4.35cqw; // 18px
     line-height: 2; // 36px
@@ -106,9 +108,9 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
       letter-spacing: 0;
     }
 
-    // 「他沒能再走出來」：中文 Noto Serif TC Regular 斷兩行；英文稿 Inter Bold 一行
+    // 「他沒能再走出來」：中文細黑體斷兩行；英文稿 Inter Bold 一行
     &--last {
-      @include hero-serif;
+      @include hero-light;
 
       &:lang(en) {
         font-weight: 700;

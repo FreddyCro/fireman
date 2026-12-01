@@ -74,7 +74,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      // 設計稿字型：中文襯線用 Noto Serif TC（hero 內文 400、各 section 標題 700、hero 標題 900），英文稿用 Inter。
+      // 設計稿字型：中文襯線用 Noto Serif TC（內文 400、各 section 標題 700、hero 標題 900；hero 內文已改細黑體），英文稿用 Inter。
       // Google Fonts 的 CJK 字型會依 unicode-range 切片，瀏覽器只下載頁面用到的字。
       link: [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
