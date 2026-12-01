@@ -32,7 +32,7 @@
     "source": "Source: National Fire Agency, Ministry of the Interior, Taiwan — Annual Fire Statistics."
   },
   "fireChart": {
-    "_fireChart": "待編輯確認：title、chartTitle 為暫譯（用語沿用英文稿的 Major Fires／Line-of-Duty Deaths）",
+    "_fireChart": "No English in the EN design: title and chartTitle are translated from the Chinese, using the EN design terms Major Fires / Line-of-Duty Deaths",
     "title": "Fewer Major Fires, More Firefighter Deaths",
     "periods": [
       "2004–2014",
@@ -47,7 +47,7 @@
       "count": "{n}"
     },
     "diff": " ({d})",
-    "chartTitle": "20 Years: Fewer Fires, No Fewer Deaths",
+    "chartTitle": "Over 20 Years, Line-of-Duty Deaths Did Not Fall as Major Fires Declined",
     "legend": {
       "fires": "Major Fires",
       "deaths": "Line-of-Duty Deaths"
@@ -67,9 +67,17 @@
           "text": "United Daily News published a report in its print edition the day after the fire."
         },
         "clipping": {
-          "translation": "A senior fire officer said that although no one was trapped at the time, firefighters must not only put out fires but also prevent them from spreading. If they fail to actively locate the source of a fire because no one is trapped, and the fire spreads and causes further property damage, factory owners could accuse them of neglecting their duties. “They're damned if they do and damned if they don't.”"
+          "translation": "A senior fire officer said that although no one was trapped at the time, firefighters must not only put out fires but also prevent them from spreading. If they fail to actively locate the source of a fire because no one is trapped, and the fire spreads and causes further property damage, factory owners could accuse them of neglecting their duties. “They're damned if they do and damned if they don't.”",
+          "alt": "United Daily News clipping, October 4, 2019: \"No One Trapped, but the Fire Still Has to Be Contained\""
+        },
+        "aerial": {
+          "alt": "The fire at a lumber factory in Taichung's Daya District. Photo courtesy of Taichung City Fire Department"
+        },
+        "rescue": {
+          "alt": "Firefighters spray water on the blaze at an illegally built sheet-metal factory in Taichung's Daya District"
         }
-      }
+      },
+      "countAlt": "2 Firefighters Killed in the Line of Duty"
     }
   },
   "story": {
@@ -89,7 +97,7 @@
   "profile": {
     "name": "Ray Hsienho Chang, Ph.D.",
     "bio": "Dr. Ray Hsienho Chang is an internationally recognized disaster management and emergency response expert, scholar, and former fire service leader. He previously served as a Battalion Captain (Division Chief) with Taiwan’s New Taipei City Fire Department before earning his Ph.D. in Disaster Science and Management from the University of Delaware in the United States. He subsequently served as a tenured Associate Professor and Program Chair at Embry-Riddle Aeronautical University’s Worldwide Campus. His expertise spans disaster preparedness and response, emergency management systems, incident command, emergency operations centers, and disaster response policy. He continues to contribute to disaster preparedness initiatives, research, and professional collaborations in the United States and Taiwan.",
-    "alt": "Dr. Chang Hsien-ho during the interview"
+    "alt": "Ray Hsienho Chang, Ph.D."
   },
   "priorities": {
     "_priorities": "svg is the outlined artwork per row (number + title, plus the English subtitle on the Chinese page); all three share one coordinate frame so they line up at equal width. title / sub are only used for alt text",
@@ -119,15 +127,15 @@
   ],
   "quote": "“I went into a factory where no one was trapped. Then I heard an explosion and the sound of gas rushing out. I shouted, ‘Run!’ We scrambled out…”",
   "escape": {
-    "_note": "Draft translation, pending copy review",
-    "fire": "Chao-ge says it was the closest brush with death he has had in recent years. The factory had already been burning for a day; by the second day it was a total wreck......",
+    "_note": "Translated from the Chinese subtitles (no English in the EN design)",
+    "fire": "Chao-ge says it was the closest brush with death he has had in recent years. The factory had already been burning for a day; by the second day it was a total wreck…",
     "stair": "All the water our crews had sprayed earlier was pouring down the stairs. It was like walking into a waterfall cave.",
     "acid": "People outside told me a test strip showed the water on the floor was strongly acidic. Our gear is corrosion-resistant, but I still hesitated. In the end we went straight in.",
-    "corridor": "Along the way we checked for anything dangerous. First we opened a room....",
+    "corridor": "Along the way we checked for anything dangerous. First we opened a room…",
     "labels": "The labels said hydrogen this, something-ane that — all flammable, by the look of it. But that room had not caught fire yet.",
     "closeDoor": "So I shut the door and told the colleague next to me we should not stay here, and we kept moving.",
     "explosion": "That afternoon, my crew and I went in for a second round. Before we reached our assignment, the room I had checked that morning exploded! Then came a rush of gas...",
-    "run": "I said run! And we scrambled out on our hands and knees......",
+    "run": "I said run! And we scrambled out on our hands and knees…",
     "burn": "The fire then grew even fiercer. Tiles peeled off the outer walls and the glass melted. It took three days to put it out."
   },
   "meifu": {
