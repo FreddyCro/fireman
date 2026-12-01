@@ -1,6 +1,6 @@
 // 02「超哥故事」捲動動畫的字幕 overlay。舞台（canvas）樣式在 ui/PaperStage.vue。
 // 字幕：分鏡上 PC 是 441 寬兩行 80 高 → 16/40；Pad／Mob 沒有稿，暫放上方置中。
-$serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+// 字體：細黑體 Noto Sans TC Light（設計師回饋，原本是 Noto Serif TC），中英文相同；font-family 沿用 base.scss 的 Noto Sans TC。
 
 .no-trapped-escape {
   // 滿版：抵銷 .sec-no-trapped 的左右 padding。不寫 margin-top：接在引言後面往上疊（NoTrapped.scss __chain）
@@ -18,8 +18,8 @@ $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
     left: 6.28%;
     right: 6.28%;
     margin: 0;
-    font-family: $serif;
     font-size: 15px;
+    font-weight: 300;
     line-height: 2;
     letter-spacing: 0.1em;
     color: #fff;
