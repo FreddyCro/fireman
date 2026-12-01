@@ -54,8 +54,12 @@ const STAIR_PAN: [number, number] = [260, 520];
 /** 3 腳踩水：淡入後綁捲動播一次 */
 const FEET_IN: [number, number] = [500, 540];
 const FEET_PLAY: [number, number] = [540, 700];
-/** 4 走廊：直接淡入蓋掉樓梯＋腳（交叉淡化，不經過黑畫面）；樓梯與腳在淡入完成時才消失 */
-const WALK_IN: [number, number] = [720, 780];
+/**
+ * 3 → 4：樓梯＋腳先淡到黑，走廊再淡入（設計師回饋：前面背景還沒淡出、下一張就疊上來）。
+ * 樓梯是滿高的長圖、走廊只有 550 高，交叉淡化時樓梯會從走廊上下露出來，淡入完成那一刻再硬切消失
+ */
+const STAIR_OUT: [number, number] = [720, 760];
+const WALK_IN: [number, number] = [760, 800];
 const WALK_PLAY: [number, number] = [840, 1000];
 /** 5 開關門（淡入蓋掉走廊） */
 const DOOR_IN: [number, number] = [1020, 1080];
@@ -120,15 +124,13 @@ interface Cell {
 interface DeviceSpec {
   design: Cell;
   maxScale?: number;
-  /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火） */
+  /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火）。樓梯同寬，不另外放大（設計師回饋：腳接走廊時走廊看起來變小） */
   fire: Cell;
   stair: Cell;
   /** 腳、走廊、門 */
   scene: Cell;
   run: Cell;
   burn: Cell;
-  /** 樓梯與腳的放大倍率（分鏡上樓梯比插畫框大） */
-  stairScale: number;
   /** 開關門張數：PC 缺 story5-6 */
   doorFrames: number;
 }
@@ -143,7 +145,6 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     scene: { w: 810, h: 550 },
     run: { w: 810, h: 550 },
     burn: { w: 810, h: 550 },
-    stairScale: 1.4,
     doorFrames: 5,
   },
   pad: {
@@ -153,7 +154,6 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     scene: { w: 620, h: 478 },
     run: { w: 620, h: 478 },
     burn: { w: 620, h: 478 },
-    stairScale: 1.2,
     doorFrames: 6,
   },
   mob: {
@@ -163,7 +163,6 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     scene: { w: 414, h: 736 },
     run: { w: 414, h: 720 },
     burn: { w: 414, h: 500 },
-    stairScale: 1,
     doorFrames: 6,
   },
 };
@@ -208,7 +207,7 @@ function opacity(o: { fadeIn?: [number, number]; cutIn?: number; fadeOut?: [numb
 export function escapeScene(d: EscapeDevice): SceneConfig {
   const s = SPEC[d];
   const H = s.design.h;
-  const stairH = s.stair.h * s.stairScale;
+  const stairH = s.stair.h;
   /** 樓梯靠上對齊畫布頂 → 底對齊畫布底（長圖比畫布矮就不動） */
   const stairEndY = Math.min(0, (H - stairH) / H);
 
@@ -231,9 +230,9 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       frameMode: 'time',
       fps: LOOP_FPS,
       keyframes: keys(
-        [{ p: 0, x: 0.5, y: 0, scale: s.stairScale, layer: 2 }],
+        [{ p: 0, x: 0.5, y: 0, layer: 2 }],
         [{ p: at(STAIR_PAN[0]), y: 0 }, { p: at(STAIR_PAN[1]), y: stairEndY, ease: 'inOut' }],
-        opacity({ fadeIn: STAIR_IN, hideAt: WALK_IN[1] }),
+        opacity({ fadeIn: STAIR_IN, fadeOut: STAIR_OUT }),
       ),
     },
     // 3 腳踩水：PNG 疊在樓梯底上，捲動播一次（逐格交叉淡化），走廊淡入蓋滿後連底圖一起消失。
@@ -248,8 +247,8 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       loop: 'clamp',
       maxStepPerTick: 0,
       keyframes: keys(
-        [{ p: 0, x: 0.5, y: 0.5, scale: d === 'mob' ? 1 : s.stairScale, layer: 3 }],
-        opacity({ fadeIn: FEET_IN, hideAt: WALK_IN[1] }),
+        [{ p: 0, x: 0.5, y: 0.5, layer: 3 }],
+        opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
       ),
     },
     // 4 走廊

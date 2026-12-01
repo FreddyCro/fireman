@@ -34,17 +34,26 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     }
   });
 
-  it('樓梯＋腳 → 走廊直接交叉淡化：樓梯與腳在走廊淡入完成的同一點才消失', () => {
+  // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入
+  it('樓梯＋腳淡出完，走廊才開始淡入（不交叉）', () => {
     const walk = scene.elements.find((e) => e.id === 'walk')!;
     const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
     const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
     for (const id of ['stair', 'feet']) {
       const el = scene.elements.find((e) => e.id === id)!;
-      // 走廊淡入期間仍完整顯示，淡入完成時消失
-      const before = el.keyframes.filter((k) => k.opacity !== undefined && k.p <= start).at(-1)!;
-      expect(before.opacity, id).toBe(1);
-      expect(el.keyframes.find((k) => k.p >= full && k.opacity === 0)?.p, id).toBe(full);
+      const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
+      const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
+      expect(gone, id).toBeLessThanOrEqual(start);
+      // 是淡出，不是硬切
+      expect(gone - lastFull, id).toBeGreaterThan(0.001);
     }
+  });
+
+  // 設計師回饋：腳接走廊時走廊看起來變小——樓梯與腳原本放大過，改成跟其他插畫同寬
+  it('每張插畫同寬、不另外放大', () => {
+    const widths = new Set(scene.elements.map((e) => e.sprite.cellW * (e.keyframes[0]!.scale ?? 1)));
+    expect([...widths]).toHaveLength(1);
+    for (const e of scene.elements) for (const k of e.keyframes) expect(k.scale ?? 1, e.id).toBe(1);
   });
 
   // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）
