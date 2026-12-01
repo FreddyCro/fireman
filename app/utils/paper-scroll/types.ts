@@ -110,6 +110,13 @@ export interface ElementConfig {
   afterSequence?: boolean;
   /** 四邊淡出成透明（見 edge-mask.ts）；cover: 'stage' 的元素不支援 */
   edgeMask?: EdgeMaskConfig;
+  /**
+   * 設計畫布上下緣淡入底色，值是淡出帶佔設計畫布高的比例（只在 fit: contain 時有意義）。
+   * contain 會把元素裁在設計畫布裡：比畫布高的長圖（例：超哥樓梯往下看）在舞台比設計比例高時，
+   * 上下會被裁出一刀硬邊。edgeMask 跟著圖走、管不到這一刀，所以另外在畫布邊上疊一層底色漸層。
+   * 漸層畫在這個元素之上、之後的元素之下，不透明度跟元素一樣。
+   */
+  designFade?: { top?: number; bottom?: number };
   keyframes: Keyframe[];
   triggers?: Trigger[];
 }

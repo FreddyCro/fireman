@@ -1,6 +1,6 @@
 // 邊緣遮罩：仿 Figma 樓梯圖（2486:540）畫在圖裡的暗角
 import { describe, expect, it } from 'vitest';
-import { STAIR_EDGE, edgeAlpha, edgeMaskAlpha, edgeRamp } from '../app/utils/paper-scroll/edge-mask';
+import { STAIR_EDGE, designFadeStops, edgeAlpha, edgeMaskAlpha, edgeRamp } from '../app/utils/paper-scroll/edge-mask';
 
 describe('edgeRamp', () => {
   it('0 → 1、單調遞增、區間外夾住', () => {
@@ -63,5 +63,18 @@ describe('edgeMaskAlpha', () => {
     let diff = 0;
     for (let x = 5; x < 30; x++) diff += Math.abs(grainy[50 * w + x]! - plain[50 * w + x]!);
     expect(diff).toBeGreaterThan(0);
+  });
+});
+
+// 設計畫布上下緣淡入底色（超哥樓梯：長圖被設計畫布裁出的硬邊）
+describe('designFadeStops', () => {
+  it('畫布邊全是底色、帶的內側完全透明，中間單調遞減', () => {
+    const stops = designFadeStops();
+    expect(stops[0]).toEqual([0, 1]);
+    expect(stops.at(-1)).toEqual([1, 0]);
+    for (let i = 1; i < stops.length; i++) {
+      expect(stops[i]![0]).toBeGreaterThan(stops[i - 1]![0]);
+      expect(stops[i]![1]).toBeLessThanOrEqual(stops[i - 1]![1]);
+    }
   });
 });
