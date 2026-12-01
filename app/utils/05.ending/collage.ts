@@ -1,4 +1,5 @@
 // 座標是各斷點設計稿上的 px，以大圖上緣為 y=0。
+import { ULTRA_BREAKPOINTS } from '~/utils/constants';
 
 /** 縮小後的位置是各斷點 stack 裡的 'hero' */
 export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519 };
@@ -75,32 +76,35 @@ export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
       { id: 'gear', x: 0, y: 3321, w: 414, h: 528 },
     ],
   },
-  // pad 沒有大圖縮小的稿，hero 照 pc 等比
+  // pad 稿（EN 2464:15993 大圖滿版、2464:16330 大圖縮小後）＝ pc × 0.6；跟 pc 一樣隨視窗寬等比放大
   pad: {
-    frame: { x: 0, y: 55, w: 768, h: 1035, overlap: 256, maxW: 768 },
+    frame: { x: 0, y: 193.2, w: 768, h: 896.4, overlap: 117.6 },
     stack: [
-      { id: 'sleep', x: 39, y: 359, w: 119, h: 128 },
-      { id: 'sleep2', x: 176, y: 772, w: 224, h: 149 },
-      { id: 'luzhou', x: 0, y: 518, w: 244, h: 191 },
-      { id: 'quanzhou', x: 333, y: 607, w: 179, h: 147 },
-      { id: 'hero', x: 478, y: 55, w: 290, h: 118 },
-      { id: 'funeral', x: 478, y: 434, w: 239, h: 175 },
-      { id: 'meifu', x: 230, y: 448, w: 119, h: 173 },
-      { id: 'search', x: 371, y: 289, w: 188, h: 175 },
-      { id: 'search2', x: 649, y: 656, w: 119, h: 137 },
-      { id: 'rest', x: 148, y: 248, w: 153, h: 175 },
-      { id: 'feili', x: 455, y: 717, w: 202, h: 154 },
-      { id: 'gear', x: 333, y: 959, w: 103, h: 131 },
+      { id: 'sleep', x: 39, y: 358.8, w: 118.8, h: 127.8 },
+      { id: 'sleep2', x: 175.8, y: 772.2, w: 224.4, h: 149.4 },
+      { id: 'luzhou', x: 0, y: 518.4, w: 243.6, h: 190.8 },
+      { id: 'quanzhou', x: 333, y: 607.2, w: 178.8, h: 147 },
+      { id: 'hero', x: 478.2, y: 193.2, w: 289.8, h: 117.6 },
+      { id: 'funeral', x: 478.2, y: 434, w: 238.8, h: 175.2 },
+      { id: 'meifu', x: 229.8, y: 448.2, w: 118.8, h: 172.8 },
+      { id: 'search', x: 371.4, y: 289.2, w: 188.4, h: 174.6 },
+      { id: 'search2', x: 649.2, y: 656.4, w: 118.8, h: 137.4 },
+      { id: 'rest', x: 147.6, y: 248.4, w: 153, h: 174.6 },
+      { id: 'feili', x: 455.4, y: 717.2, w: 202.2, h: 153.6 },
+      { id: 'gear', x: 333, y: 958.8, w: 102.6, h: 130.8 },
     ],
   },
+  // pc 稿：1280（EN 2464:2149 大圖滿版、2464:2276 大圖縮小後）、1920（2464:2987、2464:3011）＝ 1280 × 1.5，
+  // 所以拼貼隨視窗寬等比放大，到 1920 為止。
+  // 大圖縮小後落在原本大圖的右下角（y 322 + 高 196 ＝ 大圖底 518），框就從這裡開始
   pc: {
-    frame: { x: 0, y: 92, w: 1280, h: 1724, overlap: 426, maxW: 1280 },
+    frame: { x: 0, y: 322, w: 1280, h: 1494, overlap: 196, maxW: ULTRA_BREAKPOINTS },
     stack: [
       { id: 'sleep', x: 65, y: 598, w: 198, h: 213 },
       { id: 'sleep2', x: 293, y: 1287, w: 374, h: 249 },
       { id: 'luzhou', x: 0, y: 864, w: 406, h: 318 },
       { id: 'quanzhou', x: 555, y: 1012, w: 298, h: 245 },
-      { id: 'hero', x: 797, y: 92, w: 483, h: 196 },
+      { id: 'hero', x: 797, y: 322, w: 483, h: 196 },
       { id: 'funeral', x: 797, y: 723, w: 398, h: 292 },
       { id: 'meifu', x: 383, y: 747, w: 198, h: 288 },
       { id: 'search', x: 619, y: 482, w: 314, h: 291 },
