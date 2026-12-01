@@ -13,23 +13,23 @@
     "_chart": "Pinned chart (ui/PinChart): switches to slides[1] past the halfway point; legend keys match the legend ids in utils/02.no-trapped/chart.ts",
     "slides": {
       "before": {
-        "title": "Major fires fell year after year in the previous decade",
+        "title": "Earlier 10 Years: Major Fires Declined Steadily",
         "legend": {
-          "fires": "Major fires: 35,085",
-          "deaths": "Firefighter deaths: 17"
+          "fires": "Major Fires: 35085",
+          "deaths": "Line-of-Duty Deaths: 17"
         }
       },
       "after": {
-        "title": "Fewer major fires in the past decade, yet more firefighters died?",
+        "title": "Most Recent 10 Years: Fewer Major Fires, More Firefighter Deaths",
         "legend": {
-          "fires": "Major fires: 14,234",
-          "deaths": "Firefighter deaths: 27"
+          "fires": "Major Fires: 14234",
+          "deaths": "Line-of-Duty Deaths: 27"
         }
       }
     },
     "alt": "Chart of major fires and firefighter deaths by year",
-    "note": "Note: On January 1, 2017, the National Fire Agency revised its fire classification standard and broadened the scope of statistics. A1: fires causing deaths. A2: fires causing injuries, involving disputes or arson, or with causes under investigation.",
-    "source": "Source: National Fire Agency statistical yearbooks"
+    "note": "Note: On Jan. 1, 2017, Taiwan's National Fire Agency revised its definition of a fire and expanded the scope of fire statistics. A1: Fires resulting in deaths. A2: Fires involving injuries, disputes, arson, or undetermined causes.",
+    "source": "Source: National Fire Agency, Ministry of the Interior, Taiwan — Annual Fire Statistics."
   },
   "fireChart": {
     "_fireChart": "待編輯確認：title、chartTitle 為暫譯（用語沿用英文稿的 Major Fires／Line-of-Duty Deaths）",
