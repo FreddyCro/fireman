@@ -75,15 +75,6 @@
 | 02 受訪者卡 | `profile.alt` | alt | 稿上（卡片姓名） | 張賢龢博士受訪照 | Ray Hsienho Chang, Ph.D. |
 | 02 美福 | `meifu.alt.0` | alt | 自譯 | 美福倉儲火災。桃園市消防局提供 | The Meifu warehouse fire. Photo courtesy of Taoyuan City Fire Department |
 | 02 美福 | `meifu.alt.1` | alt | 自譯（用語對齊稿上圖說） | 美福倉儲南面4樓冷凍庫房起火悶燒，消防員以雲梯車打熄火點 | Firefighters on an aerial ladder put out the fire smoldering in a fourth-floor freezer room on the south side of the Meifu warehouse |
-| 02 超哥字幕 | `escape.fire` | 畫面 | 稿上（兩個字幕圖層合併） | 超哥說這是近年最感到生死一線間的經驗，該工廠已經燒了一天，第二天已燒得一塌糊塗...... | Chao described it as one of his closest brushes with death in recent years. The factory had already been burning for a day. By the second day, the interior was a wreck. |
-| 02 超哥字幕 | `escape.stair` | 畫面 | 稿上（超哥插畫字幕） | 之前弟兄們射了很多水都從樓梯流下來，很像進入一個水濂洞。 | The crews before us had sprayed so much water that it was pouring down the stairs. Going in felt like walking through a waterfall. |
-| 02 超哥字幕 | `escape.acid` | 畫面 | 稿上（超哥插畫字幕） | 外面的人跟我說，試紙測試地上的水，顯示PH值為強酸，雖然我們的裝備是抗腐蝕的，我還是有點猶豫，但最後還是直接進去了。 | Someone outside told me they had tested the water on the ground with pH paper. It was strongly acidic. Our gear was corrosion-resistant, but I still hesitated. In the end, I went in anyway. |
-| 02 超哥字幕 | `escape.corridor` | 畫面 | 稿上（超哥插畫字幕） | 沿路上檢查行經之處有無危險的東西，先打開一個房間.... | As we moved through the building, we checked for hazards along the way. I opened the door to one room… |
-| 02 超哥字幕 | `escape.labels` | 畫面 | 稿上（超哥插畫字幕） | 上面寫了XX氫氣、XX烷之類的，反正看起來都是易燃品，但那間房間還沒有燒起來 | There were labels mentioning hydrogen, some kind of alkane—everything looked flammable. But that room hadn’t caught fire yet. |
-| 02 超哥字幕 | `escape.closeDoor` | 畫面 | 稿上（補上稿上漏的結尾引號） | 我就把房門關上，跟旁邊的同事說這裡不宜久留我們先繼續走。 | I closed the door and told the colleague beside me, ‘We shouldn’t stay here. Let’s keep moving.’ |
-| 02 超哥字幕 | `escape.explosion` | 畫面 | 稿上（超哥插畫字幕） | 當天下午，我和弟兄第二輪進去，還沒走到執行任務的地點，就聽到早上檢查的房間發生了一聲爆炸！還有快速的氣體流動聲... | That afternoon, we went in for a second time. Before we even reached the area where we were supposed to work, we heard an explosion from the room we’d checked that morning, followed by the sound of gas rushing out. |
-| 02 超哥字幕 | `escape.run` | 畫面 | 稿上（超哥插畫字幕） | 我說趕快跑！然後連滾帶爬逃出來...... | I shouted, ‘Run!’ We scrambled out… |
-| 02 超哥字幕 | `escape.burn` | 畫面 | 稿上（超哥插畫字幕） | 後來火勢更猛烈，燒到外牆磁磚剝落，玻璃都熔化了，一直燒到三天後火勢才被撲滅。 | The fire grew even more intense. Tiles fell off the exterior walls, and the glass melted. It wasn’t until three days later that the fire was finally put out. |
 | 03 屏東 | `cases.pingtung.countAlt` | alt | 稿上（殉職人數 SVG 的英文） | 4人殉職 | 4 Firefighters Killed in the Line of Duty |
 | 03 屏東 | `cases.pingtung.items.cause.alt` | alt | 自譯 | 明揚國際後火災案專案報告：消防人員經爆炸引發火災波及而死亡 | Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion |
 | 03 屏東 | `cases.pingtung.items.storage.alt` | alt | 自譯（用語對齊稿上情境圖標題） | 明揚倉庫超量堆放 C40-P 情境圖 | Illustration of the excessive C40-P stored in the Ming Yang warehouse |
