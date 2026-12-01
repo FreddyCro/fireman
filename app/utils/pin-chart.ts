@@ -29,6 +29,7 @@ export interface PinChartLayout {
 export interface PinChartCopy {
   slides: Record<string, { title: string; legend: Record<string, string> }>;
   alt: string;
-  note: string;
+  /** 註解（稿上沒有就不給，如 03） */
+  note?: string;
   source: string;
 }
