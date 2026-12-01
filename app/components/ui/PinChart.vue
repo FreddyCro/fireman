@@ -93,7 +93,9 @@ onBeforeUnmount(() => {
             />
           </div>
         </div>
-        <p class="pin-chart__note">{{ copy.note }}<br />{{ copy.source }}</p>
+        <p class="pin-chart__note">
+          <template v-if="copy.note">{{ copy.note }}<br /></template>{{ copy.source }}
+        </p>
       </figure>
     </div>
 
