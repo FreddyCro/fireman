@@ -106,6 +106,22 @@
     "alt": "Chart of factory and warehouse fires by year, 2004 to 2025",
     "source": "Source: National Fire Agency, Ministry of the Interior — Annual Fire Statistics"
   },
+  "fireChart": {
+    "_fireChart": "Mock-up of the pc scroll animation (labels taken from the EN chart legend). Titles and the final legend reuse chart.slides",
+    "periods": [
+      "2004–2014",
+      "2015–2025"
+    ],
+    "factory": {
+      "label": "Factory Fires",
+      "count": "{n}"
+    },
+    "warehouse": {
+      "label": "Warehouse Fires",
+      "count": "{n}"
+    },
+    "diff": " ({d})"
+  },
   "quotes": [
     "Dr. Chang Hsien-ho stressed that factories must establish their own safety management systems. One of the simplest ways to assess whether a factory is at risk, he said, is to look at its working environment and overall management practices. Factories where serious incidents occur often have cluttered, disorganized workplaces. Overlooking safety details and neglecting industrial safety standards can ultimately lead to disaster.",
     "NAFR vice chair Cheng Shao-shu noted that, following the deadly Xinwu fire in 2015 and the Chin Poon fire in 2018, Taoyuan has developed more comprehensive digital factory plans than other cities and counties.",
