@@ -21,7 +21,8 @@
           ]
         },
         "cause": {
-          "translation": "The factory stored excessive amounts of C40-P, a type D organic peroxide. Improper storage caused the chemical to decompose as heat built up, generating high temperatures and flammable gases that eventually led to spontaneous combustion."
+          "translation": "The factory stored excessive amounts of C40-P, a type D organic peroxide. Improper storage caused the chemical to decompose as heat built up, generating high temperatures and flammable gases that eventually led to spontaneous combustion.",
+          "alt": "Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion"
         },
         "storage": {
           "steps": {
@@ -37,15 +38,19 @@
               "title": "Excessive C40-P Storage",
               "label": "Safe Storage Temperature 30°C"
             }
-          }
+          },
+          "alt": "Illustration of the excessive C40-P stored in the Ming Yang warehouse"
         },
         "sds": {
-          "translation": "Warehouse staff were unaware that the crosslinking agent should be classified as a chemical, while the production scheduling team did not know whether the chemicals stored in the warehouse were hazardous."
+          "translation": "Warehouse staff were unaware that the crosslinking agent should be classified as a chemical, while the production scheduling team did not know whether the chemicals stored in the warehouse were hazardous.",
+          "alt": "Special report on the Ming Yang International fire: Chemical safety data sheets were not kept where workers could easily reach them"
         },
         "conceal": {
-          "translation": "Ming Yang applied for building and occupancy permits as a general factory. If the company later intended to manufacture, store or handle hazardous materials in quantities reaching the regulatory threshold, it was required to apply for a change of use."
+          "translation": "Ming Yang applied for building and occupancy permits as a general factory. If the company later intended to manufacture, store or handle hazardous materials in quantities reaching the regulatory threshold, it was required to apply for a change of use.",
+          "alt": "Special report on the Ming Yang International fire: The company concealed its use of hazardous materials and stored them above permitted amounts"
         }
-      }
+      },
+      "countAlt": "4 Firefighters Killed in the Line of Duty"
     },
     "taoyuan": {
       "date": "April 28, 2018",
@@ -63,7 +68,8 @@
           ]
         },
         "report": {
-          "translation": "At Chin Poon Industrial, added floor structures allowed the fire to spread easily from Factory No. 3 to Factory No. 2. Ventilation ducts running through walls also compromised fire barriers. With no fire-resistant protection, the ducts allowed flames to spread rapidly to floors above and below, making the fire impossible to contain."
+          "translation": "At Chin Poon Industrial, added floor structures allowed the fire to spread easily from Factory No. 3 to Factory No. 2. Ventilation ducts running through walls also compromised fire barriers. With no fire-resistant protection, the ducts allowed flames to spread rapidly to floors above and below, making the fire impossible to contain.",
+          "alt": "Comprehensive review and improvement report: Illegal construction and damaged fire barriers allowed the fire to spread"
         },
         "spread": {
           "steps": {
@@ -73,15 +79,19 @@
             "b": {
               "title": "Ventilation Ducts Breached Fire Barriers, Allowing Flames to Spread"
             }
-          }
+          },
+          "alt": "Illustration of the fire barriers at the Chin Poon factory and the path the fire took"
         },
         "ducts": {
-          "overlay": "Ventilation ducts penetrating walls compromised fire barriers."
+          "overlay": "Ventilation ducts penetrating walls compromised fire barriers.",
+          "alt": "Ventilation ducts penetrating walls at the Chin Poon factory compromised fire barriers"
         },
         "outside": {
-          "overlay": "Ventilation ducts extended outside through damaged fire barriers."
+          "overlay": "Ventilation ducts extended outside through damaged fire barriers.",
+          "alt": "Ventilation ducts at the Chin Poon factory extended outside through damaged fire barriers"
         }
-      }
+      },
+      "countAlt": "6 Firefighters Killed in the Line of Duty"
     }
   },
   "lead": "According to the National Fire Agency's 2025 Annual Fire Statistics Report, factory and warehouse fires nearly doubled over the past decade compared with the previous decade. The increase has exposed firefighters to dangerous conditions more often and is a major reason for the rise in firefighter deaths during factory fires. Efforts by central and local governments to identify and inspect high-risk factories have yet to show significant results, highlighting the need for stricter enforcement of fire safety regulations and inspections.",
