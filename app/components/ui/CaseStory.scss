@@ -302,11 +302,13 @@ $ease: 0.3s ease;
   // 只在 active 出現：平常的剪報太小（mob 262 寬）讀不了。
   // 底色與文字分開淡入：opacity 若加在整個框上，框會自成一層先合成，底色的 multiply 碰不到後面的剪報
   // （同 FEEDBACK_1 ending 導購火的黑框問題）。
+  // 剪報 PNG 外圈有一圈投影（焦點圖 1008×1030：紙面 x 4–1004、y 0–1021），
+  // 框貼齊紙面而不是 PNG 邊緣，不然灰底會超出紙面、字看起來貼底。
   &__translation {
     position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    right: calc(4 / 1008 * 100%);
+    bottom: calc(9 / 1030 * 100%);
+    left: calc(4 / 1008 * 100%);
     padding: 0.8cqw 3.4cqw 0.8cqw 3.2cqw;
     pointer-events: none;
 
