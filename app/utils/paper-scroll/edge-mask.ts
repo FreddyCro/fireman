@@ -29,6 +29,17 @@ export function edgeRamp(t: number): number {
   return (c * c * (3 - 2 * c)) ** 1.4;
 }
 
+/**
+ * 設計畫布上下緣淡入底色（ElementConfig.designFade）的漸層停點：[位置 0～1（0 = 畫布邊）, 底色的不透明度]。
+ * 曲線同 edgeRamp：靠邊幾乎全是底色、接近內側才快速露出圖。
+ */
+export function designFadeStops(steps = 8): [number, number][] {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    return [t, 1 - edgeRamp(t)];
+  });
+}
+
 /** 格子內 (u, v)（0～1）的不含顆粒 alpha */
 export function edgeAlpha(u: number, v: number, m: EdgeMaskConfig): number {
   const { left: il = 0, right: ir = 0, top: it = 0, bottom: ib = 0 } = m.inset ?? {};

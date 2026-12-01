@@ -47,6 +47,15 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     }
   });
 
+  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）
+  it('樓梯上下緣淡入底色，其他圖不用', () => {
+    const faded = scene.elements.filter((e) => e.designFade).map((e) => e.id);
+    expect(faded).toEqual(['stair']);
+    const stair = scene.elements.find((e) => e.id === 'stair')!;
+    expect(stair.designFade!.top).toBeGreaterThan(0);
+    expect(stair.designFade!.bottom).toBeGreaterThan(0);
+  });
+
   // 設計師回饋：引言原地淡出後，第一張插畫原地淡入（舞台疊上來時是透明的，不會蓋住還在淡出的引言）
   it('火燒工廠從透明淡入', () => {
     const fire = scene.elements.find((e) => e.id === 'fire')!;

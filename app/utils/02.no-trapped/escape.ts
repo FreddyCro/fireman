@@ -15,6 +15,9 @@ import type { ElementConfig, Keyframe, SceneConfig, SpriteConfig } from '../pape
  */
 export const ESCAPE_EDGE = STAIR_EDGE;
 
+/** 樓梯上下緣淡入底色的帶寬（設計畫布高的比例，見 ElementConfig.designFade） */
+export const STAIR_DESIGN_FADE = { top: 0.15, bottom: 0.15 };
+
 /** 走廊圖（story4-*_walk）自帶硬邊黑帶：實測內容框外的比例，遮罩從內容的邊開始淡出 */
 const WALK_INSET: Record<EscapeDevice, NonNullable<EdgeMaskConfig['inset']>> = {
   pc: { bottom: 0.108 },
@@ -219,9 +222,11 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       fps: LOOP_FPS,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] })),
     },
-    // 2 水簾洞：輪播＋長圖往下看
+    // 2 水簾洞：輪播＋長圖往下看。
+    // 長圖比設計畫布高，舞台比設計比例高時上下會被畫布裁出硬邊：上下緣淡入底色，跟左右的暗角一樣揉邊（設計師回饋）
     {
       id: 'stair',
+      designFade: STAIR_DESIGN_FADE,
       sprite: sprite('stair', files(2, 'stairbackground', 3, d, 'jpg'), s.stair, [0.5, 0]),
       frameMode: 'time',
       fps: LOOP_FPS,

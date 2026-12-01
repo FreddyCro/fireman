@@ -1,8 +1,9 @@
 // 場景核心。update() 把進度與 dt 變成每個元素的「格數 + 繪製狀態」，
 // draw() 依圖層排序後畫到 canvas。所有狀態都是進度的函數，往回捲自然可逆。
 import { Composer } from './compose';
+import { designFadeStops } from './edge-mask';
 import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward } from './frame';
-import { sampleColor, sampleNumber, sampleStep } from './keyframes';
+import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
 import type { ClipConfig, ElementConfig, SceneConfig, SpriteConfig } from './types';
 import { applySequenceEvent, syncVideo, videoEnded } from './video';
@@ -345,7 +346,40 @@ export class PaperScene {
         ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH);
       }
       ctx.restore();
+      if (r.cfg.designFade) this.drawDesignFade(ctx, r.cfg.designFade, r.state.opacity, sampleColor(this.config.background, p), t);
     }
+    ctx.restore();
+  }
+
+  /**
+   * 設計畫布上下緣的底色漸層（ElementConfig.designFade）。
+   * 不套設計畫布的 clip、往外多塗幾 px：畫布邊常落在半個像素上，圖與漸層各只畫到一半覆蓋率，
+   * 會留下一條 1px 的亮線；畫布外本來就只有底色，多塗不影響。
+   */
+  private drawDesignFade(
+    ctx: CanvasRenderingContext2D,
+    fade: NonNullable<ElementConfig['designFade']>,
+    opacity: number,
+    bg: string,
+    t: CoverTransform,
+  ) {
+    const { w, h } = this.config.design;
+    const [r, g, b] = hexToRgb(bg);
+    const bleed = 4 / t.scale;
+    /** edge：畫布邊的 y；inner：帶的內側 y */
+    const band = (edge: number, inner: number) => {
+      const grad = ctx.createLinearGradient(0, edge, 0, inner);
+      for (const [s, a] of designFadeStops()) grad.addColorStop(s, `rgba(${r},${g},${b},${a})`);
+      ctx.fillStyle = grad;
+      const outer = inner > edge ? edge - bleed : edge + bleed;
+      ctx.fillRect(-bleed, Math.min(outer, inner), w + bleed * 2, Math.abs(inner - outer));
+    };
+    ctx.save();
+    ctx.translate(t.offsetX, t.offsetY);
+    ctx.scale(t.scale, t.scale);
+    ctx.globalAlpha = opacity;
+    if (fade.top) band(0, fade.top * h);
+    if (fade.bottom) band(h, h - fade.bottom * h);
     ctx.restore();
   }
 
