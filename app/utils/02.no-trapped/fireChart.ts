@@ -6,6 +6,8 @@
 //   → 4 齊左、疊到折線起點與第一根長條底部 → 5 長條與折線向右長出
 // 平板、手機沿用 ui/PinChart（設計師：只改 pc）。
 
+import { ORANGE } from '../constants';
+
 // ── 逐年資料：從設計稿 5 的向量反推（長條 7 人 = 295.137px、折線 7000 件 = 295.137px）──
 // ⚠️ 待編輯確認：2015–2025 火災加總 14234 與設計稿一致；2004–2014 加總 33381，與設計稿的 35085 不符。
 export const YEARS = Array.from({ length: 23 }, (_, i) => 2004 + i); // 2004–2026，長條 23 根
@@ -26,7 +28,7 @@ export const PERIODS = [
 // ── 版面（設計 px，1280×720 frame）──
 export const FRAME = { w: 1280, h: 720 };
 /** 火災點純白（設計師回饋，原本 #FFEDD9） */
-export const COLOR = { fire: '#FFFFFF', death: '#FF6600', line: '#FFFFFF' };
+export const COLOR = { fire: '#FFFFFF', death: ORANGE, line: '#FFFFFF' };
 
 /** 圓點區：上緣 186.5、下緣 570.5（高 384） */
 const AREA_TOP = 186.5;

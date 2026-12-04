@@ -8,6 +8,8 @@
 // 平板、手機沿用 ui/PinChart（同 02，設計師只改 pc）。
 // 座標全部是 1280×720 設計 px；版面（標題、標籤、圖表框）沿用 02 的位置。
 
+import { ORANGE } from '../constants';
+
 // ── 逐年資料：從 public/img/violation/diagram.svg 的長條高度反推（800 件 = 336.04px，四捨五入可能差 1）──
 // 以 desktop 稿為主：長條照稿上的高度（＝ diagram.svg），點陣照圖例總數（PERIODS）。
 //   稿上工廠 2015–2025 長條加總 5035、圖例 4337，兩者不同，照稿不改；倉庫兩個十年加總與圖例一致。
@@ -30,7 +32,7 @@ export const PERIODS = [
 ] as const;
 
 /** 跟 03 原本的長條圖同色（utils/03.violation/chart.ts） */
-export const COLOR: Record<SeriesId, string> = { factory: '#ED7223', warehouse: '#C1A165' };
+export const COLOR: Record<SeriesId, string> = { factory: ORANGE, warehouse: '#C1A165' };
 
 // ── 版面（設計 px，1280×720 frame）──
 export const FRAME = { w: 1280, h: 720 };

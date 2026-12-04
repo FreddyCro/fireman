@@ -8,6 +8,7 @@
 // 設計師回饋：轉場不要扭動的感覺，直接位移——所有點同時出發、沿直線移到下一個位置（不錯開起跑時間）。
 import { COUNTRIES, COMPARE } from './staffing';
 import type { CountryId } from './staffing';
+import { ORANGE } from '../constants';
 
 export const STAGES = 4;
 
@@ -196,7 +197,8 @@ export function stagePos(progress: number): number {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 const WHITE = [255, 255, 255];
-const ORANGE = [237, 114, 35];
+// 主視覺橘拆成 RGB，跟白色依 c 值混色
+const ORANGE_RGB = [1, 3, 5].map((i) => parseInt(ORANGE.slice(i, i + 2), 16));
 
 /** 畫一格：pos 是連續 stage 位置 */
 export function drawDots(ctx: CanvasRenderingContext2D, L: ChartLayout, pos: number) {
@@ -224,7 +226,7 @@ export function drawDots(ctx: CanvasRenderingContext2D, L: ChartLayout, pos: num
   }
   for (const [key, p] of buckets) {
     const [cq, aq] = key.split('|').map(Number) as [number, number];
-    const mix = WHITE.map((v, j) => Math.round(v + (ORANGE[j]! - v) * (cq / 10)));
+    const mix = WHITE.map((v, j) => Math.round(v + (ORANGE_RGB[j]! - v) * (cq / 10)));
     ctx.fillStyle = `rgba(${mix.join(',')},${aq / 10})`;
     ctx.fill(p);
   }

@@ -1,6 +1,7 @@
 // 04 人力吃緊：分隊駐點的四縣市地圖輪播（中英文共用），名稱、說明以 id 對應 locales 的 deploy.maps.regions
 // 設計稿：pc 2423:5616、pad 2423:26609、mob 2423:16372；設計註記 2443:2029：用地圖 JSON 灌資料，只做屏東、新北、桃園、台中
 import FIRE_COUNTS_JSON from '~/assets/data/manpower-fire-counts.json';
+import { ORANGE } from '../constants';
 
 export type RegionId = 'pingtung' | 'newTaipei' | 'taoyuan' | 'taichung';
 
@@ -18,7 +19,7 @@ export const MAP_ARROW = '/img/manpower/arrow-prev.svg';
 
 /** 色階：0 → 淺、FIRE_MAX 以上 → 橘（圖例「0～160件火災通報案」） */
 export const FIRE_MAX = 160;
-export const FIRE_COLORS: [string, string] = ['#f5f5f5', '#ed7223'];
+export const FIRE_COLORS: [string, string] = ['#f5f5f5', ORANGE];
 
 /**
  * 各鄉鎮 2024 年火災通報數，key 是 TOWNCODE：app/assets/data/manpower-fire-counts.json。
