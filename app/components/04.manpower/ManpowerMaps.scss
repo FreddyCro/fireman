@@ -27,6 +27,13 @@
     color: $mp-text;
     visibility: hidden;
 
+    // 英文 pc 稿 25/40
+    &:lang(en) {
+      @include rwd-min('pc') {
+        line-height: 40px;
+      }
+    }
+
     &--active {
       visibility: visible;
     }

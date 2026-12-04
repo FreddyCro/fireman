@@ -52,14 +52,14 @@ useScrollBlur(quote, quote);
     <ManpowerChart :data="str.staffing.chart" />
 
     <div class="sec-manpower__block">
-      <h3 class="sec-manpower__subtitle">{{ str.duties.title }}</h3>
+      <h3 class="sec-manpower__subtitle sec-manpower__subtitle--lg">{{ str.duties.title }}</h3>
       <div class="sec-manpower__text">
         <p v-for="p in str.duties.body" :key="p">{{ p }}</p>
       </div>
     </div>
 
     <div class="sec-manpower__block sec-manpower__block--last">
-      <h3 class="sec-manpower__subtitle">{{ str.rights.title }}</h3>
+      <h3 class="sec-manpower__subtitle sec-manpower__subtitle--lg">{{ str.rights.title }}</h3>
       <div class="sec-manpower__text">
         <p v-for="p in str.rights.body" :key="p">{{ p }}</p>
       </div>

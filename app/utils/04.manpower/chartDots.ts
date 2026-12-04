@@ -42,6 +42,8 @@ export interface ChartLayout {
   /** stage 2 台灣橘點頂端（+77% 放在它上方） */
   diffY: number;
   baseline: number;
+  /** stage 3 每條長條佔的寬度（長條標籤字級依它封頂） */
+  slotW: number;
 }
 
 const BLOCK_COLS = 30;
@@ -52,7 +54,7 @@ const INTRO_R = 27; // 設計稿 54×54
 /** 版面常數：mob ／ tablet 以上（對應 ManpowerChart.scss 的字級與行高） */
 const metrics = (wide: boolean) => ({
   bigLabel: wide ? 60 + 80 : 40 + 56, // 國名＋大數字
-  barLabel: wide ? 60 + 50 + 12 : 30 + 30 + 12, // 國名＋數字＋間距
+  barLabel: wide ? 60 + 50 + 12 : 32 + 37 + 12, // 國名＋數字＋間距（mob 長條字 20／32）
   diff: wide ? 60 : 36, // +77%
   bottom: wide ? 56 : 48, // 長條下方留給「單位：人」
   maxPitch: wide ? 7 : 5,
@@ -183,7 +185,7 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   });
 
   const twTopRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
-  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline };
+  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW };
 }
 
 /** 捲動進度 → 連續的 stage 位置（0～3）：每段前 55% 是轉場、後面停住 */

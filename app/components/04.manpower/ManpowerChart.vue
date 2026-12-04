@@ -13,7 +13,7 @@ import { buildLayout, drawDots, lerpStage, STAGES, stagePos } from '~/utils/04.m
 import type { ChartLayout } from '~/utils/04.manpower/chartDots';
 import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
-import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import './ManpowerChart.scss';
 
 const props = defineProps<{
@@ -47,6 +47,7 @@ const pos = computed(() => {
 // ── 版面：量容器與 stage 0 大白點佔位，算出每顆點的位置 ──
 const layout = shallowRef<ChartLayout | null>(null);
 const wide = ref(false);
+const isPc = ref(false);
 let dpr = 1;
 
 function measure() {
@@ -54,6 +55,7 @@ function measure() {
   const b = box.value.getBoundingClientRect();
   const d = introDot.value.getBoundingClientRect();
   wide.value = window.innerWidth >= TABLET_BREAKPOINTS;
+  isPc.value = window.innerWidth >= PC_BREAKPOINTS;
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.value.width = Math.round(b.width * dpr);
   canvas.value.height = Math.round(b.height * dpr);
@@ -106,16 +108,32 @@ const diffPct = Math.round((to.perFirefighter / from.perFirefighter - 1) * 100);
 /** 各國標籤從哪個 stage 開始出現（日本 1、台灣 2、其他 3） */
 const appearAt = (id: CountryId) => (id === from.id ? 1 : id === to.id ? 2 : 3);
 
-// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字
+// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字（[大, 小]，依 1203 稿 2v2～4v2）
+// 字距跟著縮：國名 0.1em → 0、數字 0.05em → 0
+const { locale } = useI18n();
 const FONT = {
-  wide: { name: [30, 20], value: [72, 32], unit: 30 },
-  narrow: { name: [22, 15], value: [48, 22], unit: 22 },
+  pc: { name: [30, 20], value: [72, 32], unit: 30 },
+  pad: { name: [32, 20], value: [72, 32], unit: 32 },
+  mob: { name: [25, 20], value: [42, 32], unit: 25 },
 };
+// 英文 pad 國名同 pc 30、mob 長條國名 16
+const FONT_EN: Partial<Record<keyof typeof FONT, Partial<(typeof FONT)['pc']>>> = {
+  pad: { name: [30, 20] },
+  mob: { name: [25, 16] },
+};
+const NAME_LS = 0.1;
+const VALUE_LS = 0.05;
+// 長條標籤的字級上限（× 每條寬度）：414 寬以上照稿，更窄的手機才縮，避免「1280」「Singapore」撞到隔壁或超出圖框
+const BAR_CAP = { name: { zh: 0.4, en: 0.24 }, value: 0.44 };
 
 const labels = computed(() => {
   const L = layout.value;
   if (!L) return [];
-  const f = wide.value ? FONT.wide : FONT.narrow;
+  const device = isPc.value ? 'pc' : wide.value ? 'pad' : 'mob';
+  const en = locale.value === 'en';
+  const f = { ...FONT[device], ...(en ? FONT_EN[device] : {}) };
+  const barName = Math.min(f.name[1]!, L.slotW * BAR_CAP.name[en ? 'en' : 'zh']);
+  const barValue = Math.min(f.value[1]!, L.slotW * BAR_CAP.value);
   const t3 = clamp01(pos.value - 2); // 往長條縮的進度
   return COUNTRIES.map((c) => {
     const start = appearAt(c.id);
@@ -135,9 +153,10 @@ const labels = computed(() => {
         opacity,
         visibility: opacity > 0 ? ('visible' as const) : ('hidden' as const),
       },
-      nameSize: `${f.name[0]! + (f.name[1]! - f.name[0]!) * t3}px`,
-      valueSize: `${f.value[0]! + (f.value[1]! - f.value[0]!) * t3}px`,
-      unitStyle: { fontSize: `${f.unit}px`, opacity: 1 - t3 },
+      nameStyle: { fontSize: `${f.name[0]! + (barName - f.name[0]!) * t3}px`, letterSpacing: `${NAME_LS * (1 - t3)}em` },
+      valueStyle: { fontSize: `${f.value[0]! + (barValue - f.value[0]!) * t3}px`, letterSpacing: `${VALUE_LS * (1 - t3)}em` },
+      // 單位只在大數字旁出現：進長條時連字級一起縮到 0，不佔長條標籤的寬度（長條改由「單位：人」註記）
+      unitStyle: { fontSize: `${f.unit * (1 - t3)}px`, opacity: 1 - t3 },
     };
   });
 });
@@ -184,8 +203,8 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
               :class="{ 'mp-chart__label--accent': l.accent }"
               :style="l.style"
             >
-              <span class="mp-chart__name" :style="{ fontSize: l.nameSize }">{{ l.name }}</span>
-              <span class="mp-chart__value" :style="{ fontSize: l.valueSize }">
+              <span class="mp-chart__name" :style="l.nameStyle">{{ l.name }}</span>
+              <span class="mp-chart__value" :style="l.valueStyle">
                 {{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span>
               </span>
             </div>
