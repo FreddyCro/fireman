@@ -47,7 +47,8 @@
       "An additional station can help share the demand for emergency medical services, Chang said. But effective fire response ultimately depends on training and coordination with neighboring crews.",
       "He favors concentrating more personnel at larger stations. Beyond staff assigned to ambulance services, safety inspections, and other regular duties, this arrangement allows more firefighters to be deployed at any given time. Building a cohesive response team should come first. Temporary mobile posts can then be established for major events, such as New Year’s celebrations, large concerts, or parades, according to the expected crowds.",
       "Chang explained that locating fire stations requires a different approach from defining police jurisdictions. Geographic information systems (GIS) should be used to identify densely populated areas and calculate the coverage reachable within an eight-minute drive of each station, compared with five minutes for urban fire departments in the United States.",
-      "Putting too many stations in the same administrative district can leave each with too few personnel to conduct full-team emergency response training."
+      "Putting too many stations in the same administrative district can leave each with too few personnel to conduct full-team emergency response training.",
+      "NAFR vice chair Cheng Shao-shu said each new fire station creates additional administrative duties, including management and financial tasks. Some stations even require frontline firefighters to take on administrative work. Expanding staffing at existing stations would therefore be a more effective way to ease personnel shortages."
     ],
     "maps": {
       "_maps": "四張地圖（屏東、新北、桃園、台中）用地圖 JSON 灌資料；caption 空字串＝該縣市沒有說明。屏東、桃園、台中的英文說明是 1203 回饋後暫譯（設計師沒給英文），待編輯確認；分隊名 Dali、Guoguang 依臺中市政府英文網，Zhongli、Xingguo 依漢語拼音（查無消防局官方英文名）",
@@ -69,6 +70,7 @@
           "caption": "Within the same district, the Dali and Guoguang fire stations are the closest pair in the city, just 1.3 kilometers apart."
         }
       },
+      "intro": "All four cities and counties below have experienced firefighter deaths in the line of duty. We examine the density of fire stations and the geographic distribution of reported fires in these areas.",
       "legend": {
         "min": "0",
         "max": "160 Reported Fires",

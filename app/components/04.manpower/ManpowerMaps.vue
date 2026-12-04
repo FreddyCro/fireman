@@ -17,6 +17,8 @@ import './ManpowerMaps.scss';
 const props = defineProps<{
   data: {
     regions: Record<RegionId, { name: string; caption: string }>;
+    /** 說明與圖例之間的導言（1203 設計師回饋新增） */
+    intro: string;
     legend: { min: string; max: string; stations: string };
     popupCount: string;
     prev: string;
@@ -108,6 +110,7 @@ function hidePopup(e: PointerEvent) {
           {{ r.name }}<template v-if="r.caption">｜{{ r.caption }}</template>
         </p>
       </div>
+      <p class="mp-maps__intro">{{ data.intro }}</p>
       <p class="mp-maps__legend">
         <span class="mp-maps__legend-scale">
           <span>{{ data.legend.min }}</span>
