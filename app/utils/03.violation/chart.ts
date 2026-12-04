@@ -1,10 +1,11 @@
 // ⚠️ 圖表 SVG 內含中文軸標；英文版若另出一張，svg 要改成依語系。
 import type { PinChartLayout } from '~/utils/pin-chart';
+import { ORANGE } from '../constants';
 
 export const CHART: PinChartLayout = {
   svg: '/img/violation/diagram.svg',
   legend: [
-    { id: 'factory', shape: 'bar', color: '#ed7223' },
+    { id: 'factory', shape: 'bar', color: ORANGE },
     { id: 'warehouse', shape: 'bar', color: '#c1a165' },
   ],
   slides: [
