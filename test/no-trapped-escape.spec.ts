@@ -1,4 +1,4 @@
-// 02「超哥故事」捲動動畫。設計見 architecture/2026-11-16-no-trapped-escape-design.md
+// 02「超哥故事」捲動動畫。設計見 architecture/archive/2026-11-16-no-trapped-escape-design.md，轉場見 architecture/no-trapped-escape-transitions.md
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import zh from '../app/locales/zh/section-no-trapped.json';
 import {
   ESCAPE_CUES,
   ESCAPE_TEXT,
+  ESCAPE_TRACK_VH,
   escapeDeviceOf,
   escapeScene,
   type EscapeDevice,
@@ -16,6 +17,100 @@ const devices: EscapeDevice[] = ['pc', 'pad', 'mob'];
 
 describe.each(devices)('escape 場景（%s）', (d) => {
   const scene = escapeScene(d);
+
+  // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
+  it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
+    const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
+    expect(masked).toEqual(['fire', 'feet', 'walk', 'door', 'burn']);
+    for (const e of scene.elements) if (e.edgeMask) expect(e.cover).toBeUndefined();
+  });
+
+  // 設計師回饋（FEEDBACK_1 超哥-2）：圖片全部淡入淡出切換，規則見 architecture/no-trapped-escape-transitions.md
+  it('「播一次」的段落逐格交叉淡化 24vh，輪播段維持硬切', () => {
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    for (const e of scene.elements) {
+      if (e.frameMode === 'scroll') expect(vh(e.crossfade ?? 0), e.id).toBe(24);
+      else expect(e.crossfade, e.id).toBeUndefined();
+    }
+  });
+
+  // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入
+  it('樓梯＋腳淡出完，走廊才開始淡入（不交叉）', () => {
+    const walk = scene.elements.find((e) => e.id === 'walk')!;
+    const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
+    const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
+    for (const id of ['stair', 'feet']) {
+      const el = scene.elements.find((e) => e.id === id)!;
+      const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
+      const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
+      expect(gone, id).toBeLessThanOrEqual(start);
+      // 是淡出，不是硬切
+      expect(gone - lastFull, id).toBeGreaterThan(0.001);
+    }
+  });
+
+  // 設計師回饋：腳接走廊時走廊看起來變小——樓梯與腳原本放大過，改成跟其他插畫同寬
+  it('每張插畫同寬、不另外放大', () => {
+    const widths = new Set(scene.elements.map((e) => e.sprite.cellW * (e.keyframes[0]!.scale ?? 1)));
+    expect([...widths]).toHaveLength(1);
+    for (const e of scene.elements) for (const k of e.keyframes) expect(k.scale ?? 1, e.id).toBe(1);
+  });
+
+  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）
+  it('樓梯上下緣淡入底色，其他圖不用', () => {
+    const faded = scene.elements.filter((e) => e.designFade).map((e) => e.id);
+    expect(faded).toEqual(['stair']);
+    const stair = scene.elements.find((e) => e.id === 'stair')!;
+    expect(stair.designFade!.top).toBeGreaterThan(0);
+    expect(stair.designFade!.bottom).toBeGreaterThan(0);
+  });
+
+  // 設計師回饋：引言原地淡出後，第一張插畫原地淡入（舞台疊上來時是透明的，不會蓋住還在淡出的引言）
+  it('火燒工廠從透明淡入', () => {
+    const fire = scene.elements.find((e) => e.id === 'fire')!;
+    expect(fire.keyframes[0]).toMatchObject({ p: 0, opacity: 0 });
+    const oneAt = fire.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(Math.round(oneAt * (ESCAPE_TRACK_VH - 100))).toBe(60);
+  });
+
+  it('逃跑 6-1 淡入（不硬切）', () => {
+    const run = scene.elements.find((e) => e.id === 'run')!;
+    const zeroAt = run.keyframes.filter((k) => k.opacity === 0)[1]!.p;
+    const oneAt = run.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(oneAt - zeroAt).toBeGreaterThan(0.001);
+  });
+
+  // 設計師回饋（FEEDBACK_1 超哥-3）：最後兩個人不用 zoom，直接切黑底
+  it('6-2（兩個人）播完的同一點背景硬切成黑，沒有 6-3 放大特寫', () => {
+    expect(scene.elements.some((e) => e.sprite.srcs?.some((s) => s.includes('story6-3')))).toBe(false);
+    const run = scene.elements.find((e) => e.id === 'run')!;
+    for (const k of run.keyframes) if (k.scale !== undefined) expect(k.scale).toBe(1);
+    const gone = run.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
+    const black = scene.background!.find((b) => b.p >= gone && b.color === '#000000');
+    expect(black?.p).toBe(gone);
+  });
+
+  // 設計師回饋（FEEDBACK_1 超哥-5）：交件檔名的第 2、3 張順序反了
+  // 設計師回饋（FEEDBACK_1 超哥-6）：最後的火 pin 住原地淡出到黑，再往下走
+  it('工廠大火在捲動結束前淡到 0，字幕跟著淡出', () => {
+    const burn = scene.elements.find((e) => e.id === 'burn')!;
+    const ks = burn.keyframes.filter((k) => k.opacity !== undefined);
+    const last = ks.at(-1)!;
+    expect(last.opacity).toBe(0);
+    expect(last.p).toBeLessThan(1);
+    expect(last.p).toBeGreaterThan(0.9);
+    // 淡出是漸變（不是硬切）
+    const prev = ks.at(-2)!;
+    expect(prev.opacity).toBe(1);
+    expect(last.p - prev.p).toBeGreaterThan(0.01);
+    // 字幕的退場區間＝火的淡出區間
+    expect(ESCAPE_TEXT.burn.out).toEqual([prev.p, last.p]);
+  });
+
+  it('腳踩水依 3-1 → 3-3 → 3-2 播放', () => {
+    const feet = scene.elements.find((e) => e.id === 'feet')!;
+    expect(feet.sprite.srcs!.map((s) => s.match(/story3-(\d)/)![1])).toEqual(['1', '3', '2']);
+  });
 
   it.each(scene.elements)('$id 的每一格素材都存在、格數一致', (el) => {
     const srcs = el.sprite.srcs!;

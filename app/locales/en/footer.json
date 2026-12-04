@@ -1,14 +1,17 @@
 {
-  "credits": [
-    {
-      "title": "Curation & Production",
-      "names": ""
-    },
-    {
-      "title": "Engineering",
-      "names": ""
-    }
-  ],
-  "date": "",
+  "_credits": "英文設計稿（2464:2173～2464:2223）只翻了第一個職稱 Visual storyteller，其餘職稱自譯；人名、單位名稿上仍是中文，待提供官方英文拼法後補 names（缺的執行時用中文補）",
+  "credits": {
+    "story": { "title": "Visual storyteller" },
+    "illustration": { "title": "Illustrator" },
+    "web": { "title": "Web designers" },
+    "animation": { "title": "Animators" },
+    "visualDirector": { "title": "Visual director" },
+    "photo": { "title": "Photos" },
+    "engineer": { "title": "Engineer" },
+    "review": { "title": "Copy editors" },
+    "producer": { "title": "Executive producers" },
+    "unit": { "title": "Produced by" }
+  },
+  "date": "2026.12",
   "logoAlt": "United Daily News Group"
 }

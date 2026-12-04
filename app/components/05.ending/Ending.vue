@@ -1,22 +1,22 @@
 <!--
-  05 ending（黑底）。順序照設計稿：
-  滿版大圖（捲動 zoom out）→ 照片拼貼（各張進入視窗時原地淡入；敬鵬擦汗那張在框內捲動 zoom in）→ 火焰圖＋支持聯合報區塊
-  版面座標在 app/utils/05.ending/collage.ts：mob／pad／pc 各一份（各稿 px），這裡換算成百分比，
-  以 CSS 變數 --{d,l,t,w,ar,z}-{mob,pad,pc} 交給 Ending.scss 依斷點套用；某斷點沒列到的照片 display: none。
+  大圖 → 照片拼貼 → 最後一幕（照片淡出後淡入導購）。
+  大圖是拼貼裡的一格，捲動時用 transform 從蓋滿前面的空位縮回自己的格子。
 -->
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
+import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
+import { TABLET_BREAKPOINTS } from '~/utils/constants';
 import './Ending.scss';
 
 const str = useCopy().ending;
 const assetUrl = useAssetUrl();
 
 const BPS: Breakpoint[] = ['mob', 'pad', 'pc'];
+const MQ_MOB = `(max-width: ${TABLET_BREAKPOINTS - 0.02}px)`;
 const pct = (v: number, base: number) => `${((v / base) * 100).toFixed(3)}%`;
 
-/** 單張照片在各斷點的位置（框的百分比）、比例、疊放順序；沒列到＝不顯示 */
+/** 各斷點的位置（框的 %）；沒列到＝不顯示 */
 const photoVars = (id: string) => {
   const vars: Record<string, string | number> = {};
   for (const bp of BPS) {
@@ -37,28 +37,43 @@ const photoVars = (id: string) => {
   return vars;
 };
 
+const heroStyle = photoVars(HERO.id);
 const photos = PHOTOS.map((p) => ({ ...p, alt: str.photos[p.id as keyof typeof str.photos] ?? '', style: photoVars(p.id) }));
 
-/** 拼貼框：各斷點的比例、最大寬、疊進大圖的比例（相對框寬） */
-const collageStyle = Object.fromEntries(
-  BPS.flatMap((bp) => {
-    const { frame } = LAYOUTS[bp];
-    return [
-      [`--ratio-${bp}`, `${frame.w} / ${frame.h}`],
-      [`--max-${bp}`, frame.maxW ? `${frame.maxW}px` : '100%'],
-      [`--overlap-${bp}`, frame.overlap / frame.w],
-    ];
-  }),
-);
+const FINALE_RUN_VH = FINALE.holdVh + FINALE.outVh + FINALE.inVh + FINALE.afterVh;
+const trackStyle = {
+  '--run': FINALE_RUN_VH,
+  ...Object.fromEntries(
+    BPS.flatMap((bp) => {
+      const { frame, stack } = LAYOUTS[bp];
+      const gear = stack.find((r) => r.id === FINALE.id)!;
+      return [
+        [`--ratio-${bp}`, `${frame.w} / ${frame.h}`],
+        [`--max-${bp}`, frame.maxW ? `${frame.maxW}px` : '100%'],
+        [`--overlap-${bp}`, frame.overlap / frame.w],
+        [`--support-top-${bp}`, pct(gear.y - frame.y + gear.h / 2, frame.h)],
+      ];
+    }),
+  ),
+};
 
 const root = ref<HTMLElement | null>(null);
+const heroSpacer = ref<HTMLElement | null>(null);
+const track = ref<HTMLElement | null>(null);
+const collage = ref<HTMLElement | null>(null);
+const hero = ref<HTMLElement | null>(null);
 const heroImg = ref<HTMLElement | null>(null);
 const photoEls = ref<HTMLElement[]>([]);
-const shown = useReveal(photoEls, { threshold: 0.3 });
+// 上緣過視窗中線才淡入
+const shown = useReveal(photoEls, { rootMargin: '0px 0px -50% 0px', threshold: 0 });
+let dockSt: ScrollTrigger | null = null;
+
+const finaleSupport = ref(false);
+let finaleSt: ScrollTrigger | null = null;
 
 let ctx: gsap.Context | null = null;
 
-// 導購動態火：進入視窗才播、離開就停；播完跳回 loop 起點（減少動態時只顯示 poster）
+// 動態火：進入視窗才播，播完跳回 loop 起點
 const fireVideo = ref<HTMLVideoElement | null>(null);
 let fireIo: IntersectionObserver | null = null;
 const onFireEnded = () => {
@@ -71,6 +86,64 @@ const onFireEnded = () => {
 onBeforeUnmount(() => fireIo?.disconnect());
 
 onMounted(() => {
+  gsap.registerPlugin(ScrollTrigger);
+  const t = track.value!;
+  const c = collage.value!;
+  const gear = c.querySelector<HTMLElement>('[data-finale]')!;
+
+  // 拼貼用 sticky 定住（往回捲自然還原），定住時最後一張照片的中心在畫面中線
+  let gearC = 0;
+  let collageH = 0;
+  const measureFinale = () => {
+    gearC = gear.offsetTop + gear.offsetHeight / 2;
+    collageH = c.offsetHeight;
+    t.style.setProperty('--gear-c', `${gearC}px`);
+    t.style.setProperty('--gear-below', `${collageH - gearC}px`);
+  };
+  measureFinale();
+
+  // 減少動態時也要看得到導購，所以不受 reduced-motion 影響
+  const setOut = gsap.quickSetter(t, '--finale-out');
+  const setIn = gsap.quickSetter(t, '--finale-in');
+  const applyFinale = (self: ScrollTrigger) => {
+    const vh = self.progress * FINALE_RUN_VH;
+    const pIn = gsap.utils.clamp(0, 1, (vh - FINALE.holdVh - FINALE.outVh) / FINALE.inVh);
+    setOut(gsap.utils.clamp(0, 1, (vh - FINALE.holdVh) / FINALE.outVh));
+    setIn(pIn);
+    finaleSupport.value = pIn >= 0.5;
+  };
+  finaleSt = ScrollTrigger.create({
+    trigger: t,
+    start: () => `top+=${gearC} center`,
+    end: () => `bottom top+=${innerHeight / 2 + collageH - gearC}`,
+    onRefreshInit: measureFinale,
+    onUpdate: applyFinale,
+    onRefresh: applyFinale,
+  });
+
+  // 大圖縮小定位；減少動態時也要做，否則空位是一塊黑。
+  // 起點用函式才會在換視窗大小時重算，否則拉寬後大圖仍是舊寬度、兩側露黑；量 track 是因為拼貼 sticky 時位置會偏
+  const dockFrom = () => {
+    const h = hero.value!;
+    const sp = heroSpacer.value!;
+    return {
+      x: sp.offsetLeft - c.offsetLeft - h.offsetLeft,
+      y: sp.offsetTop - t.offsetTop - h.offsetTop,
+      scale: sp.offsetWidth / h.offsetWidth,
+    };
+  };
+  dockSt = gsap.fromTo(
+    hero.value,
+    { x: () => dockFrom().x, y: () => dockFrom().y, scale: () => dockFrom().scale },
+    {
+      x: 0,
+      y: 0,
+      scale: 1,
+      ease: 'none',
+      scrollTrigger: { trigger: heroSpacer.value, start: 'top top', end: 'bottom 25%', scrub: true, invalidateOnRefresh: true },
+    },
+  ).scrollTrigger!;
+
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const v = fireVideo.value;
   if (v) {
@@ -80,15 +153,13 @@ onMounted(() => {
     });
     fireIo.observe(v);
   }
-  gsap.registerPlugin(ScrollTrigger);
   ctx = gsap.context(() => {
-    // 大圖：進入視窗時放大 1.25 倍，捲到離開時回到原尺寸（zoom out）
+    // 以空位當 trigger，不受縮小定位的 transform 影響
     gsap.fromTo(
       heroImg.value,
       { scale: 1.25 },
-      { scale: 1, ease: 'none', scrollTrigger: { trigger: heroImg.value, start: 'top bottom', end: 'bottom top', scrub: true } },
+      { scale: 1, ease: 'none', scrollTrigger: { trigger: heroSpacer.value, start: 'top bottom', end: 'bottom top', scrub: true } },
     );
-    // 指定的照片：框不動、圖在框內慢慢放大（zoom in）
     root.value!.querySelectorAll<HTMLElement>('[data-zoom]').forEach((img) => {
       gsap.fromTo(
         img,
@@ -99,59 +170,70 @@ onMounted(() => {
   }, root.value!);
 });
 
-onBeforeUnmount(() => ctx?.revert());
+onBeforeUnmount(() => {
+  ctx?.revert();
+  dockSt?.kill();
+  finaleSt?.kill();
+});
 </script>
 
 <template>
   <section id="ending" ref="root" class="sec-ending">
-    <div class="sec-ending__hero">
-      <img
-        ref="heroImg"
-        class="sec-ending__hero-img"
-        :src="assetUrl(HERO.src)"
-        :alt="str.hero.alt"
-        :width="HERO.w"
-        :height="HERO.h"
-        loading="lazy"
-      />
-    </div>
+    <div ref="heroSpacer" class="sec-ending__hero" aria-hidden="true" />
 
-    <div class="sec-ending__collage" :style="collageStyle">
-      <figure
-        v-for="(p, i) in photos"
-        :key="p.id"
-        ref="photoEls"
-        class="sec-ending__photo"
-        :class="{ 'sec-ending__photo--shown': shown[i] }"
-        :style="p.style"
-      >
-        <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
-      </figure>
-    </div>
+    <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport }" :style="trackStyle">
+      <div ref="collage" class="sec-ending__collage">
+        <figure ref="hero" class="sec-ending__photo sec-ending__photo--hero" :style="heroStyle">
+          <img
+            ref="heroImg"
+            class="sec-ending__photo-img sec-ending__hero-img"
+            :src="assetUrl(HERO.src)"
+            :alt="str.hero.alt"
+            :width="HERO.w"
+            :height="HERO.h"
+            loading="lazy"
+          />
+        </figure>
+        <figure
+          v-for="(p, i) in photos"
+          :key="p.id"
+          ref="photoEls"
+          class="sec-ending__photo"
+          :class="{ 'sec-ending__photo--shown': shown[i] }"
+          :style="p.style"
+          :data-finale="p.id === FINALE.id ? '' : undefined"
+        >
+          <picture>
+            <source v-if="p.srcMob" :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
+            <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
+          </picture>
+        </figure>
 
-    <div class="sec-ending__support">
-      <video
-        ref="fireVideo"
-        class="sec-ending__fire"
-        :src="assetUrl(`${FIRE_LOOP.src}.mp4`)"
-        :poster="assetUrl(`${FIRE_LOOP.src}.jpg`)"
-        :width="FIRE_LOOP.w"
-        :height="FIRE_LOOP.h"
-        role="img"
-        :aria-label="str.fireAlt"
-        muted
-        playsinline
-        preload="metadata"
-        @ended="onFireEnded"
-      />
-      <h2 class="sec-ending__title">{{ str.support.title }}</h2>
-      <p class="sec-ending__body">{{ str.support.body }}</p>
-      <a class="sec-ending__cta" :href="str.support.href" target="_blank" rel="noopener noreferrer">
-        {{ str.support.cta }}
-        <svg class="sec-ending__cta-icon" viewBox="0 0 8 12" aria-hidden="true">
-          <path d="M1.5 1.5L6 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
-        </svg>
-      </a>
+        <div class="sec-ending__support" :aria-hidden="!finaleSupport">
+          <video
+            ref="fireVideo"
+            class="sec-ending__fire"
+            :src="assetUrl(`${FIRE_LOOP.src}.mp4`)"
+            :poster="assetUrl(`${FIRE_LOOP.src}.jpg`)"
+            :width="FIRE_LOOP.w"
+            :height="FIRE_LOOP.h"
+            role="img"
+            :aria-label="str.fireAlt"
+            muted
+            playsinline
+            preload="metadata"
+            @ended="onFireEnded"
+          />
+          <h2 class="sec-ending__title">{{ str.support.title }}</h2>
+          <p class="sec-ending__body">{{ str.support.body }}</p>
+          <a class="sec-ending__cta" :href="str.support.href" target="_blank" rel="noopener noreferrer">
+            {{ str.support.cta }}
+            <svg class="sec-ending__cta-icon" viewBox="0 0 5 9" aria-hidden="true">
+              <path d="M.5.25 4.75 4.5.5 8.75" fill="none" stroke="currentColor" stroke-width="1" />
+            </svg>
+          </a>
+        </div>
+      </div>
     </div>
   </section>
 </template>

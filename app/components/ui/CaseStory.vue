@@ -1,25 +1,20 @@
 <!--
-  案例區（02 no-trapped、03 violation 共用），設計稿 1110 定版。
-  PC：左右切割。左欄（日期／標題／內文＋殉職人數）sticky 置中；右欄素材（文件、照片、情境圖）垂直排列往上捲。
-  pad／mob：文字、殉職人數在上，素材欄在下，一樣往上捲。
-
-  ・進場：左側文字一組、殉職人數一組，時間差 fade up（各 0.3s）。
-  ・active：跨過視窗中線的素材放大（PC／pad 400 → 500、mob 262 → 414），文件同時換成焦點圖；回滾縮回去。
-  ・情境圖（steps）：中線從圖的上緣走到下緣的過程依序換圖（a → b → c），溫度計漸層跟著變。
-  ・退場：右欄捲完時下緣剛好與左欄齊底（PC 右欄 padding-bottom 依左欄高度算），之後整組一起往上收，
-    綁捲動 opacity 1 → 0。
-  active、換圖、退場都在同一個 rAF 節流的 scroll handler 裡算：active 素材會改變高度、推動下方素材，
-  事先算好觸發點的 ScrollTrigger／IntersectionObserver 會跟著失準，每次即時量 getBoundingClientRect 最穩。
+  案例區：跨過視窗中線的素材放大（active），情境圖依中線位置換圖。
+  都在 scroll handler 裡即時量位置：active 會改變高度、推動下方素材，事先算好的 ScrollTrigger 會失準。
 -->
 <script setup lang="ts">
-import { isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
+import { forLocale, isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import './CaseStory.scss';
 
 interface ItemCopy {
   text?: string;
+  /** heading 分行（報告名＋日期），取代 text */
+  lines?: string[];
   alt?: string;
   overlay?: string;
+  /** doc：英文版報紙翻譯 */
+  translation?: string;
   steps?: Record<string, { title?: string; label?: string }>;
 }
 
@@ -44,8 +39,20 @@ const MQ_PAD = `(max-width: ${PC_BREAKPOINTS - 0.02}px)`;
 /** body 依 **…** 切段：偶數段一般文字、奇數段重點 */
 const bodyParts = computed(() => props.copy.body.split(/\*\*(.+?)\*\*/));
 
+const { locale } = useI18n();
+
 const items = computed(() =>
-  props.layout.items.map((it, index) => ({ ...it, index, copy: props.copy.items[it.id] ?? ({} as ItemCopy) })),
+  props.layout.items.map((it, index) => {
+    const copy = props.copy.items[it.id] ?? ({} as ItemCopy);
+    if (it.kind !== 'photo') return { ...it, index, copy };
+    return {
+      ...it,
+      index,
+      copy,
+      overlayText: it.overlayText && forLocale(it.overlayText, locale.value),
+      arrows: it.arrows?.map((a) => forLocale(a, locale.value)),
+    };
+  }),
 );
 
 /** steps item 目前這一步的標題與溫度計文字 */
@@ -70,8 +77,10 @@ const countShown = useReveal(countEl, { threshold: 0.3 });
 const active = ref<number | null>(null);
 /** steps item 的目前步驟，key 是 item id */
 const steps = reactive<Record<string, number>>({});
-/** 左欄高度：PC 右欄 padding-bottom 用它算齊底 */
+/** 左欄高度，PC sticky 垂直置中用 */
 const introH = ref(0);
+/** 右欄文件小字（含分隔線）高度，PC 左欄起始位置用 */
+const leadH = ref(0);
 
 let raf = 0;
 let resizeObs: ResizeObserver | null = null;
@@ -100,8 +109,9 @@ const update = () => {
   else if (media[0] && media[0].node.getBoundingClientRect().top > mid) active.value = null;
   // 中線落在素材間距或已過最後一個：維持上一個 active（最後一張停在放大狀態一起往上收）
 
-  // 退場：下緣離開視窗底後，捲到視窗 30% 高時淡到 0
-  const fade = (vh - rect.bottom) / (vh * 0.7);
+  // 退場：最後一張素材過了視窗中線才綁捲動淡出
+  const last = media.at(-1)?.node.getBoundingClientRect();
+  const fade = last ? (mid - last.bottom) / mid : 0;
   el.style.opacity = fade > 0 ? String(Math.max(0, 1 - fade)) : '';
 };
 
@@ -110,11 +120,16 @@ const onScroll = () => {
 };
 
 onMounted(() => {
-  resizeObs = new ResizeObserver(([e]) => {
-    introH.value = e?.contentRect.height ?? 0;
+  const lead = itemEls.value.find((n) => n.dataset.index === '0' && props.layout.items[0]?.kind === 'heading');
+  resizeObs = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      if (e.target === introBox.value) introH.value = e.contentRect.height;
+      else leadH.value = e.borderBoxSize[0]?.blockSize ?? 0;
+    }
     onScroll();
   });
   if (introBox.value) resizeObs.observe(introBox.value);
+  if (lead) resizeObs.observe(lead);
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll, { passive: true });
   update();
@@ -129,7 +144,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px` }">
+  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }">
     <div class="case-story__aside">
       <div class="case-story__intro">
         <div ref="introBox" class="case-story__intro-box">
@@ -163,7 +178,10 @@ onBeforeUnmount(() => {
         :class="[`case-story__item--${it.kind}`, { 'case-story__item--active': active === it.index }]"
         :data-index="it.index"
       >
-        <p v-if="it.kind === 'heading'" class="case-story__doc-title">{{ it.copy.text }}</p>
+        <p v-if="it.kind === 'heading' && it.copy.lines" class="case-story__doc-title case-story__doc-title--lines">
+          <span v-for="l in it.copy.lines" :key="l" class="case-story__doc-line">{{ l }}</span>
+        </p>
+        <p v-else-if="it.kind === 'heading'" class="case-story__doc-title">{{ it.copy.text }}</p>
 
         <p v-else-if="it.kind === 'quote'" class="case-story__quote">{{ it.copy.text }}</p>
 
@@ -177,6 +195,10 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             loading="lazy"
           />
+          <!-- 英文版報紙翻譯：疊在剪報底部，active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
+          <div v-if="it.copy.translation" class="case-story__translation">
+            <p class="case-story__translation-text">{{ it.copy.translation }}</p>
+          </div>
         </div>
 
         <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
@@ -193,7 +215,11 @@ onBeforeUnmount(() => {
           <p
             v-if="it.overlayText && it.copy.overlay"
             class="case-story__overlay"
-            :class="{ 'case-story__overlay--center': it.overlayText.center, 'case-story__overlay--dark': it.overlayText.dark }"
+            :class="{
+              'case-story__overlay--wrap': it.overlayText.w,
+              'case-story__overlay--center': it.overlayText.center,
+              'case-story__overlay--dark': it.overlayText.dark,
+            }"
             :style="{
               left: `${it.overlayText.x}%`,
               top: `${it.overlayText.y}%`,

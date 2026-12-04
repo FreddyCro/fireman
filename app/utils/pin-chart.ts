@@ -11,8 +11,8 @@ export interface PinChartLegend {
 
 export interface PinChartSlide {
   id: string;
-  /** 黑色半透明遮罩（佔圖寬的 %）：left 起點、width 寬度，蓋住「不是在講的那段」 */
-  mask: { left: number; width: number };
+  /** 遮罩位置（佔圖的 %）；bottom 讓遮罩停在 x 軸上方，不蓋年份 */
+  mask: { left: number; width: number; bottom?: number };
 }
 
 export interface PinChartLayout {
@@ -29,6 +29,7 @@ export interface PinChartLayout {
 export interface PinChartCopy {
   slides: Record<string, { title: string; legend: Record<string, string> }>;
   alt: string;
-  note: string;
+  /** 註解（稿上沒有就不給，如 03） */
+  note?: string;
   source: string;
 }

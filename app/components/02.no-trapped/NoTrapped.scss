@@ -3,12 +3,11 @@
 // 內文 18/36、色 #f0f0f0；圖說 15/22。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 $text: #f0f0f0;
-$orange: #ed7223;
 $column: 620px;
 
 // mob 稿內文欄 362＝414 − 26×2，左右留 26
 .sec-no-trapped {
-  padding: 64px 26px;
+  padding: 40px 26px;
   color: #fff;
   background: #000;
   // 擋 scrapbook 旋轉素材撐出橫向捲軸。用 clip 而不是 hidden：hidden 會把 section 變成
@@ -19,14 +18,24 @@ $column: 620px;
     padding: 96px 40px;
   }
 
-  // ── 導言 ──
+  // 重大火災 vs 殉職圖表：pc 用捲動動畫（NoTrappedFireChart），以下用 PinChart
+  &__chart-pc {
+    display: none;
+
+    @include rwd-min('pc') {
+      display: block;
+    }
+  }
+
+  &__chart-narrow {
+    @include rwd-min('pc') {
+      display: none;
+    }
+  }
+
   &__intro {
     max-width: $column;
-    margin: 0 auto 64px;
-
-    @include rwd-min('tablet') {
-      margin-bottom: 96px;
-    }
+    margin: 0 auto;
   }
 
   &__intro-title {
@@ -34,14 +43,9 @@ $column: 620px;
     font-family: $serif;
     font-size: 30px;
     font-weight: 700;
-    line-height: 1.55;
+    line-height: 50px;
     letter-spacing: 0.1em;
-    color: #f5f5f5;
-
-    @include rwd-min('tablet') {
-      font-size: 30px;
-      line-height: 50px;
-    }
+    color: $text;
   }
 
   &__intro-lead {
@@ -54,22 +58,22 @@ $column: 620px;
   // ── 內文段落：pad 稿多數段落 530 寬，pc 620 ──
   &__text {
     max-width: $column;
-    margin: 0 auto 64px;
+    margin: 0 auto 40px;
     font-size: 18px;
     line-height: 2;
     color: $text;
 
     @include rwd-min('tablet') {
       max-width: 530px;
-      margin-bottom: 80px;
     }
 
     @include rwd-min('pc') {
       max-width: $column;
     }
 
+    // 段落之間空一行
     p {
-      margin: 0 0 1em;
+      margin: 0 0 2em;
 
       &:last-child {
         margin-bottom: 0;
@@ -90,22 +94,35 @@ $column: 620px;
     }
   }
 
-  // 圖表與大標之間的過場段落：上下各留一個視窗高的呼吸空間
-  &__text--transition {
-    margin: 96px auto;
+  &__text--pin {
+    margin: 0 auto;
+  }
 
-    @include rwd-min('tablet') {
-      margin: 160px auto;
+  // 大標改用 ui/BlurTitle（SVG + 滾動 blur＋原地淡入淡出）；後面直接接原地淡入的導言，不留間距
+  &__title {
+    margin: 0;
+  }
+
+  // ── 原地淡出 → 原地淡入的接續（usePinFade）──
+  // 跑道往上疊一個舞台高（前一段 sticky 舞台 100svh）：前一段淡出完的同一點，這段剛好貼頂開始淡入，
+  // 中間不會多一整個視窗高的空白捲動。疊住時這段的舞台會從下方滑上來，所以開場必須是透明的。
+  &__chain {
+    margin-top: -100vh;
+    margin-top: -100svh;
+  }
+
+  // 只有 pc 才接：pc 的圖表是原地淡入淡出的捲動動畫；平板、手機的 PinChart 是捲上來的，不能疊
+  &__chain-pc {
+    @include rwd-min('pc') {
+      margin-top: -100vh;
+      margin-top: -100svh;
     }
   }
 
-  // 大標改用 ui/BlurTitle（SVG + 滾動 blur），這裡只管與案例的間距
-  &__title {
-    margin: 0 0 48px;
-
-    @include rwd-min('tablet') {
-      margin-bottom: 64px;
-    }
+  // 引言後面疊上來的超哥插畫舞台是不透明黑底：引言整條跑道疊在上層，淡出前不會被黑底蓋掉
+  &__quote-pin {
+    position: relative;
+    z-index: 1;
   }
 
   // ── 受訪者卡：mob 照片滿版在上；tablet 以上照片 204×140 在左、文字在右 ──
@@ -120,6 +137,17 @@ $column: 620px;
       flex-direction: row;
       gap: 22px;
       align-items: flex-start;
+    }
+
+    // 英文簡歷長很多：EN pc 稿整張卡 820 寬、照片與文字間距 20（pad、mob 沒有新版英文稿，沿用中文欄寬）
+    &:lang(en) {
+      @include rwd-min('tablet') {
+        gap: 20px;
+      }
+
+      @include rwd-min('pc') {
+        max-width: 820px;
+      }
     }
   }
 
@@ -141,14 +169,23 @@ $column: 620px;
 
     @include rwd-min('tablet') {
       padding-top: 16px;
+
+      &:lang(en) {
+        padding-top: 0;
+      }
     }
   }
 
+  // 英文字級照 EN pc 稿（18、12/20），pad、mob 沒有新版英文稿，同樣套用
   &__profile-name {
     margin: 0 0 5px;
     font-size: 22px;
     line-height: 30px;
     letter-spacing: 0.1em;
+
+    &:lang(en) {
+      font-size: 18px;
+    }
   }
 
   &__profile-bio {
@@ -156,6 +193,11 @@ $column: 620px;
     font-size: 15px;
     line-height: 25px;
     text-align: justify;
+
+    &:lang(en) {
+      font-size: 12px;
+      line-height: 20px;
+    }
   }
 
   // ── 3 項災害應變順序 ──
@@ -163,15 +205,35 @@ $column: 620px;
     max-width: $column;
     margin: 0 auto 40px;
     color: $text;
+
+    // 列表靠引言左緣：中文 pc 才靠左（引言 441），英文 pad 起就靠左（引言 491）
+    &:lang(en) {
+      @include rwd-min('tablet') {
+        max-width: 491px;
+      }
+    }
+
+    @include rwd-min('pc') {
+      max-width: 441px;
+    }
   }
 
   &__priorities-lead {
-    margin: 0 0 40px;
+    max-width: 441px;
+    margin: 0 auto 40px;
     font-size: 18px;
     line-height: 2;
 
+    &:lang(en) {
+      max-width: 491px;
+    }
+
     @include rwd-min('tablet') {
       text-align: center;
+
+      &:lang(en) {
+        text-align: left;
+      }
     }
 
     @include rwd-min('pc') {
@@ -179,31 +241,39 @@ $column: 620px;
     }
   }
 
+  // 寬度與行距照各載具稿；英文圖較寬（491 框），所以另一組寬度
   &__priorities-list {
     display: flex;
     flex-direction: column;
-    gap: 40px;
-    width: 300px;
+    gap: 68px;
+    width: 271px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 0;
     list-style: none;
 
-    // pad 稿 280 寬、間距 80；pc 稿 370、60
+    &:lang(en) {
+      gap: 60px;
+      width: 348px;
+      margin: 0;
+    }
+
     @include rwd-min('tablet') {
-      width: 280px;
-      gap: 80px;
+      width: 314px;
+
+      &:lang(en) {
+        width: 491px;
+      }
     }
 
     @include rwd-min('pc') {
       width: 370px;
-      gap: 60px;
+      gap: 65px;
+      margin: 0;
     }
   }
 
   &__priorities-item {
-    display: flex;
-    gap: 24px;
-    align-items: center;
     opacity: 0;
     transition: opacity 0.3s ease;
 
@@ -216,65 +286,31 @@ $column: 620px;
     opacity: 1;
   }
 
-  // 中文版：整行是 SVG（設計稿 350×100 / 370×95 / 339×107），依寬縮放
+  // 三張 SVG 同寬同座標框，撐滿列表寬就同比例、文字欄自然對齊
   &__priorities-img {
     display: block;
     width: 100%;
     height: auto;
   }
 
-  // 英文 fallback：序號＋標題＋副標，顏色照設計稿橘字
-  &__priorities-num {
-    flex: none;
-    width: 64px;
-    font-family: $serif;
-    font-size: 96px;
-    line-height: 1;
-    color: $orange;
-  }
-
-  &__priorities-text {
-    display: flex;
-    flex-direction: column;
-    color: $orange;
-  }
-
-  &__priorities-title {
-    font-family: $serif;
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  &__priorities-sub {
-    font-family: $serif;
-    font-size: 16px;
-  }
-
-  // ── 引言：置中襯線粗體，上下留白讓它獨占一屏 ──
   &__quote {
     max-width: 532px;
     margin: 0 auto;
-    padding: 120px 0;
+    padding: 0;
     font-family: $serif;
-    font-size: 30px;
+    font-size: 25px;
     font-weight: 700;
-    line-height: 1.5;
+    line-height: 40px;
     letter-spacing: 0.1em;
-    color: #f5f5f5;
+    color: $text;
     text-align: center;
-    will-change: filter; // 隨捲動 blur（NoTrapped.vue useScrollBlur）
 
     @include rwd-min('tablet') {
       max-width: 530px;
-      padding: 200px 0;
-      font-size: 30px;
-      line-height: 50px;
     }
 
     @include rwd-min('pc') {
       max-width: 532px;
-      line-height: 40px;
     }
 
     p {
@@ -285,6 +321,11 @@ $column: 620px;
   &__quote-mark {
     display: block;
     line-height: 1;
+
+    // 英文稿引號寫在句子裡
+    &:lang(en) {
+      display: none;
+    }
   }
 
   // ── 美福倉儲照片：mob 上下疊、tablet 以上並排 ──
@@ -302,12 +343,13 @@ $column: 620px;
     display: grid;
     gap: 10px;
     max-width: $column;
-    margin: 0 auto 15px;
+    margin: 0 auto 10px;
 
     @include rwd-min('tablet') {
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       max-width: none;
+      margin-bottom: 15px;
     }
 
     @include rwd-min('pc') {
@@ -333,8 +375,18 @@ $column: 620px;
   &__gallery-caption {
     max-width: $column;
     margin: 0 auto;
+
+    @include rwd-min('tablet') {
+      max-width: 530px;
+    }
+
+    @include rwd-min('pc') {
+      max-width: $column;
+    }
+
     font-size: 15px;
     line-height: 22px;
     color: $text;
+    white-space: pre-line;
   }
 }
