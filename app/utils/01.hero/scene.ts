@@ -112,6 +112,11 @@ const BLACK_LEN = 140;
 const T1 = V1 + BLACK_LEN;
 /** 觸發 4-3（3 秒），硬切蓋掉 4-2 loop。區 0 拉到 400vh，參考紐時 6 秒影片配約 360vh */
 const T3 = T1 + 400;
+/**
+ * 4-3 最晚在這裡播完（火完全熄滅，約第 4 秒起全黑），標題從這裡開始淡入。
+ * 捲得慢照原速播；捲得快時 4-3 被捲動往前快轉（push），捲到這裡一定已到最後一格
+ */
+const C4_END = T3 + 40;
 
 type TextRange = { in: [number, number]; out: [number, number] };
 
@@ -121,9 +126,9 @@ export const HERO_TEXT = {
   lastWords: { in: range(V1 + 20, V1 + 45), out: range(V1 + 95, V1 + 120) },
   /**
    * 標題影片：in 段淡入（停在第一格），淡入完成到 out 結束綁捲動播完（字粉末化消失）；見 HERO_TITLE_SCRUB。
-   * 4-3 播完前不顯示（afterSequence），播完再依時間淡入（AFTER_C4_FADE），捲得快也不會硬跳出來
+   * 4-3 播完（火完全熄滅）才出現（afterSequence）；4-3 最晚在 C4_END 播完，所以捲多快都看得到、往回捲也會倒著播
    */
-  title: { in: range(T3 + 40, T3 + 60), out: range(T3 + 150, T3 + 215) },
+  title: { in: range(C4_END, C4_END + 20), out: range(T3 + 150, T3 + 215) },
 } satisfies Record<string, TextRange>;
 
 export type HeroCue = keyof typeof HERO_TEXT;
@@ -154,8 +159,11 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
   return { sprite: video(`${name}_mob`) };
 }
 
-/** 4-3 播完後標題的時間淡入：等 4-3 淡黑（400ms）再花 600ms 淡入（沿用原教訓文字卡的節奏） */
-export const AFTER_C4_FADE = { delayMs: 400, durationMs: 600 };
+/**
+ * 4-3 播完後標題的時間淡入：捲得快時 4-3 剛在 C4_END 被快轉播完，標題的關鍵幀可能已接近 1，
+ * 補 400ms 時間淡入免得硬跳出來；捲得慢時 4-3 早就播完，這段不作用
+ */
+export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
 
 /** 標題影片綁捲動播放的區間：淡入完成 → 原本文字標題退場結束 */
 export const HERO_TITLE_SCRUB: [number, number] = [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]];
@@ -164,8 +172,10 @@ export type HeroLocale = 'zh' | 'en';
 
 /**
  * 標題影片（1116 交件 Title 動畫，已轉成逐格 keyframe）：Pad 與 Mob 共用 pad 版（2026-11-17 確認）。
- * PC（1920×1080）、Pad（1024×1364）蓋滿舞台；Mob 依設計稿「手機版 影片頂裝置寬」放進設計畫布、寬度頂滿（直式畫布在手機上是 cover）。
- * 4-3 播完才出現（afterSequence，同原本文字標題的 c4Done）。
+ * PC（1920×1080）、Pad（1024×1364）整支放進舞台（stage-contain）：影片底是純黑，多出來的邊看不出來；
+ * 原本 cover 時 Pad 直片放在橫式視窗（筆電 1024～1279 寬）會放大到字超出視窗上下。
+ * Mob 依設計稿「手機版 影片頂裝置寬」放進設計畫布、寬度頂滿（直式畫布在手機上是 cover）。
+ * 4-3 播完（火完全熄滅）才出現（afterSequence）。
  */
 function title(d: Device, locale: HeroLocale): ElementConfig {
   const name = `title${locale === 'en' ? '_en' : ''}_${d === 'pc' ? 'pc' : 'pad'}`;
@@ -176,10 +186,10 @@ function title(d: Device, locale: HeroLocale): ElementConfig {
     sprite,
     frameMode: 'hold',
     holdFrame: 0,
-    cover: d === 'mob' ? undefined : 'stage',
+    cover: d === 'mob' ? undefined : 'stage-contain',
     playback: { mode: 'scroll', range: HERO_TITLE_SCRUB },
     afterSequence: true,
-    afterSequenceFade: AFTER_C4_FADE,
+    afterSequenceFade: TITLE_AFTER_C4,
     keyframes: [
       { p: 0, x: 0.5, y: 0.5, opacity: 0, layer: 16 },
       { p: a, opacity: 0 },
@@ -231,7 +241,13 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh'): SceneConfig => 
     // C4：4-1 在 T1 從黑底硬切出現，越過 T1 後交給序列；4-2、4-3 完全由序列控制
     slide('4-1', c4('4-1', d).sprite, { layer: 13, cutIn: T1, playback: { mode: 'trigger' }, cover: c4('4-1', d).cover }),
     slide('4-2', c4('4-2', d).sprite, { layer: 14, hidden: true, playback: { mode: 'loop' }, cover: c4('4-2', d).cover }),
-    slide('4-3', c4('4-3', d).sprite, { layer: 15, hidden: true, playback: { mode: 'trigger' }, cover: c4('4-3', d).cover }),
+    // 4-3 不是逐格 keyframe、不能 scrub，維持原速自動播；捲得快時 push 往前快轉，C4_END 前一定播完
+    slide('4-3', c4('4-3', d).sprite, {
+      layer: 15,
+      hidden: true,
+      playback: { mode: 'trigger', push: range(T3, C4_END) },
+      cover: c4('4-3', d).cover,
+    }),
     title(d, locale),
   ],
   sequence: HERO_SEQUENCE,

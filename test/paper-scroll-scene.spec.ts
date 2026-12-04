@@ -201,6 +201,30 @@ describe('PaperScene + sequence', () => {
   });
 });
 
+describe('PaperScene + sequence push', () => {
+  it('捲過 push 終點，序列就把該段當播完（即使影片還在載入），afterSequence 元素才出現', () => {
+    const a: ElementConfig = {
+      id: 'a',
+      sprite: { src: 'a.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+      frameMode: 'hold',
+      holdFrame: 0,
+      playback: { mode: 'trigger', push: [0.5, 0.7] },
+      keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 0 }],
+    };
+    const t: ElementConfig = { ...a, id: 't', sprite: { ...a.sprite, src: 't.mp4' }, playback: undefined, afterSequence: true, keyframes: [{ p: 0, opacity: 1 }] };
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [a, t], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } }, new Map());
+    s.pending.add('a.mp4');
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 0 });
+    s.update({ progress: 0.65, scrollPx: 0, dtMs: 16, nowMs: 16 });
+    expect(s.sequenceDone()).toBe(false);
+    expect(s.stateOf('t')?.opacity).toBe(0);
+    s.update({ progress: 0.7, scrollPx: 0, dtMs: 16, nowMs: 32 });
+    s.update({ progress: 0.7, scrollPx: 0, dtMs: 16, nowMs: 48 });
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
+});
+
 describe('stageCoverScale', () => {
   const landscape = { src: 'v.mp4', kind: 'video' as const, frames: 1, cellW: 1920, cellH: 1080 };
 
@@ -212,5 +236,12 @@ describe('stageCoverScale', () => {
     const s = stageCoverScale(landscape, { w: 390, h: 844 });
     expect(s).toBeCloseTo(844 / 1080);
     expect(1920 * s).toBeGreaterThan(390);
+  });
+
+  it('stage-contain：整格放進舞台，橫式視窗放直式影片時高度頂滿、不超出', () => {
+    const portrait = { src: 't.mp4', kind: 'video' as const, frames: 1, cellW: 1024, cellH: 1364 };
+    const s = stageCoverScale(portrait, { w: 1172, h: 768 }, 'stage-contain');
+    expect(s).toBeCloseTo(768 / 1364);
+    expect(1024 * s).toBeLessThanOrEqual(1172);
   });
 });

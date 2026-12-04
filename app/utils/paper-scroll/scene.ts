@@ -142,9 +142,14 @@ export function cellRect(sprite: SpriteConfig, state: DrawState, design: { w: nu
   return { x: state.x * design.w - ax * w, y: state.y * design.h - ay * h, w, h };
 }
 
-/** cover: 'stage' 元素的縮放：格子蓋滿舞台（CSS px） */
-export function stageCoverScale(sprite: SpriteConfig, stage: { w: number; h: number }): number {
-  return Math.max(stage.w / sprite.cellW, stage.h / sprite.cellH);
+/** cover: 'stage' 元素的縮放：格子蓋滿舞台；'stage-contain' 整格放進舞台（CSS px） */
+export function stageCoverScale(
+  sprite: SpriteConfig,
+  stage: { w: number; h: number },
+  mode: NonNullable<ElementConfig['cover']> = 'stage',
+): number {
+  const fit = mode === 'stage-contain' ? Math.min : Math.max;
+  return fit(stage.w / sprite.cellW, stage.h / sprite.cellH);
 }
 
 export function clipRect(clip: ClipConfig, ref: Rect, expand: number): Rect {
@@ -176,6 +181,8 @@ export class PaperScene {
   readonly pending = new Set<string>();
   private resolved = new Map<string, Resolved>();
   private srcOf: Map<string, string>;
+  /** trigger 影片的 push 終點：捲過就當播完 */
+  private pushEndOf: Map<string, number>;
   private composer = new Composer();
 
   constructor(
@@ -183,6 +190,9 @@ export class PaperScene {
     private strips: Map<string, LoadedStrip>,
   ) {
     this.srcOf = new Map(config.elements.map((e) => [e.id, e.sprite.src]));
+    this.pushEndOf = new Map(
+      config.elements.flatMap((e) => (e.playback?.mode === 'trigger' && e.playback.push ? [[e.id, e.playback.push[1]]] : [])),
+    );
     this.runtimes = config.elements.map((e) => ({
       config: e,
       acc: 0,
@@ -249,6 +259,8 @@ export class PaperScene {
       now,
       // 找不到影片（載入失敗）就當播完；有影片則連同「進區後經過的時間」一起判斷，play() 被拒絕也不會卡在 playing
       ended: (id) => {
+        // 捲過 push 終點：影片已被快轉到結尾（還在載入的也一樣跳過），序列往下走
+        if (input.progress >= (this.pushEndOf.get(id) ?? Infinity)) return true;
         const src = this.srcOf.get(id);
         if (src && this.pending.has(src)) return false;
         const v = this.videoOf(id);
@@ -316,8 +328,8 @@ export class PaperScene {
       const clip = r.cfg.clip ? this.clipFor(r.cfg.clip) : null;
 
       ctx.save();
-      if (r.cfg.cover === 'stage') {
-        const s = stageCoverScale(r.cfg.sprite, stage) * r.state.scale;
+      if (r.cfg.cover) {
+        const s = stageCoverScale(r.cfg.sprite, stage, r.cfg.cover) * r.state.scale;
         ctx.globalAlpha = r.state.opacity;
         ctx.translate(stage.w / 2, stage.h / 2);
         ctx.scale(s, s);

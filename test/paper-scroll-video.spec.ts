@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applySequenceEvent, videoEnded } from '../app/utils/paper-scroll/video';
+import { applySequenceEvent, syncVideo, videoEnded } from '../app/utils/paper-scroll/video';
 
 // node 沒有 HTMLVideoElement，用最小假物件；只碰 loop／paused／currentTime／duration／ended／play／pause
 function fakeVideo(over: Partial<{ ended: boolean; paused: boolean; loop: boolean; currentTime: number; duration: number }> = {}) {
@@ -42,6 +42,38 @@ describe('applySequenceEvent', () => {
     expect(raw.currentTime).toBe(0);
     expect(raw.paused).toBe(true);
     expect(calls).toEqual(['pause']);
+  });
+});
+
+describe('syncVideo trigger + push', () => {
+  const push = { mode: 'trigger', push: [0.5, 0.7] } as const;
+
+  it('播放中捲得比影片快：往前快轉到捲動位置對應的秒數', () => {
+    const { v, raw } = fakeVideo({ paused: false, currentTime: 0.2 });
+    syncVideo(v, push, 0.6, true, false);
+    expect(raw.currentTime).toBeCloseTo(0.5 * (3 - 1 / 30));
+  });
+
+  it('只往前不往後：影片已播到比捲動位置後面就不動', () => {
+    const { v, raw } = fakeVideo({ paused: false, currentTime: 2 });
+    syncVideo(v, push, 0.6, true, false);
+    expect(raw.currentTime).toBe(2);
+  });
+
+  it('捲到區間終點就快轉到結尾（videoEnded 成立）', () => {
+    const { v, raw } = fakeVideo({ paused: false, currentTime: 0.2 });
+    syncVideo(v, push, 0.7, true, false);
+    expect(videoEnded(v, 0)).toBe(true);
+    expect(raw.currentTime).toBeLessThan(3);
+  });
+
+  it('沒在播（已播完停住、被 reset）或沒設 push 就不碰', () => {
+    const paused = fakeVideo({ paused: true, currentTime: 0 });
+    syncVideo(paused.v, push, 0.7, true, false);
+    expect(paused.raw.currentTime).toBe(0);
+    const plain = fakeVideo({ paused: false, currentTime: 0.2 });
+    syncVideo(plain.v, { mode: 'trigger' }, 0.7, true, false);
+    expect(plain.raw.currentTime).toBe(0.2);
   });
 });
 
