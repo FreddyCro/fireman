@@ -13,8 +13,9 @@ export const CASES: CaseLayout[] = [
         src: '/img/no-trapped/pic0101.png',
         focus: '/img/no-trapped/pic0102.png',
         ratio: '808/827',
-        // PNG 外圈有投影（焦點圖 1008×1030：紙面 x 4–1004、y 0–1021）：翻譯框貼齊紙面，不蓋到投影
-        translation: { x: (4 / 1008) * 100, bottom: (9 / 1030) * 100 },
+        // PNG 外圈有投影（焦點圖 1008×1030，逐像素量：紙面 x 4–1004、y 0–1022，第 1021 列是紙面邊緣的反鋸齒）：
+        // 翻譯框貼齊紙面，不蓋到投影
+        translation: { paper: { x: (4 / 1008) * 100, bottom: (8 / 1030) * 100 } },
       },
       { kind: 'photo', id: 'aerial', src: '/img/no-trapped/pic0104.jpg', ratio: '800/450' },
       { kind: 'photo', id: 'rescue', src: '/img/no-trapped/pic0103.jpg', ratio: '800/536' },

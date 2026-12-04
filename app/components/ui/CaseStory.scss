@@ -302,7 +302,7 @@ $ease: 0.3s ease;
   // 底色與文字分開淡入：opacity 若加在整個框上，框會自成一層先合成，底色的 multiply 碰不到後面的剪報
   // （同 FEEDBACK_1 ending 導購火的黑框問題）。
   // 位置：預設左右滿版、貼底（03 的 jpg）；各張不同的由 layout 的 translation 給 --tr-x／--tr-bottom：
-  // 02 剪報 PNG 外圈有投影，框貼齊紙面；03 桃園底部是重點句，框往上移、從底緣往上長。
+  // 02 剪報 PNG 外圈有投影，框貼齊紙面（再往投影多蓋 1px 防亮線）；03 桃園底部是重點句，框往上移、從底緣往上長。
   &__translation {
     position: absolute;
     right: var(--tr-x, 0);

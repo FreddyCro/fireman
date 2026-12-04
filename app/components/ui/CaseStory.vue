@@ -55,6 +55,16 @@ const items = computed(() =>
   }),
 );
 
+/**
+ * 英文翻譯框位置。有投影的 PNG 貼齊紙面後再往投影多蓋 1px：縮放後框邊落在小數像素，紙面邊緣的反鋸齒會透出一條亮線；
+ * 投影在黑底上，灰底 multiply 蓋上去看不出來。
+ */
+function translationStyle(t?: Extract<CaseItem, { kind: 'doc' }>['translation']) {
+  if (t?.paper) return { '--tr-x': `calc(${t.paper.x}% - 1px)`, '--tr-bottom': `calc(${t.paper.bottom}% - 1px)` };
+  if (t?.bottom) return { '--tr-bottom': `${t.bottom}%` };
+  return undefined;
+}
+
 /** steps item 目前這一步的標題與溫度計文字 */
 const stepCopy = (it: CaseItem & { copy: ItemCopy }, i: number) => it.copy.steps?.[STEP_KEYS[i]!] ?? {};
 
@@ -199,10 +209,7 @@ onBeforeUnmount(() => {
           <div
             v-if="it.copy.translation"
             class="case-story__translation"
-            :style="{
-              '--tr-x': it.translation?.x ? `${it.translation.x}%` : undefined,
-              '--tr-bottom': it.translation?.bottom ? `${it.translation.bottom}%` : undefined,
-            }"
+            :style="translationStyle(it.translation)"
           >
             <p class="case-story__translation-text">{{ it.copy.translation }}</p>
           </div>
