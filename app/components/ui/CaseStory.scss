@@ -1,11 +1,10 @@
 // 案例區（ui/CaseStory.vue），設計稿 1110 定版。
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
-// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500。
-// pc（≥1280）：左 500（sticky 置中）＋ 間距 40 ＋ 右 500；右欄素材 400 → active 500，排列間距 20。
-// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35。
+// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500，情境圖 362 → 400。
+// pc（≥1280）：左 500（頂端在右欄文件小字分隔線下 10，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
+// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45（字距 0）、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）；英文內文、文件標題靠左字距 0。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 $text: #f0f0f0;
-$orange: #ed7223;
 $ease: 0.3s ease;
 
 // 溫度計漸層的兩個停點，註冊成數字才能 transition
@@ -25,16 +24,18 @@ $ease: 0.3s ease;
   --list-w: min(100vw, 414px);
   --w-idle: 63.29%; // 262 / 414
   --w-wide: 87.44%; // 362 / 414：文件標題、情境圖
+  --gap-grow: 10px; // active 上下多出的間距
   display: flex;
   flex-direction: column;
-  margin: 0 auto 80px;
+  margin: 0 auto 40px;
   color: $text;
 
   @include rwd-min('tablet') {
     --list-w: 500px;
     --w-idle: 80%; // 400 / 500
     --w-wide: 80%;
-    margin-bottom: 120px;
+    --gap-grow: 20px;
+    margin-bottom: 60px;
   }
 
   @include rwd-min('pc') {
@@ -42,18 +43,23 @@ $ease: 0.3s ease;
     grid-template-columns: 500px 500px;
     column-gap: 40px;
     justify-content: center;
-    margin-bottom: 160px;
+    margin-bottom: 80px;
+    padding-top: 107px;
   }
 
-  // ── 左欄：PC sticky 一整個視窗高、內容垂直置中；pad／mob 一般排列 ──
+  // 文件小字行數隨案例、語系而變，高度由 JS 量（--lead-h）
+  &__aside {
+    @include rwd-min('pc') {
+      padding-top: calc(var(--lead-h, 0px) + 10px);
+    }
+  }
+
+  // PC 左欄 sticky 盒只有內容高，右欄捲完就一起往上收，下一段不會多出空白。
+  // 比畫面高時改成底部貼齊視窗底才定住，否則上半段看不到
   &__intro {
     @include rwd-min('pc') {
       position: sticky;
-      top: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      height: 100vh;
+      top: min(calc(50vh - var(--intro-h, 0px) / 2), calc(100vh - var(--intro-h, 0px)));
     }
   }
 
@@ -113,7 +119,6 @@ $ease: 0.3s ease;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
-    letter-spacing: 0.14em;
     color: #f5f5f5;
   }
 
@@ -124,8 +129,7 @@ $ease: 0.3s ease;
     font-family: $serif;
     font-size: 30px;
     font-weight: 700;
-    line-height: 38px;
-    letter-spacing: 0.07em;
+    line-height: 40px;
     color: #f5f5f5;
 
     @include rwd-min('tablet') {
@@ -142,6 +146,12 @@ $ease: 0.3s ease;
     letter-spacing: 0.1em;
     color: #f5f5f5;
     text-align: justify;
+
+    // 英文齊頭齊尾會把字距硬撐開
+    &:lang(en) {
+      letter-spacing: 0;
+      text-align: left;
+    }
   }
 
   &__em {
@@ -173,36 +183,38 @@ $ease: 0.3s ease;
     overflow-anchor: none;
 
     @include rwd-min('pc') {
-      // 第一張從視窗下方滑上來，案例貼頂時停在 107px；
-      // 捲完時最後一張下緣與左欄（垂直置中）下緣齊平，左欄隨即鬆開，整組一起往上收
       margin: 0;
-      padding: 107px 0 calc(50vh - var(--intro-h, 0px) / 2);
     }
   }
 
   &__item {
     width: var(--w-idle);
-    transition: width $ease;
+    transition:
+      width $ease,
+      margin $ease;
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
   }
 
-  &__item--active {
-    width: 100%;
-  }
-
-  &__item--heading,
-  &__item--steps {
+  &__item--heading {
     width: var(--w-wide);
   }
 
-  // 情境圖固定寬：pc／pad 362
   &__item--steps {
+    width: var(--w-wide);
+
     @include rwd-min('tablet') {
-      width: 362px;
+      --w-active: 80%; // 400 / 500
+      width: 72.4%; // 362 / 500
     }
+  }
+
+  // 放在 steps 之後，active 才蓋得過
+  &__item--active {
+    width: var(--w-active, 100%);
+    margin: var(--gap-grow) 0;
   }
 
   // 引述只有 PC 稿有
@@ -224,6 +236,20 @@ $ease: 0.3s ease;
     letter-spacing: 0.1em;
     text-align: center;
     border-bottom: 1px solid $text;
+
+    &:lang(en) {
+      letter-spacing: 0;
+      text-align: left;
+    }
+  }
+
+  // pad、mob 稿還是舊的單行版，沿用 pc 的行高
+  &__doc-title--lines {
+    line-height: 25px;
+  }
+
+  &__doc-line {
+    display: block;
   }
 
   &__quote {
@@ -270,6 +296,51 @@ $ease: 0.3s ease;
     }
   }
 
+  // 英文版報紙翻譯（EN 設計稿 2813:579）：剪報放大到 500 寬時，底部滿版框、Sans Regular 12/20、白字、
+  // 內距 4 / 17 / 4 / 16；底色 #525252 80% multiply。字級隨剪報寬度縮放（12 / 500），手機最小 10px。
+  // 只在 active 出現：平常的剪報太小（mob 262 寬）讀不了。
+  // 底色與文字分開淡入：opacity 若加在整個框上，框會自成一層先合成，底色的 multiply 碰不到後面的剪報
+  // （同 FEEDBACK_1 ending 導購火的黑框問題）。
+  // 剪報 PNG 外圈有一圈投影（焦點圖 1008×1030：紙面 x 4–1004、y 0–1021），
+  // 框貼齊紙面而不是 PNG 邊緣，不然灰底會超出紙面、字看起來貼底。
+  &__translation {
+    position: absolute;
+    right: calc(4 / 1008 * 100%);
+    bottom: calc(9 / 1030 * 100%);
+    left: calc(4 / 1008 * 100%);
+    padding: 0.8cqw 3.4cqw 0.8cqw 3.2cqw;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: #525252;
+      mix-blend-mode: multiply;
+      opacity: 0;
+      transition: opacity $ease;
+    }
+
+    .case-story__item--active &::before {
+      opacity: 0.8;
+    }
+  }
+
+  &__translation-text {
+    position: relative;
+    margin: 0;
+    font-size: max(10px, 2.4cqw);
+    font-weight: 400;
+    line-height: calc(20 / 12);
+    color: #fff;
+    opacity: 0;
+    transition: opacity $ease;
+
+    .case-story__item--active & {
+      opacity: 1;
+    }
+  }
+
   &__arrow {
     position: absolute;
     display: block;
@@ -286,8 +357,12 @@ $ease: 0.3s ease;
     white-space: nowrap;
   }
 
+  &__overlay--wrap {
+    line-height: calc(25 / 18);
+    white-space: normal;
+  }
+
   &__overlay--center {
-    font-weight: 500;
     line-height: 1.4;
     letter-spacing: 0.1em;
     text-align: center;
@@ -296,6 +371,7 @@ $ease: 0.3s ease;
   }
 
   &__overlay--dark {
+    font-weight: 500;
     color: #404040;
   }
 
@@ -307,9 +383,19 @@ $ease: 0.3s ease;
     margin: 0;
   }
 
-  // 沒有標題的步驟（屏東 c）保留一行高，圖不跳動
+  // 某一步缺標題時仍保留一行高，換圖時不跳動
   &__steps-title {
     min-height: 36px;
+    transition: padding $ease;
+
+    // mob 放大到滿版時文字不貼邊
+    .case-story__item--active & {
+      padding: 0 10px;
+
+      @include rwd-min('tablet') {
+        padding: 0;
+      }
+    }
     font-size: 18px;
     line-height: 36px;
     letter-spacing: 0.1em;
@@ -342,6 +428,16 @@ $ease: 0.3s ease;
     flex: none;
     gap: 6px;
     align-items: flex-start;
+    transition: margin $ease;
+
+    // mob 放大到滿版時不貼邊
+    .case-story__item--active & {
+      margin-right: 10px;
+
+      @include rwd-min('tablet') {
+        margin-right: 0;
+      }
+    }
   }
 
   &__thermo-bar {

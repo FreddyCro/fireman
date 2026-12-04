@@ -1,4 +1,5 @@
 @use 'sass:map';
+@forward 'colors';
 
 // ── RWD 斷點與 mixin ────────────────────────────────────────────────
 // 依 CLAUDE.md：RWD 寫在 BEM element 內部、用 rwd-xxx mixin 包住，同一 class

@@ -1,0 +1,6 @@
+// ── 全站共用色 ──────────────────────────────────────────────────────
+// 由 mixins.scss @forward，跟著 vite additionalData 注入每個 scss 入口檔。
+// JS 側對應 app/utils/constants.ts（由 test/colors.spec.ts 對帳）；SVG 素材內的橘色也是同一色號。
+
+// 主視覺橘（設計師 1204 定案：網頁中的橘色統一 #FF6600）
+$orange: #ff6600;

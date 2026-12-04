@@ -68,10 +68,11 @@ export const CASES: CaseLayout[] = [
         src: '/img/violation/pic0204.jpg',
         ratio: '800/1192',
         // 設計稿（400×596）：字在 (108, 228)，向上箭頭 (164, 166) 68 寬、向下箭頭 (204, 263) 71 寬
-        overlayText: { x: 27, y: 38.3 },
+        // 英文（EN 頁 2837:719）：字 (56, 228) 寬 295 換兩行，向下箭頭移到 (214, 281)
+        overlayText: { x: 27, y: 38.3, en: { x: 14, w: 73.75 } },
         arrows: [
           { src: '/img/violation/arrow0204wup.svg', x: 41, y: 27.9, w: 17 },
-          { src: '/img/violation/arrow0204wdown.svg', x: 51, y: 44.1, w: 17.75 },
+          { src: '/img/violation/arrow0204wdown.svg', x: 51, y: 44.1, w: 17.75, en: { x: 53.5, y: 47.15 } },
         ],
       },
       {
@@ -80,8 +81,9 @@ export const CASES: CaseLayout[] = [
         src: '/img/violation/pic0205.jpg',
         ratio: '800/1092',
         // 設計稿（400×546）：深色字置中於 x 170、上緣 17、寬 280；箭頭 (66, 42) 107 寬
-        overlayText: { x: 42.5, y: 3.1, w: 70, center: true, dark: true },
-        arrows: [{ src: '/img/violation/arrow0205b.svg', x: 16.5, y: 7.7, w: 26.75 }],
+        // 英文（EN 頁 2837:732）：靠左 (30, 17) 寬 244 換三行，箭頭移到字下方 (57, 93)
+        overlayText: { x: 42.5, y: 3.1, w: 70, center: true, dark: true, en: { x: 7.5, w: 61, center: false } },
+        arrows: [{ src: '/img/violation/arrow0205b.svg', x: 16.5, y: 7.7, w: 26.75, en: { x: 14.25, y: 17.03 } }],
       },
     ],
   },

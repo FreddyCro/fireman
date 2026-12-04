@@ -3,13 +3,13 @@
   svg 沒給（如該語系還沒有正式稿）就直接渲染 alt 文字，一樣 blur。
   svgNarrow 有給時，pc 斷點以下改用它（如 03 大標 mob／pad 是直書、pc 是橫書）。
   svgMob 有給時，tablet 斷點以下再改用它（如 04 英文版 mob 另有一張）；不給就沿用 svgNarrow。
-  label 有給就在上方顯示小標（白底黑字），小標不 blur。
   natural：大標 SVG 照檔案本身的尺寸顯示（02、03 章節標題：pc 高 120、pad 直書寬 150、mob 直書寬 120），不撐滿欄寬。
 
   兩種模式：
   ・預設：元件進入視窗（start）到 end 之間完成清晰。
-  ・pin：外層 trackVh 高的跑道、內層 sticky 100svh 置中，pin 住的期間依跑道進度 blur，
-    進度到 clearAt 時全清、之後停留；往回捲會再糊回去。
+  ・pin：外層 trackVh 高的跑道、內層 sticky 100svh 置中，原地淡入 → 停留 → 原地淡出（usePinFade），
+    淡入的同時從模糊變清楚，進度到 clearAt 全清；往回捲會反向。
+    根元素的 data-anchor-at 是「大標完整顯示」的跑道進度，漢堡選單（AppMenuAnchor）跳到這裡。
   prefers-reduced-motion 時不做動畫、直接清晰。
 -->
 <script setup lang="ts">
@@ -26,8 +26,6 @@ const props = withDefaults(
     svgMob?: string;
     /** 大標文字，給 <img alt> 與 SEO 用 */
     alt: string;
-    /** 上方小標；不給就不顯示 */
-    label?: string;
     /** 標題標籤 */
     tag?: 'h1' | 'h2' | 'h3';
     /** 起始模糊半徑（px） */
@@ -43,25 +41,31 @@ const props = withDefaults(
     trackVh?: number;
     /** pin 模式：跑道進度到此比例時全清 */
     clearAt?: number;
+    /** pin 模式：跑道進度 0 → fadeInTo 淡入 */
+    fadeInTo?: number;
+    /** pin 模式：跑道進度 fadeOutAt → 1 淡出 */
+    fadeOutAt?: number;
   }>(),
   {
     svg: '',
     svgNarrow: '',
     svgMob: '',
-    label: undefined,
     tag: 'h2',
     maxBlur: 10,
     start: 'top 85%',
     end: 'center 50%',
     pin: false,
     natural: false,
-    trackVh: 200,
-    clearAt: 0.6,
+    trackVh: 240,
+    clearAt: 0.45,
+    fadeInTo: 0.2,
+    fadeOutAt: 0.8,
   },
 );
 
 const assetUrl = useAssetUrl();
 const root = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
 const img = ref<HTMLElement | null>(null);
 
 // pin：跑道從貼頂到貼底、進度到 clearAt 全清；預設：元件本身從 start 到 end
@@ -72,12 +76,21 @@ useScrollBlur(
     ? { maxBlur: props.maxBlur, start: 'top top', end: 'bottom bottom', clearAt: props.clearAt }
     : { maxBlur: props.maxBlur, start: props.start, end: props.end },
 );
+if (props.pin) usePinFade(stage, root, { fadeInTo: props.fadeInTo, fadeOutAt: props.fadeOutAt });
+
+/** 全清之後、開始淡出之前的中點 */
+const anchorAt = props.pin ? (props.clearAt + props.fadeOutAt) / 2 : undefined;
 </script>
 
 <template>
-  <div ref="root" class="blur-title" :class="{ 'blur-title--pin': pin, 'blur-title--natural': natural }" :style="pin ? { '--track': trackVh } : undefined">
-    <div class="blur-title__stage">
-      <p v-if="label" class="blur-title__label">{{ label }}</p>
+  <div
+    ref="root"
+    class="blur-title"
+    :class="{ 'blur-title--pin': pin, 'blur-title--natural': natural }"
+    :style="pin ? { '--track': trackVh } : undefined"
+    :data-anchor-at="anchorAt"
+  >
+    <div ref="stage" class="blur-title__stage">
       <component :is="tag" class="blur-title__title">
         <picture v-if="svg">
           <source v-if="svgMob" :media="`(max-width: ${TABLET_BREAKPOINTS - 0.02}px)`" :srcset="assetUrl(svgMob)" />

@@ -1,9 +1,9 @@
 {
-  "title": "Safety Violations",
-  "titleLabel": "Firefighters are entering high-risk, non-compliant factories more often",
+  "title": "Ming-Yang International and Chin Poon Claim the Lives of 10 Firefighters",
   "titleSvg": "/img/violation/title0101_en_pc.svg",
   "titleSvgNarrow": "/img/violation/title0101_en_pad.svg",
   "titleSvgMob": "/img/violation/title0101_en_mob.svg",
+  "opening": "According to the 2025 Annual Fire Statistics Report, the number of major fires (A1 and A2) has declined over the past decade. However, fires at factories and warehouses have risen sharply, exposing firefighters to greater risks and more unpredictable conditions. This makes strict government inspections of factories operating illegally especially important to prevent fires before they start.",
   "cases": {
     "pingtung": {
       "date": "September 22, 2023",
@@ -15,7 +15,14 @@
       "countSvg": "/img/violation/number0102_en",
       "items": {
         "heading": {
-          "text": "Ming Yang International Fire Investigation Report — Sept. 27, 2023"
+          "lines": [
+            "Special report on the September 22 fire at Launch Technologies in Pingtung City",
+            "2023.09.27 — Ministry of the Interior"
+          ]
+        },
+        "cause": {
+          "translation": "The factory stored excessive amounts of C40-P, a type D organic peroxide. Improper storage caused the chemical to decompose as heat built up, generating high temperatures and flammable gases that eventually led to spontaneous combustion.",
+          "alt": "Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion"
         },
         "storage": {
           "steps": {
@@ -28,11 +35,22 @@
               "label": "Safe Storage Temperature 30°C"
             },
             "c": {
+              "title": "Excessive C40-P Storage",
               "label": "Safe Storage Temperature 30°C"
             }
-          }
+          },
+          "alt": "Illustration of the excessive C40-P stored in the Ming Yang warehouse"
+        },
+        "sds": {
+          "translation": "Warehouse staff were unaware that the crosslinking agent should be classified as a chemical, while the production scheduling team did not know whether the chemicals stored in the warehouse were hazardous.",
+          "alt": "Special report on the Ming Yang International fire: Chemical safety data sheets were not kept where workers could easily reach them"
+        },
+        "conceal": {
+          "translation": "Ming Yang applied for building and occupancy permits as a general factory. If the company later intended to manufacture, store or handle hazardous materials in quantities reaching the regulatory threshold, it was required to apply for a change of use.",
+          "alt": "Special report on the Ming Yang International fire: The company concealed its use of hazardous materials and stored them above permitted amounts"
         }
-      }
+      },
+      "countAlt": "4 Firefighters Killed in the Line of Duty"
     },
     "taoyuan": {
       "date": "April 28, 2018",
@@ -44,43 +62,80 @@
       "countSvg": "/img/violation/number0201_en",
       "items": {
         "heading": {
-          "text": "Comprehensive Review and Improvement Report — Jan. 15, 2019"
+          "lines": [
+            "Comprehensive review and improvement report on the April 28, 2018 fire at Chin Poon Industrial in Taoyuan City",
+            "2019.01.15 — Ministry of the Interior"
+          ]
+        },
+        "report": {
+          "translation": "At Chin Poon Industrial, added floor structures allowed the fire to spread easily from Factory No. 3 to Factory No. 2. Ventilation ducts running through walls also compromised fire barriers. With no fire-resistant protection, the ducts allowed flames to spread rapidly to floors above and below, making the fire impossible to contain.",
+          "alt": "Comprehensive review and improvement report: Illegal construction and damaged fire barriers allowed the fire to spread"
         },
         "spread": {
           "steps": {
             "a": {
               "title": "Intact Fire Barriers Keep Flames Contained"
+            },
+            "b": {
+              "title": "Ventilation Ducts Breached Fire Barriers, Allowing Flames to Spread"
             }
-          }
+          },
+          "alt": "Illustration of the fire barriers at the Chin Poon factory and the path the fire took"
+        },
+        "ducts": {
+          "overlay": "Ventilation ducts penetrating walls compromised fire barriers.",
+          "alt": "Ventilation ducts penetrating walls at the Chin Poon factory compromised fire barriers"
+        },
+        "outside": {
+          "overlay": "Ventilation ducts extended outside through damaged fire barriers.",
+          "alt": "Ventilation ducts at the Chin Poon factory extended outside through damaged fire barriers"
         }
-      }
+      },
+      "countAlt": "6 Firefighters Killed in the Line of Duty"
     }
   },
-  "lead": "According to the National Fire Agency's 2025 yearbook, fires in factories and warehouses, the categories most prone to industrial safety incidents, nearly doubled over the past decade compared with the decade before. More fires of this kind mean firefighters enter high-risk environments more often, and this is the main reason factory-fire deaths have risen in the past ten years. Central and local government audits of high-risk factories have yet to show clear results, and regulations and inspections need to be enforced more rigorously.",
+  "lead": "According to the National Fire Agency's 2025 Annual Fire Statistics Report, factory and warehouse fires nearly doubled over the past decade compared with the previous decade. The increase has exposed firefighters to dangerous conditions more often and is a major reason for the rise in firefighter deaths during factory fires. Efforts by central and local governments to identify and inspect high-risk factories have yet to show significant results, highlighting the need for stricter enforcement of fire safety regulations and inspections.",
   "chart": {
     "_chart": "Pinned chart (ui/PinChart): switches to slides[1] past the halfway point; legend keys match the legend ids in utils/03.violation/chart.ts",
     "slides": {
       "before": {
-        "title": "Factory and warehouse fires were already falling in the previous decade",
+        "title": "Earlier 10 Years: Factory and Warehouse Fires Declined Steadily",
         "legend": {
-          "factory": "Factories: 2,947",
-          "warehouse": "Warehouses: 1,193"
+          "factory": "Factories Fires: 2947",
+          "warehouse": "Warehouses Fires: 1193"
         }
       },
       "after": {
-        "title": "In the past decade the numbers surged and have stayed high",
+        "title": "Most Recent 10 Years: Fires Surged and Remained High",
         "legend": {
-          "factory": "Factories: 4,337",
-          "warehouse": "Warehouses: 3,056"
+          "factory": "Factory Fires: 4337",
+          "warehouse": "Warehouse Fires: 3056"
         }
       }
     },
     "alt": "Chart of factory and warehouse fires by year, 2004 to 2025",
-    "note": "Note: On January 1, 2017, the National Fire Agency revised its fire classification standard and broadened the scope of statistics.",
-    "source": "Source: National Fire Agency statistical yearbooks"
+    "source": "Source: National Fire Agency, Ministry of the Interior — Annual Fire Statistics"
+  },
+  "fireChart": {
+    "_fireChart": "Mock-up of the pc scroll animation (labels taken from the EN chart legend). Titles and the final legend reuse chart.slides",
+    "periods": [
+      "2004–2014",
+      "2015–2025"
+    ],
+    "factory": {
+      "label": "Factory Fires",
+      "count": "{n}"
+    },
+    "warehouse": {
+      "label": "Warehouse Fires",
+      "count": "{n}"
+    },
+    "diff": " ({d})"
   },
   "quotes": [
-    "Dr. Chang Hsien-ho stresses that factories should build their own safety management systems. The simplest way to tell whether a factory is an accident waiting to happen is to look at its office environment and overall management. Factories that end up in disasters are mostly cluttered and chaotic, cutting corners on safety details and neglecting occupational safety rules until catastrophe strikes.",
-    "Cheng Shao-shu, deputy chair of the firefighters' rights association, says that after the deadly Xinwu fire in 2015 and the Chin-Poon fire in 2018, Taoyuan now has more complete digital building data for its factories than other cities and counties. Even so, the data firefighters hold is only partial, and conditions on the scene remain full of uncertainty."
+    "Dr. Chang Hsien-ho stressed that factories must establish their own safety management systems. One of the simplest ways to assess whether a factory is at risk, he said, is to look at its working environment and overall management practices. Factories where serious incidents occur often have cluttered, disorganized workplaces. Overlooking safety details and neglecting industrial safety standards can ultimately lead to disaster.",
+    "NAFR vice chair Cheng Shao-shu noted that, following the deadly Xinwu fire in 2015 and the Chin Poon fire in 2018, Taoyuan has developed more comprehensive digital factory plans than other cities and counties.",
+    "Even with those plans in hand, however, firefighters have only part of the picture. Conditions on the ground remain full of unknowns.",
+    "In recent years, robotic dogs have been deployed to assist firefighters in high-risk environments. Cheng Shao-shu welcomed the development but noted that the robots still require human operators. With limited manpower in the early stages of a fire, firefighters often have to wait for reinforcements before they can operate the robots. In central and southern Taiwan, there have even been absurd cases of firefighters having to rescue robotic dogs trapped inside burning buildings. Cheng believes that new technology can only become truly effective once fire stations have enough personnel."
   ]
 }

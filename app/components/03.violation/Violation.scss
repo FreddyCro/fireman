@@ -15,37 +15,66 @@ $column: 620px;
     padding: 96px 40px;
   }
 
+  // 大標（ui/BlurTitle）原地淡入淡出，後面直接接原地淡入的導言，不留間距
   &__title {
-    margin: 0 0 48px;
+    margin: 0;
+  }
 
-    @include rwd-min('tablet') {
-      margin-bottom: 64px;
-    }
+  // 原地淡出 → 原地淡入的接續：跑道往上疊一個舞台高（同 NoTrapped.scss 的 __chain，說明見 usePinFade）
+  &__chain {
+    margin-top: -100vh;
+    margin-top: -100svh;
   }
 
   // 內文段落：pad 稿 530 欄、pc 稿 620 欄，18/36、#f0f0f0
   &__text {
     max-width: $column;
-    margin: 0 auto 64px;
+    margin: 0 auto 40px;
     font-size: 18px;
     line-height: 2;
     color: $text;
 
     @include rwd-min('tablet') {
       max-width: 530px;
-      margin-bottom: 80px;
     }
 
     @include rwd-min('pc') {
       max-width: $column;
     }
 
+    // 段落之間空一行
     p {
-      margin: 0 0 1em;
+      margin: 0 0 2em;
 
       &:last-child {
         margin-bottom: 0;
       }
+    }
+  }
+
+  &__text--pin {
+    margin: 0 auto;
+  }
+
+  // 圖表後的訪談段落（原本是 PinChart 的 __after）：跑道走完才捲上來
+  &__text--after {
+    margin-bottom: 0;
+    padding-top: 40px;
+    text-align: justify;
+  }
+
+  // 圖表：pc 是捲動動畫（ViolationFireChart），平板、手機是 PinChart
+  &__chart-pc {
+    display: none;
+
+    @include rwd-min('pc') {
+      display: block;
+    }
+  }
+
+  &__chart-narrow {
+    @include rwd-min('pc') {
+      display: none;
     }
   }
 }

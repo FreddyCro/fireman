@@ -2,17 +2,19 @@
 // 對應設計稿 414×736 的文字欄（pc、pad 稿也是把同一欄置中），所以設計稿 px ÷ 4.14 ＝ cqw、÷ 7.36 ＝ cqh。
 // 字級、間距都用 cqw，三種載具共用；只有教訓文字的斷行依載具不同。
 //
-// 字型（設計稿標註）：中文小標、內文、「他沒能再走出來」用 Noto Serif TC Regular，人數、人名、日期、教訓用 Noto Sans TC；
-// 英文稿另外設計：大多是 Inter，只有教訓文字是 Noto Sans TC。字型在 nuxt.config.ts 從 Google Fonts 載入。
-$hero-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+// 字型：中文在殉職名單出來前的文字（事件日期與內文、面罩字幕、「他沒能再走出來」、名單前的殉職說明）
+// 用細黑體 Noto Sans TC Light（設計師回饋，原本是 Noto Serif TC Regular）；人數、人名、日期、教訓用 Noto Sans TC。
+// 英文稿另外設計：大多是 Inter，只有教訓文字是 Noto Sans TC。
 $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
-// 只有中文用襯線；英文沿用 .sec-hero:lang(en) 的 Inter
-@mixin hero-serif {
-  font-family: $hero-serif;
+// 中文細黑體；英文沿用 .sec-hero:lang(en) 的 Inter Regular
+@mixin hero-light {
+  font-family: $hero-sans;
+  font-weight: 300;
 
   &:lang(en) {
     font-family: inherit;
+    font-weight: 400;
   }
 }
 
@@ -41,16 +43,21 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   }
 
   // 設計稿 1-3：區塊底部距畫面底 48px；2-1：區塊頂端距畫面頂 51px。--t 0→1 從下移到上
+  // 文字動態 a「向上滾動」（事件、面罩字幕、名單）：元素頂端貼齊容器底部，--t 0→1 時往上移「自身高度 + 容器高度」，
+  // 所以 t=1 時元素底部剛好離開容器頂端（translateY 的 % 是相對自身高度）。--t 由 Hero.vue 依 HERO_SCROLL 給
+  &__scroll {
+    top: 100%;
+    transform: translateY(calc(var(--t, 0) * (-100% - 100cqh)));
+  }
+
   &__incident {
-    top: 0;
     display: flex;
     flex-direction: column;
     gap: 2.42cqw; // 10px
-    transform: translateY(calc((100cqh - 100% - 6.52cqh) * (1 - var(--t, 0)) + 6.93cqh * var(--t, 0)));
   }
 
   &__incident-date {
-    @include hero-serif;
+    @include hero-light;
     margin: 0;
     font-size: 6.76cqw; // 28px
     line-height: 1.43; // 40px
@@ -64,7 +71,7 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
   &__incident-body,
   &__caption {
-    @include hero-serif;
+    @include hero-light;
     margin: 0;
     font-size: 4.35cqw; // 18px
     line-height: 2; // 36px
@@ -77,14 +84,13 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     }
   }
 
-  // 3-1 面罩字幕：設計稿頂端 546px
-  &__caption {
-    top: 74.18cqh;
-
-    // 4-1 說明文字：設計稿頂端 500px
-    &--victim {
-      top: 67.93cqh;
-    }
+  // 4-1 說明文字：放在名單（__roll）最前面一起往上捲，不再自己定位；
+  // 設計稿底部到「27名」頂端 180px（扣掉 __roll 的 gap 37px）
+  &__caption--victim {
+    position: static;
+    align-self: stretch;
+    margin-bottom: 34.54cqw; // 143px
+    padding: 0;
   }
 
   &__line {
@@ -102,9 +108,9 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
       letter-spacing: 0;
     }
 
-    // 「他沒能再走出來」：中文 Noto Serif TC Regular 斷兩行；英文稿 Inter Bold 一行
+    // 「他沒能再走出來」：中文細黑體斷兩行；英文稿 Inter Bold 一行
     &--last {
-      @include hero-serif;
+      @include hero-light;
 
       &:lang(en) {
         font-weight: 700;
@@ -159,16 +165,13 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     }
   }
 
-  // 片尾字幕式名單：元素頂端貼齊容器底部，--t 0→1 時往上移「自身高度 + 容器高度」，
-  // 所以 t=1 時名單底部剛好離開容器頂端（translateY 的 % 是相對自身高度）
+  // 片尾字幕式名單（說明文字 + 27 名 + 人名），位移見 __scroll
   &__roll {
-    top: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8.94cqw; // 37px
     text-align: center;
-    transform: translateY(calc(var(--t) * (-100% - 100cqh)));
   }
 
   &__roll-head {
