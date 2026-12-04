@@ -2,10 +2,12 @@
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
 // pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500，情境圖 362 → 400。
 // pc（≥1280）：左 500（頂端在右欄文件小字分隔線下 10，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
-// 字：日期 Serif Bold 18/40、標題 Serif Bold 35/45（字距 0）、內文 Sans Light 16/25（重點 Medium 白字）、文件標題 Sans Light 16/35（兩行版 16/25）；英文內文、文件標題靠左字距 0。
-// 02 台中（.case-story--taichung）照 1203 稿另有差異：日期、標題字距 10%；內文 Inter Light 靠左；
-// 英文標題三載具 30、行高依載具；文件標題、重點色見各 element。03 的案例還沒對 1203 稿，維持上述。
+// 字（1203 稿文字節點；預設是 03 屏東、桃園，各案例差異用 .case-story--<id> 覆蓋）：
+// 日期 Serif Bold 18/40（中文 pad、pc 18/35）、標題 Serif Bold 30/40（中文 pad、pc 35/45），字距 10%；
+// 內文 Light 16/25 字距 10% 靠左（中文 pad、mob 是 Inter，pc 是 Noto Sans TC）、重點 Medium；
+// 文件標題 Sans Light 16/35（兩行版 16/25），英文靠左字距 0。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+$sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 // 設計稿把中文字設成 Inter 時，中文由 Figma 以替代字型顯示、英數字是 Inter：Inter 打頭、Noto Sans TC 補中文來重現
 $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 $text: #f0f0f0;
@@ -123,11 +125,25 @@ $ease: 0.3s ease;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
+    letter-spacing: 0.1em;
     color: #f5f5f5;
 
-    // 02 台中：中文字距 10%；英文行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
+    @include rwd-min('tablet') {
+      &:lang(zh) {
+        line-height: 35px;
+      }
+    }
+
+    // 03 桃園：英文三載具 18/35
+    .case-story--taoyuan & {
+      &:lang(en) {
+        line-height: 35px;
+      }
+    }
+
+    // 02 台中：中文三載具 18/40；英文行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
     .case-story--taichung & {
-      letter-spacing: 0.1em;
+      line-height: 40px;
 
       &:lang(en) {
         @include rwd-min('tablet') {
@@ -150,19 +166,30 @@ $ease: 0.3s ease;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
+    letter-spacing: 0.1em;
     color: #f5f5f5;
 
+    // 中文 pad、pc 35/45；英文三載具都 30/40
     @include rwd-min('tablet') {
-      font-size: 35px;
-      line-height: 45px;
+      &:lang(zh) {
+        font-size: 35px;
+        line-height: 45px;
+      }
     }
 
-    // 02 台中：中文字距 10%；英文三載具都 30，行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
-    .case-story--taichung & {
-      letter-spacing: 0.1em;
+    // 03 桃園：中文 pc 35/40
+    .case-story--taoyuan & {
+      @include rwd-min('pc') {
+        line-height: 40px;
+      }
+    }
 
+    // 02 台中：英文行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
+    .case-story--taichung & {
       &:lang(en) {
-        font-size: 30px;
+        @include rwd-min('tablet') {
+          line-height: 45px;
+        }
 
         @include rwd-min('pc') {
           line-height: 43px;
@@ -179,22 +206,22 @@ $ease: 0.3s ease;
     line-height: 25px;
     letter-spacing: 0.1em;
     color: #f5f5f5;
-    text-align: justify;
+    text-align: left;
 
-    // 英文齊頭齊尾會把字距硬撐開
-    &:lang(en) {
-      letter-spacing: 0;
-      text-align: left;
+    // 中文 pad、mob 稿設成 Inter（數字、英文是 Inter 字形），pc 稿是 Noto Sans TC
+    &:lang(zh) {
+      font-family: $inter;
+
+      @include rwd-min('pc') {
+        font-family: $sans;
+      }
     }
 
-    // 02 台中：Inter Light、靠左；英文字距 pad、mob 10%、pc 0
+    // 02 台中：中英文三載具都 Inter Light；英文字距 pc 0
     .case-story--taichung & {
       font-family: $inter;
-      text-align: left;
 
       &:lang(en) {
-        letter-spacing: 0.1em;
-
         @include rwd-min('pc') {
           letter-spacing: 0;
         }
@@ -204,12 +231,10 @@ $ease: 0.3s ease;
 
   &__em {
     font-weight: 500;
-    color: #fff;
+    color: $text;
 
-    // 02 台中：Inter Medium #f0f0f0；中文 pc 稿改橘色（英文 pc 稿仍是 #f0f0f0）
+    // 02 台中：中文 pc 稿改橘色（英文 pc 稿仍是 #f0f0f0）
     .case-story--taichung & {
-      color: $text;
-
       @include rwd-min('pc') {
         &:lang(zh) {
           color: $orange;
@@ -441,8 +466,11 @@ $ease: 0.3s ease;
     transform: translateX(-50%);
   }
 
+  // 白底深色疊字：Inter Medium 18/25、字距 10%（中英文同）
   &__overlay--dark {
+    font-family: $inter;
     font-weight: 500;
+    letter-spacing: 0.1em;
     color: #404040;
   }
 
@@ -470,6 +498,11 @@ $ease: 0.3s ease;
     font-size: 18px;
     line-height: 36px;
     letter-spacing: 0.1em;
+
+    // 03 桃園（延燒路徑圖）的標題字距 0
+    .case-story--taoyuan & {
+      letter-spacing: 0;
+    }
   }
 
   &__steps-row {

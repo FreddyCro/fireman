@@ -32,7 +32,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
     </PinText>
     <CaseStory v-for="c in CASES" :key="c.id" :layout="c" :copy="caseCopy(c.id)" />
 
-    <div class="sec-violation__text">
+    <div class="sec-violation__text sec-violation__text--lead">
       <p>{{ str.lead }}</p>
     </div>
 
