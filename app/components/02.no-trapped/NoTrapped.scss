@@ -176,7 +176,7 @@ $column: 620px;
     }
   }
 
-  // 英文字級照 EN pc 稿（18、12/20），pad、mob 沒有新版英文稿，同樣套用
+  // 英文字級：pad、mob 稿姓名 22/30、簡歷 15/20；pc 稿 18/30、12/20
   &__profile-name {
     margin: 0 0 5px;
     font-size: 22px;
@@ -184,7 +184,9 @@ $column: 620px;
     letter-spacing: 0.1em;
 
     &:lang(en) {
-      font-size: 18px;
+      @include rwd-min('pc') {
+        font-size: 18px;
+      }
     }
   }
 
@@ -195,8 +197,11 @@ $column: 620px;
     text-align: justify;
 
     &:lang(en) {
-      font-size: 12px;
       line-height: 20px;
+
+      @include rwd-min('pc') {
+        font-size: 12px;
+      }
     }
   }
 
@@ -311,6 +316,20 @@ $column: 620px;
 
     @include rwd-min('pc') {
       max-width: 532px;
+    }
+
+    // 英文稿字距 0；mob 25/40、pad 30/45、pc 25/45
+    &:lang(en) {
+      letter-spacing: 0;
+
+      @include rwd-min('tablet') {
+        font-size: 30px;
+        line-height: 45px;
+      }
+
+      @include rwd-min('pc') {
+        font-size: 25px;
+      }
     }
 
     p {
