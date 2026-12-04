@@ -96,41 +96,22 @@
   },
   "lead": "According to the National Fire Agency's 2025 Annual Fire Statistics Report, factory and warehouse fires nearly doubled over the past decade compared with the previous decade. The increase has exposed firefighters to dangerous conditions more often and is a major reason for the rise in firefighter deaths during factory fires. Efforts by central and local governments to identify and inspect high-risk factories have yet to show significant results, highlighting the need for stricter enforcement of fire safety regulations and inspections.",
   "chart": {
-    "_chart": "Pinned chart (ui/PinChart): switches to slides[1] past the halfway point; legend keys match the legend ids in utils/03.violation/chart.ts",
-    "slides": {
-      "before": {
-        "title": "Earlier 10 Years: Factory and Warehouse Fires Declined Steadily",
-        "legend": {
-          "factory": "Factories Fires: 2947",
-          "warehouse": "Warehouses Fires: 1193"
-        }
-      },
-      "after": {
-        "title": "Most Recent 10 Years: Fires Surged and Remained High",
-        "legend": {
-          "factory": "Factory Fires: 4337",
-          "warehouse": "Warehouse Fires: 3056"
-        }
-      }
-    },
-    "alt": "Chart of factory and warehouse fires by year, 2004 to 2025",
-    "source": "Source: National Fire Agency, Ministry of the Interior — Annual Fire Statistics"
-  },
-  "fireChart": {
-    "_fireChart": "Mock-up of the pc scroll animation (labels taken from the EN chart legend). Titles and the final legend reuse chart.slides",
+    "_chart": "Factory/warehouse fires scroll animation (03.violation/ViolationFireChart, shared by pc/pad/mob). One title throughout; {n} is filled in by the component; count may break into lines (\n)",
+    "title": "Past Decade: Factory and Warehouse Fires Surged and Stayed High",
     "periods": [
       "2004–2014",
       "2015–2025"
     ],
     "factory": {
-      "label": "Factory Fires",
-      "count": "{n}"
+      "legend": "Factory Fires",
+      "count": "Factory Fires\n{n}"
     },
     "warehouse": {
-      "label": "Warehouse Fires",
-      "count": "{n}"
+      "legend": "Warehouse Fires",
+      "count": "Warehouse Fires\n{n}"
     },
-    "diff": " ({d})"
+    "alt": "Chart of factory and warehouse fires by year, 2004 to 2025",
+    "source": "Source: National Fire Agency, Ministry of the Interior — Annual Fire Statistics"
   },
   "quotes": [
     "Dr. Chang Hsien-ho stressed that factories must establish their own safety management systems. One of the simplest ways to assess whether a factory is at risk, he said, is to look at its working environment and overall management practices. Factories where serious incidents occur often have cluttered, disorganized workplaces. Overlooking safety details and neglecting industrial safety standards can ultimately lead to disaster.",

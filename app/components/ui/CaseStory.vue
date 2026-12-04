@@ -195,8 +195,15 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             loading="lazy"
           />
-          <!-- 英文版報紙翻譯：疊在剪報底部，active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
-          <div v-if="it.copy.translation" class="case-story__translation">
+          <!-- 英文版報紙翻譯：疊在剪報上（預設滿版貼底，位置見 layout 的 translation），active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
+          <div
+            v-if="it.copy.translation"
+            class="case-story__translation"
+            :style="{
+              '--tr-x': it.translation?.x ? `${it.translation.x}%` : undefined,
+              '--tr-bottom': it.translation?.bottom ? `${it.translation.bottom}%` : undefined,
+            }"
+          >
             <p class="case-story__translation-text">{{ it.copy.translation }}</p>
           </div>
         </div>

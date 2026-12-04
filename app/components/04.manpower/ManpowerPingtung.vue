@@ -33,7 +33,8 @@ const props = defineProps<{
     steps: string[];
     place: string[];
     stations: Record<StationId, string>;
-    unit: string;
+    /** 分隊人數樣板，{count} 換成數字（中文帶「人」，英文稿沒有單位） */
+    count: string;
   };
 }>();
 
@@ -41,8 +42,6 @@ const track = ref<HTMLElement | null>(null);
 const { active } = useStepTrack(track, PINGTUNG_BEATS.length);
 const beat = computed(() => PINGTUNG_BEATS[active.value]!);
 const zoomed = computed(() => beat.value.counts != null);
-// TODO 暫時：地圖上方顯示分鏡編號，與設計溝通用，定稿後移除（連同 scss 的 &__debug）
-const DEBUG_BEAT_LABELS = ['0 全縣', 'A｜01', 'B｜02 連續動作', 'C｜02 換文字', 'D｜03 連續動作'];
 
 // ── 地圖 ──
 const towns = useTaiwanTowns([PINGTUNG_COUNTY]);
@@ -191,9 +190,6 @@ onBeforeUnmount(() => {
             />
           </svg>
 
-          <!-- TODO 暫時：分鏡編號 -->
-          <p class="mp-pingtung__debug">{{ DEBUG_BEAT_LABELS[active] }}</p>
-
           <!-- 第一段：縣市標籤 -->
           <p v-if="placeStyle" class="mp-pingtung__place" :style="placeStyle">
             <span v-for="p in data.place" :key="p">{{ p }}</span>
@@ -205,7 +201,7 @@ onBeforeUnmount(() => {
               {{ s.name }}<span v-if="s.delta != null" class="mp-pingtung__station-delta">{{ fmtDelta(s.delta) }}</span>
             </span>
             <span class="mp-pingtung__station-count">
-              {{ s.count }}{{ data.unit }}
+              {{ data.count.replace('{count}', String(s.count)) }}
             </span>
           </p>
         </div>

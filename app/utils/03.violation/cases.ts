@@ -55,6 +55,8 @@ export const CASES: CaseLayout[] = [
         src: '/img/violation/pic0202a.jpg',
         focus: '/img/violation/pic0202b.jpg',
         ratio: '800/904',
+        // 焦點圖底部是放大的重點句：EN 稿（2813:691）把翻譯框上移到灰色段落的下緣，框底在 451 / 565
+        translation: { bottom: ((565 - 451) / 565) * 100 },
       },
       {
         kind: 'steps',
