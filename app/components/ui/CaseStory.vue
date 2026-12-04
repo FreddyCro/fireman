@@ -13,6 +13,8 @@ interface ItemCopy {
   lines?: string[];
   alt?: string;
   overlay?: string;
+  /** photo：圖說，疊在照片底部（同翻譯框，active 時才淡入）；同時當 img 的 alt */
+  caption?: string;
   /** doc：英文版報紙翻譯 */
   translation?: string;
   steps?: Record<string, { title?: string; label?: string }>;
@@ -221,7 +223,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
-          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? ''" loading="lazy" />
+          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? it.copy.caption ?? ''" loading="lazy" />
           <img
             v-for="a in it.arrows"
             :key="a.src"
@@ -247,6 +249,10 @@ onBeforeUnmount(() => {
           >
             {{ it.copy.overlay }}
           </p>
+          <!-- 圖說：疊在照片底部，active（放大）時才淡入；文字已當 img 的 alt，這裡不重複念 -->
+          <div v-if="it.copy.caption" class="case-story__caption" aria-hidden="true">
+            <p class="case-story__caption-text">{{ it.copy.caption }}</p>
+          </div>
         </div>
 
         <figure v-else-if="it.kind === 'steps'" class="case-story__steps">

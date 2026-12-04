@@ -437,6 +437,64 @@ $ease: 0.3s ease;
     }
   }
 
+  // 照片圖說（台中列隊敬禮照，1203 稿）：同翻譯框，#525252 80% 底、白字、貼照片底部，active 時才淡入。
+  // cqw 以照片框寬換算：pad／pc 放大後 500 寬（字 14/25、英文 12/20，左右 16），mob 放大後 414 寬（左右 25～26）
+  &__caption {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 1.7cqw 6.04cqw; // 7 / 414、25 / 414
+    pointer-events: none;
+
+    @include rwd-min('tablet') {
+      padding: 1.2cqw 3.4cqw 1.2cqw 3.2cqw; // 6、17、6、16 / 500
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: #525252;
+      mix-blend-mode: multiply;
+      opacity: 0;
+      transition: opacity $ease;
+    }
+
+    .case-story__item--active &::before {
+      opacity: 0.8;
+    }
+  }
+
+  &__caption-text {
+    position: relative;
+    margin: 0;
+    font-size: max(10px, 3.38cqw); // 14 / 414
+    font-weight: 400;
+    line-height: calc(25 / 14);
+    color: #fff;
+    text-align: left;
+    opacity: 0;
+    transition: opacity $ease;
+
+    @include rwd-min('tablet') {
+      font-size: max(10px, 2.8cqw); // 14 / 500
+    }
+
+    &:lang(en) {
+      font-size: max(10px, 2.9cqw); // 12 / 414
+      line-height: calc(20 / 12);
+
+      @include rwd-min('tablet') {
+        font-size: max(10px, 2.4cqw); // 12 / 500
+      }
+    }
+
+    .case-story__item--active & {
+      opacity: 1;
+    }
+  }
+
   &__arrow {
     position: absolute;
     display: block;
