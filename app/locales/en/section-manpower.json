@@ -50,11 +50,11 @@
       "Putting too many stations in the same administrative district can leave each with too few personnel to conduct full-team emergency response training."
     ],
     "maps": {
-      "_maps": "四張地圖（屏東、新北、桃園、台中）用地圖 JSON 灌資料；caption 空字串＝該縣市沒有說明（設計稿只有新北有）",
+      "_maps": "四張地圖（屏東、新北、桃園、台中）用地圖 JSON 灌資料；caption 空字串＝該縣市沒有說明。屏東、桃園、台中的英文說明是 1203 回饋後暫譯（設計師沒給英文），待編輯確認；分隊名 Dali、Guoguang 依臺中市政府英文網，Zhongli、Xingguo 依漢語拼音（查無消防局官方英文名）",
       "regions": {
         "pingtung": {
           "name": "Pingtung County",
-          "caption": ""
+          "caption": "Fire stations are evenly distributed across the county, but staffing remains tight: at newly established stations, some firefighters must also take on administrative work."
         },
         "newTaipei": {
           "name": "New Taipei City",
@@ -62,11 +62,11 @@
         },
         "taoyuan": {
           "name": "Taoyuan City",
-          "caption": ""
+          "caption": "The Zhongli and Xingguo fire stations are the closest pair in the city, just 1.2 kilometers apart."
         },
         "taichung": {
           "name": "Taichung City",
-          "caption": ""
+          "caption": "Within the same district, the Dali and Guoguang fire stations are the closest pair in the city, just 1.3 kilometers apart."
         }
       },
       "legend": {
