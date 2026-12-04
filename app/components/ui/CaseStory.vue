@@ -154,7 +154,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }">
+  <article
+    ref="root"
+    class="case-story"
+    :class="`case-story--${layout.id}`"
+    :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }"
+  >
     <div class="case-story__aside">
       <div class="case-story__intro">
         <div ref="introBox" class="case-story__intro-box">
