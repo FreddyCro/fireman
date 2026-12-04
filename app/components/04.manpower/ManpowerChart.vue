@@ -21,8 +21,10 @@ const props = defineProps<{
     intro: { label: string; question: string; person: string };
     title: string;
     countries: Record<CountryId, string>;
-    unit: string;
-    unitNote: string;
+    /** 人數樣板 "{count}人"：{count} 後面的字是單位，大數字旁用小字顯示；英文稿沒有單位，寫 "{count}" */
+    count: string;
+    /** 單位註記，每項一行；英文稿沒有，給 [] */
+    unitNote: string[];
     note: string;
     sources: { label: string; sep: string; end: string; items: Record<SourceId, string> };
   };
@@ -147,7 +149,9 @@ const diffStyle = computed(() => {
   const opacity = clamp01((pos.value - 1.7) * 4) * clamp01(1 - (pos.value - 2) * 4);
   return { left: `${L.labelX[to.id][2]}px`, top: `${L.diffY}px`, opacity };
 });
-const unitNoteOpacity = computed(() => clamp01((pos.value - 2.5) * 2));
+/** 大數字旁的小字單位：樣板 {count} 後面的字（中文「人」，英文沒有） */
+const unit = computed(() => props.data.count.split('{count}')[1] ?? '');
+const unitNoteOpacity =computed(() => clamp01((pos.value - 2.5) * 2));
 
 const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sources.items[s.id] })));
 </script>
@@ -182,13 +186,13 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
             >
               <span class="mp-chart__name" :style="{ fontSize: l.nameSize }">{{ l.name }}</span>
               <span class="mp-chart__value" :style="{ fontSize: l.valueSize }">
-                {{ l.value }}<span class="mp-chart__unit" :style="l.unitStyle">{{ data.unit }}</span>
+                {{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span>
               </span>
             </div>
 
             <p class="mp-chart__diff" :style="diffStyle">+{{ diffPct }}%</p>
-            <p v-if="data.unitNote" class="mp-chart__unit-note" :style="{ opacity: unitNoteOpacity }">
-              {{ data.unitNote }}
+            <p v-if="data.unitNote.length" class="mp-chart__unit-note" :style="{ opacity: unitNoteOpacity }">
+              <template v-for="(line, i) in data.unitNote" :key="i"><br v-if="i > 0" />{{ line }}</template>
             </p>
           </div>
 
@@ -197,7 +201,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
             <p>{{ data.intro.label }}{{ data.intro.question }}</p>
             <p>{{ data.title }}</p>
             <ul>
-              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ c.perFirefighter }}{{ data.unit }}</li>
+              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ data.count.replace('{count}', String(c.perFirefighter)) }}</li>
             </ul>
           </div>
         </div>

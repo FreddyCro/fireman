@@ -115,20 +115,6 @@
     transition-delay: 0.8s;
   }
 
-  // TODO 暫時：分鏡編號（溝通用，定稿後移除）
-  &__debug {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    z-index: 1;
-    margin: 0 0 8px;
-    padding: 2px 8px;
-    font: 700 14px/20px monospace;
-    color: #000;
-    background: #ff0;
-    white-space: nowrap;
-  }
-
   // 分隊之間移動的小圓點（opacity 由 JS 依位置給，停在端點時為 0）
   &__flow-dot {
     fill: #ececec;

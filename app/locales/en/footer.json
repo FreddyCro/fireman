@@ -1,16 +1,19 @@
 {
-  "_credits": "英文設計稿（2464:2173～2464:2223）只翻了第一個職稱 Visual storyteller，其餘職稱自譯；人名、單位名稿上仍是中文，待提供官方英文拼法後補 names（缺的執行時用中文補）",
+  "_credits": "英文設計稿 1203 Copy 2867:117（team_manager）。名單照稿；稿上 Web design 的 Chih Ru Chen 少了連字號，統一為 Chih-Ru Chen。動畫名單順序照英文稿（與中文不同）；文字核閱英文稿只有 Yen-Min Lee（中文的「名名名」是佔位）",
   "credits": {
-    "story": { "title": "Visual storyteller" },
-    "illustration": { "title": "Illustrator" },
-    "web": { "title": "Web designers" },
-    "animation": { "title": "Animators" },
-    "visualDirector": { "title": "Visual director" },
-    "photo": { "title": "Photos" },
-    "engineer": { "title": "Engineer" },
-    "review": { "title": "Copy editors" },
-    "producer": { "title": "Executive producers" },
-    "unit": { "title": "Produced by" }
+    "story": { "title": "Visual storyteller", "names": "Chih-Ru Chen" },
+    "illustration": { "title": "Illustration", "names": "Chia-Yun Liu" },
+    "web": { "title": "Web design", "names": "Chih-Ru Chen, Chia-Yun Liu" },
+    "animation": { "title": "Animators", "names": "Chia-Yun Liu, YEN Hsun Chen, Jason Wang, Jjyy" },
+    "visualDirector": { "title": "Visual director", "names": "Ku-Yin Tung" },
+    "photo": {
+      "title": "Photography",
+      "names": "Chung-Yu Huang, Tsai-Ying Yu, Pei-Chun Lin, Hsueh-Sheng Liu, Yung-Chuan Hou, UDN file photos, courtesy of Taoyuan Fire Department, courtesy of Taichung Fire Department, courtesy of members of the public"
+    },
+    "engineer": { "title": "Engineer", "names": "Freddy Yang" },
+    "review": { "title": "Supervising editors", "names": "Yen-Min Lee" },
+    "producer": { "title": "Executive producers", "names": "Ling-Chia Fan, Mao-Chen Wang, Hsiu-Chuan Lin" },
+    "unit": { "title": "Produced by", "names": "Visual Design Center, News Department, United Daily News" }
   },
   "date": "2026.12",
   "logoAlt": "United Daily News Group"

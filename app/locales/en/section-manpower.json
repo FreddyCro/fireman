@@ -19,7 +19,9 @@
       "pingtung": "Pingtung",
       "gongguan": "Gongguan",
       "jianguo": "Jianguo"
-    }
+    },
+    "_count": "分隊人數，{count} 換成數字；英文稿數字後沒有單位（2464:3593），英文寫 \"{count}\"",
+    "count": "{count}"
   },
   "quote": {
     "body": "“Fire stations are not convenience stores. Opening more stations without providing enough personnel only weakens teamwork. When small crews scattered across different locations come together to respond to a fire, a lack of coordination can cost them their lives.”",
@@ -71,7 +73,11 @@
         "min": "0",
         "max": "160 Reported Fires",
         "stations": "Fire Station Locations"
-      }
+      },
+      "_popupCount": "popupCount、prev、next 英文稿都沒有，自譯（見 architecture/fire-station-names-en.md）。popupCount 用語對齊圖例 160 Reported Fires，通報數最少 4 件，一律複數；prev／next 是箭頭的 aria-label，四張圖有縣也有市，寫 county/city",
+      "popupCount": "{count} reported fires",
+      "prev": "Previous county/city",
+      "next": "Next county/city"
     }
   },
   "staffing": {
@@ -82,7 +88,7 @@
       "NAFR vice chair Cheng Shao-shu urged the government to close this gap by working toward a ratio of one firefighter per 1,000 residents."
     ],
     "chart": {
-      "_chart": "捲動切換四個狀態：intro（一位民眾）→ 日本 → 日本 vs 台灣 → 五國長條；人數放 utils/04.manpower/staffing.ts，以 id 對應 countries。英文稿各狀態的標題都用 label 那句；英文稿數字後沒有單位、也沒有「單位」註記，unit / unitNote 先不填（顯示中文），待確認",
+      "_chart": "捲動切換四個狀態：intro（一位民眾）→ 日本 → 日本 vs 台灣 → 五國長條；人數放 utils/04.manpower/staffing.ts，以 id 對應 countries。英文稿各狀態的標題都用 label 那句；英文稿（pc 2464:3900、2464:5262、2464:7372，mob 2464:15064）數字後沒有單位、也沒有「單位」註記，所以 count 只放數字、unitNote 給 []",
       "intro": {
         "label": "Comparing Firefighter Numbers with National Populations",
         "question": "How Many People Does Each Firefighter Serve on Average?",
@@ -96,6 +102,8 @@
         "sg": "Singapore",
         "tw": "Taiwan"
       },
+      "count": "{count}",
+      "unitNote": [],
       "note": "Notes: 1.Firefighter-to-population ratios are calculated using publicly available data on firefighter numbers and national populations as of July this year. 2.Singapore's figures include Singapore Civil Defence Force (SCDF) firefighters and full-time National Servicemen (NSFs), based on SCDF staffing data and figures disclosed by the Ministry of Home Affairs (MHA). The ratio is calculated against Singapore's citizen population.",
       "sources": {
         "_sources": "連結放 utils/04.manpower/staffing.ts 的 SOURCES，以 id 對應（英文稿沒有加連結，先沿用中文的）",

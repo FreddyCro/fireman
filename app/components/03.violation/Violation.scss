@@ -1,4 +1,4 @@
-// 03 工安違法事實：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 ui/PinChart.scss。
+// 03 工安違法事實：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 ViolationFireChart.scss。
 $text: #f0f0f0;
 $column: 620px;
 
@@ -56,25 +56,10 @@ $column: 620px;
     margin: 0 auto;
   }
 
-  // 圖表後的訪談段落（原本是 PinChart 的 __after）：跑道走完才捲上來
+  // 圖表後的訪談段落：跑道走完才捲上來
   &__text--after {
     margin-bottom: 0;
     padding-top: 40px;
     text-align: justify;
-  }
-
-  // 圖表：pc 是捲動動畫（ViolationFireChart），平板、手機是 PinChart
-  &__chart-pc {
-    display: none;
-
-    @include rwd-min('pc') {
-      display: block;
-    }
-  }
-
-  &__chart-narrow {
-    @include rwd-min('pc') {
-      display: none;
-    }
   }
 }

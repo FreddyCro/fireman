@@ -49,6 +49,11 @@ export type CaseItem =
       focus: string;
       /** 焦點圖只有 pc／pad 版（檔名 _pcpad）：mob 不換圖、只放大 */
       focusPcPadOnly?: boolean;
+      /**
+       * 英文翻譯框的位置（% ，相對圖框），預設左右滿版、貼底（EN 稿 pc 版）。
+       * x：左右各內縮（PNG 外圈有投影時對齊紙面）；bottom：框底離圖框底（底部有重點句時往上避開，框往上長）。
+       */
+      translation?: { x?: number; bottom?: number };
     }
   | {
       kind: 'photo';
