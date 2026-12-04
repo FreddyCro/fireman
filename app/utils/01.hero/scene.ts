@@ -28,7 +28,8 @@ const H = 1920;
 const CENTER: [number, number] = [0.5, 0.5];
 
 /** 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh） */
-export const HERO_TRACK_VH = 2490;
+// 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，標題提前接在 4-3 後面，跑道少 200vh
+export const HERO_TRACK_VH = 2290;
 const DIST = HERO_TRACK_VH - 100;
 
 /** 捲動位置（vh）→ 進度 p */
@@ -118,10 +119,11 @@ type TextRange = { in: [number, number]; out: [number, number] };
 export const HERO_TEXT = {
   /** 3-6v 播完後的黑底（設計稿 4-1 黑底格標註「原地淡入淡出」） */
   lastWords: { in: range(V1 + 20, V1 + 45), out: range(V1 + 95, V1 + 120) },
-  /** 進場實際靠時間（4-3 播完後原地淡入），in 只是名目值；T3 後 200vh 才退場 */
-  lesson: { in: range(T3 + 40, T3 + 60), out: range(T3 + 200, T3 + 220) },
-  /** 標題影片：in 段淡入（停在第一格），淡入完成到 out 結束綁捲動播完（字粉末化消失）；見 HERO_TITLE_SCRUB */
-  title: { in: range(T3 + 240, T3 + 260), out: range(T3 + 350, T3 + 415) },
+  /**
+   * 標題影片：in 段淡入（停在第一格），淡入完成到 out 結束綁捲動播完（字粉末化消失）；見 HERO_TITLE_SCRUB。
+   * 4-3 播完前不顯示（afterSequence），播完再依時間淡入（AFTER_C4_FADE），捲得快也不會硬跳出來
+   */
+  title: { in: range(T3 + 40, T3 + 60), out: range(T3 + 150, T3 + 215) },
 } satisfies Record<string, TextRange>;
 
 export type HeroCue = keyof typeof HERO_TEXT;
@@ -152,6 +154,9 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
   return { sprite: video(`${name}_mob`) };
 }
 
+/** 4-3 播完後標題的時間淡入：等 4-3 淡黑（400ms）再花 600ms 淡入（沿用原教訓文字卡的節奏） */
+export const AFTER_C4_FADE = { delayMs: 400, durationMs: 600 };
+
 /** 標題影片綁捲動播放的區間：淡入完成 → 原本文字標題退場結束 */
 export const HERO_TITLE_SCRUB: [number, number] = [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]];
 
@@ -174,6 +179,7 @@ function title(d: Device, locale: HeroLocale): ElementConfig {
     cover: d === 'mob' ? undefined : 'stage',
     playback: { mode: 'scroll', range: HERO_TITLE_SCRUB },
     afterSequence: true,
+    afterSequenceFade: AFTER_C4_FADE,
     keyframes: [
       { p: 0, x: 0.5, y: 0.5, opacity: 0, layer: 16 },
       { p: a, opacity: 0 },
@@ -244,18 +250,7 @@ export function scrollT(cue: HeroScrollCue, p: number): number {
   return clamp01((p - a) / (b - a));
 }
 
-/** 只看退場的存在感（1 → 0）：教訓文字在 4-3 播完後靠時間在原地淡入，進度只決定它何時退場 */
-export function exitPresence(cue: HeroCue, p: number): number {
-  const [c, d] = HERO_TEXT[cue].out;
-  return 1 - EASE.in(clamp01((p - c) / (d - c)));
-}
-
 /** 4-2 已顯示（區 0 播完或已進區 1），名單才可見 */
 export function c4Mid(seq: SequenceState | null): boolean {
   return !!seq && (seq.step > 0 || (seq.step === 0 && seq.phase === 'ended'));
-}
-
-/** 最後一區播完，C4 之後的文字才出現 */
-export function c4Done(seq: SequenceState | null): boolean {
-  return !!seq && seq.step === HERO_SEQUENCE.steps.length - 1 && seq.phase === 'ended';
 }

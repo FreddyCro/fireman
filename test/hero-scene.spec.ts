@@ -4,12 +4,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
 import {
+  AFTER_C4_FADE,
   HERO_FIRST_IMAGE,
   HERO_SCROLL,
   HERO_SEQUENCE,
   HERO_TEXT,
   HERO_TRACK_VH,
-  exitPresence,
   heroScene,
   scrollT,
 } from '../app/utils/01.hero/scene';
@@ -86,8 +86,11 @@ describe('hero 區段比影片長', () => {
     expect(HERO_SCROLL.roll[1]).toBe(t3);
   });
 
-  it('4-3 觸發後至少 200vh 教訓文字才開始退場（4-3 播 3 秒 + 原地淡入 + 閱讀）', () => {
-    expect(vh(HERO_TEXT.lesson.out[0]) - vh(t3)).toBeGreaterThanOrEqual(200);
+  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面；4-3 播完前不顯示，播完再依時間淡入
+  it('4-3 觸發後標題才淡入，且等 4-3 播完、依時間淡入', () => {
+    expect(vh(HERO_TEXT.title.in[0]) - vh(t3)).toBeGreaterThanOrEqual(40);
+    const el = scene.elements.find((e) => e.id === 'title')!;
+    expect(el.afterSequenceFade).toEqual(AFTER_C4_FADE);
   });
 
   it('標題在跑道結束前退場完畢', () => {
@@ -107,12 +110,6 @@ describe('hero 序列', () => {
   it('4-1 淡入完成處就是第一個觸發點', () => {
     const el = scene.elements.find((e) => e.id === '4-1')!;
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(t1);
-  });
-
-  it('exitPresence 在退場區間頭尾是 1 → 0', () => {
-    const [c, d] = HERO_TEXT.lesson.out;
-    expect(exitPresence('lesson', c)).toBe(1);
-    expect(exitPresence('lesson', d)).toBe(0);
   });
 });
 

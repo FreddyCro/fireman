@@ -108,6 +108,8 @@ export interface ElementConfig {
   cover?: 'stage';
   /** 場景 sequence 最後一段播完前一律不顯示（opacity 0）；例：等收尾影片播完才出現的標題 */
   afterSequence?: boolean;
+  /** afterSequence 的元素在序列播完後依時間淡入（序列自然播完才淡；捲回、跳轉造成的「已播完」直接顯示） */
+  afterSequenceFade?: { delayMs: number; durationMs: number };
   /** 四邊淡出成透明（見 edge-mask.ts）；cover: 'stage' 的元素不支援 */
   edgeMask?: EdgeMaskConfig;
   /**

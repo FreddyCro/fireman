@@ -1,13 +1,10 @@
 <!-- 「消防員之死」捲動動畫，原為 fire-story POC 的 C 版（paced）。分鏡與時間軸在 utils/01.hero/scene.ts。 -->
 <script setup lang="ts">
 import { deviceOfWidth, type Device } from '~/utils/get-device';
-import type { SequenceState } from '~/utils/paper-scroll/sequence';
 import {
   HERO_FIRST_IMAGE,
   HERO_TRACK_VH,
-  c4Done,
   c4Mid,
-  exitPresence,
   heroScene,
   type HeroLocale,
   presence,
@@ -44,8 +41,6 @@ onMounted(() => {
   debug.value = new URLSearchParams(location.search).has('debug');
 });
 
-type Seq = SequenceState | null;
-
 // 設計師回饋（FEEDBACK_1 hero-2）：文字動態只有兩種
 
 /** a. 向上滾動：從畫面底下進來、往上滑走，不淡入淡出；--t 給 CSS（.sec-hero__scroll）算位移 */
@@ -60,14 +55,6 @@ const fadeStyle = (cue: HeroCue, p: number) => {
   return { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
 };
 
-/**
- * 教訓文字。進場不看進度：4-3 播完後由外層 .sec-hero__lesson--on 的 CSS transition 在原地淡入
- * （不靠每幀重繪，停著不捲也會出現），這裡只負責跟著捲動退場。
- */
-const lessonStyle = (p: number, seq: Seq) => {
-  const v = c4Done(seq) ? exitPresence('lesson', p) : 0;
-  return { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
-};
 
 </script>
 
@@ -95,13 +82,6 @@ const lessonStyle = (p: number, seq: Seq) => {
               <span class="sec-hero__roll-date">{{ p.date }}</span>
             </li>
           </ul>
-        </div>
-        <div class="sec-hero__lesson" :class="{ 'sec-hero__lesson--on': c4Done(sequence) }">
-          <div class="sec-hero__line sec-hero__line--lesson" :style="lessonStyle(progress, sequence)">
-            <p v-for="(para, i) in str.lesson" :key="i" class="sec-hero__lesson-para">
-              <span v-for="l in para" :key="l" class="sec-hero__lesson-text">{{ l }}</span>
-            </p>
-          </div>
         </div>
         <!-- 畫面上的標題是場景裡的影片（scene.ts title），這裡只留給螢幕閱讀器與 SEO -->
         <h1 class="sec-hero__title">{{ str.pageTitle }}</h1>

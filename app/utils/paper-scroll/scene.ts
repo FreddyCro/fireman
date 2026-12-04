@@ -211,11 +211,20 @@ export class PaperScene {
       const state = drawStateOf(cfg, input.progress);
       const o = overrides?.get(rt.config.id);
       if (o !== undefined) state.opacity = o;
-      if (cfg.afterSequence && !this.sequenceDone()) state.opacity = 0;
+      if (cfg.afterSequence) state.opacity *= this.afterSequenceOpacity(cfg, input.nowMs ?? 0);
       this.resolved.set(rt.config.id, { cfg, state });
       const video = this.strips.get(cfg.sprite.src)?.video;
       if (video && cfg.playback) syncVideo(video, cfg.playback, input.progress, state.opacity > 0.001, this.reduceMotion);
     }
+  }
+
+  /** afterSequence 元素的透明度係數：播完前 0；有 afterSequenceFade 時從播完那一刻起依時間 0 → 1 */
+  private afterSequenceOpacity(cfg: ElementConfig, now: number): number {
+    if (!this.sequenceDone()) return 0;
+    const f = cfg.afterSequenceFade;
+    if (!f) return 1;
+    const t = (now - this.sequence.since - f.delayMs) / f.durationMs;
+    return Math.min(Math.max(t, 0), 1);
   }
 
   /** sequence 已到最後一段且播完（沒有 sequence 視為已完成） */
