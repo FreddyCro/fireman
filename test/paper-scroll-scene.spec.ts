@@ -178,6 +178,27 @@ describe('PaperScene + sequence', () => {
     expect(s.sequenceDone()).toBe(true);
     expect(s.stateOf('t')?.opacity).toBe(1);
   });
+
+  it('afterSequenceFade：播完後等 delay 再依時間淡入', () => {
+    const gated: ElementConfig = {
+      ...vid('t'),
+      playback: undefined,
+      afterSequence: true,
+      afterSequenceFade: { delayMs: 400, durationMs: 600 },
+      keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }],
+    };
+    const cfg: SceneConfig = { ...base, elements: [vid('a'), gated], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } };
+    const s = new PaperScene(cfg, new Map());
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 0 }); // 進區，playing
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 100 }); // 無影片 → ended（since = 100）
+    expect(s.sequenceDone()).toBe(true);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 400 });
+    expect(s.stateOf('t')?.opacity).toBe(0);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 800 });
+    expect(s.stateOf('t')?.opacity).toBeCloseTo(0.5);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 1200 });
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
 });
 
 describe('stageCoverScale', () => {

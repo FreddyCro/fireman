@@ -118,53 +118,6 @@ $hero-inter: Inter, $hero-sans;
         }
       }
     }
-
-    // 教訓：段落間距 mob 24px、pad/pc 10px；英文欄寬 262px
-    &--lesson {
-      gap: 5.8cqw;
-
-      @include rwd-min('tablet') {
-        gap: 2.42cqw;
-      }
-
-      // 英文稿這段用 Noto Sans TC（不是 Inter）
-      &:lang(en) {
-        gap: 2.42cqw;
-        padding: 0 18.36cqw; // (414 − 262) / 2
-        font-family: $hero-sans;
-      }
-    }
-  }
-
-  &__lesson-para {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-
-    // 平板以上兩行接成一行
-    @include rwd-min('tablet') {
-      flex-direction: row;
-      justify-content: center;
-    }
-  }
-
-  &__lesson-text {
-    display: block;
-  }
-
-  // 教訓文字的時間淡入層：4-3 淡黑（400ms）後再花 600ms 淡入；關閉時立刻開始淡出。
-  // 內層 .sec-hero__line 的 inline opacity 只管跟著捲動退場，兩層分開才不會讓 transition 拖慢捲動驅動的變化。
-  &__lesson {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 600ms ease;
-
-    &--on {
-      opacity: 1;
-      transition-delay: 400ms;
-    }
   }
 
   // 片尾字幕式名單（說明文字 + 27 名 + 人名），位移見 __scroll
