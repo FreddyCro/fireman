@@ -17,7 +17,14 @@ export function syncVideo(
   visible: boolean,
   reduceMotion: boolean,
 ) {
-  if (playback.mode === 'trigger') return; // 由場景的 sequence 控制播放與重置（見 sequence.ts）
+  if (playback.mode === 'trigger') {
+    // 播放與重置由場景的 sequence 控制（見 sequence.ts）；這裡只處理 push：播放中才快轉，已播完停住或被 reset 的不碰
+    const push = playback.push;
+    if (!push || video.paused || video.seeking || !Number.isFinite(video.duration)) return;
+    const t = scrubTime(push, p, video.duration);
+    if (t > video.currentTime + 1 / 60) video.currentTime = t;
+    return;
+  }
   if (playback.mode === 'loop') {
     if (visible && !reduceMotion) {
       if (video.paused) void video.play().catch(() => {});

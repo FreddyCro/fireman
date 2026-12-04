@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
 import {
-  AFTER_C4_FADE,
   HERO_FIRST_IMAGE,
   HERO_SCROLL,
   HERO_SEQUENCE,
@@ -86,11 +85,9 @@ describe('hero 區段比影片長', () => {
     expect(HERO_SCROLL.roll[1]).toBe(t3);
   });
 
-  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面；4-3 播完前不顯示，播完再依時間淡入
-  it('4-3 觸發後標題才淡入，且等 4-3 播完、依時間淡入', () => {
+  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面
+  it('4-3 觸發後至少 40vh 標題才淡入', () => {
     expect(vh(HERO_TEXT.title.in[0]) - vh(t3)).toBeGreaterThanOrEqual(40);
-    const el = scene.elements.find((e) => e.id === 'title')!;
-    expect(el.afterSequenceFade).toEqual(AFTER_C4_FADE);
   });
 
   it('標題在跑道結束前退場完畢', () => {
@@ -186,14 +183,18 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     const el = heroScene(d, l).elements.find((e) => e.id === 'title')!;
     expect(el.sprite.src).toBe(files[d][l]);
     expect(existsSync(resolve(__dirname, '../public', `.${el.sprite.src}`))).toBe(true);
-    // Mob「頂裝置寬」：放進設計畫布、寬度等於畫布寬；PC／Pad 蓋滿舞台
-    expect(el.cover).toBe(d === 'mob' ? undefined : 'stage');
+    // Mob「頂裝置寬」：放進設計畫布、寬度等於畫布寬；PC／Pad 整支放進舞台（不裁切，字不會超出視窗）
+    expect(el.cover).toBe(d === 'mob' ? undefined : 'stage-contain');
     if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
   });
 
-  it('淡入完成後綁捲動播放到原本標題退場結束，且等 4-3 播完才出現', () => {
+  // 火完全熄滅（4-3 播完）標題才出現；捲得快時 4-3 被捲動往前快轉，捲到標題淡入起點一定已播完，順滑回滑都會播
+  it('淡入完成後綁捲動播放到原本標題退場結束；等 4-3 播完才出現，4-3 最晚在標題淡入起點播完', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
+    expect(el.afterSequenceFade?.delayMs).toBe(0);
+    const c43 = scene.elements.find((e) => e.id === '4-3')!;
+    expect(c43.playback).toEqual({ mode: 'trigger', push: [t3, HERO_TEXT.title.in[0]] });
     expect(el.playback).toEqual({ mode: 'scroll', range: [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]] });
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(HERO_TEXT.title.in[1]);
   });
