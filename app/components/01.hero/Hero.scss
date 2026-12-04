@@ -2,21 +2,13 @@
 // 對應設計稿 414×736 的文字欄（pc、pad 稿也是把同一欄置中），所以設計稿 px ÷ 4.14 ＝ cqw、÷ 7.36 ＝ cqh。
 // 字級、間距都用 cqw，三種載具共用；只有教訓文字的斷行依載具不同。
 //
-// 字型：中文在殉職名單出來前的文字（事件日期與內文、面罩字幕、「他沒能再走出來」、名單前的殉職說明）
-// 用細黑體 Noto Sans TC Light（設計師回饋，原本是 Noto Serif TC Regular）；人數、人名、日期、教訓用 Noto Sans TC。
-// 英文稿另外設計：大多是 Inter，只有教訓文字是 Noto Sans TC。
+// 字型依 1203 設計稿的文字節點（稿下方的字型便條沒更新，不採用）：
+// 中文稿：事件內文、面罩字幕、殉職說明、「27名」、「他沒能再走出來」的字型設成 Inter，
+// 中文字由 Figma 以替代字型顯示、英數字是 Inter，這裡用 $hero-inter（Inter 打頭、Noto Sans TC 補中文）重現；
+// 事件日期、人名、殉職日期、教訓用 Noto Sans TC Regular。
+// 英文稿：大多是 Inter，只有教訓文字是 Noto Sans TC。
 $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-
-// 中文細黑體；英文沿用 .sec-hero:lang(en) 的 Inter Regular
-@mixin hero-light {
-  font-family: $hero-sans;
-  font-weight: 300;
-
-  &:lang(en) {
-    font-family: inherit;
-    font-weight: 400;
-  }
-}
+$hero-inter: Inter, $hero-sans;
 
 .sec-hero {
   background: #000;
@@ -57,7 +49,6 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   }
 
   &__incident-date {
-    @include hero-light;
     margin: 0;
     font-size: 6.76cqw; // 28px
     line-height: 1.43; // 40px
@@ -71,8 +62,8 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
   &__incident-body,
   &__caption {
-    @include hero-light;
     margin: 0;
+    font-family: $hero-inter;
     font-size: 4.35cqw; // 18px
     line-height: 2; // 36px
     letter-spacing: 0.1em;
@@ -86,11 +77,17 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 
   // 4-1 說明文字：放在名單（__roll）最前面一起往上捲，不再自己定位；
   // 設計稿底部到「27名」頂端 180px（扣掉 __roll 的 gap 37px）
+  // 行高：中文稿 18/40（面罩字幕是 18/36），英文稿 18/36
   &__caption--victim {
     position: static;
     align-self: stretch;
     margin-bottom: 34.54cqw; // 143px
     padding: 0;
+    line-height: 2.22; // 40px
+
+    &:lang(en) {
+      line-height: 2; // 36px
+    }
   }
 
   &__line {
@@ -108,12 +105,17 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
       letter-spacing: 0;
     }
 
-    // 「他沒能再走出來」：中文細黑體斷兩行；英文稿 Inter Bold 一行
+    // 「他沒能再走出來」：中文稿 Inter Medium 斷兩行；英文稿一行，mob、pad 稿 Inter Bold，pc 稿 Inter Regular
     &--last {
-      @include hero-light;
+      font-family: $hero-inter;
+      font-weight: 500;
 
       &:lang(en) {
         font-weight: 700;
+
+        @include rwd-min('pc') {
+          font-weight: 400;
+        }
       }
     }
 
@@ -172,12 +174,17 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     align-items: center;
     gap: 8.94cqw; // 37px
     text-align: center;
+
+    &:lang(en) {
+      gap: 8.7cqw; // 36px
+    }
   }
 
   &__roll-head {
     display: flex;
     flex-direction: column;
     margin: 0;
+    font-family: $hero-inter;
     font-size: 5.8cqw; // 24px
     line-height: 1.67; // 40px
     letter-spacing: 0.1em;
@@ -197,6 +204,10 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     padding: 0;
     list-style: none;
     mix-blend-mode: screen;
+
+    &:lang(en) {
+      gap: 5.8cqw; // 24px
+    }
   }
 
   &__roll-item {
@@ -215,10 +226,11 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     line-height: 0.94; // 32px
     letter-spacing: 0.15em;
 
+    // 英文稿名單欄（pc、pad、mob 同）Inter Medium 24/30
     &:lang(en) {
-      font-size: 5.31cqw; // 22px
+      font-size: 5.8cqw; // 24px
       font-weight: 500;
-      line-height: 1;
+      line-height: 1.25; // 30px
       letter-spacing: 0;
     }
   }
@@ -231,7 +243,7 @@ $hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     &:lang(en) {
       font-size: 3.14cqw; // 13px
       font-weight: 500;
-      line-height: 1.38; // 18px
+      line-height: 1.69; // 22px（稿上只有第一筆是 18，其餘 26 筆都是 22）
       letter-spacing: 0;
     }
   }

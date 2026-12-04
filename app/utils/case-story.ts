@@ -51,9 +51,10 @@ export type CaseItem =
       focusPcPadOnly?: boolean;
       /**
        * 英文翻譯框的位置（% ，相對圖框），預設左右滿版、貼底（EN 稿 pc 版）。
-       * x：左右各內縮（PNG 外圈有投影時對齊紙面）；bottom：框底離圖框底（底部有重點句時往上避開，框往上長）。
+       * paper：PNG 外圈有投影時，紙面的左右、底部內縮；框會再往投影多蓋 1px（見 CaseStory.vue）。
+       * bottom：框底離圖框底，底部有重點句時往上避開（框往上長）。
        */
-      translation?: { x?: number; bottom?: number };
+      translation?: { paper?: { x: number; bottom: number }; bottom?: number };
     }
   | {
       kind: 'photo';
