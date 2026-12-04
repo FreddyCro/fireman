@@ -1,6 +1,6 @@
 // 04 人力吃緊：section 根樣式、引言與文字區塊。互動區塊各自的 scss：
 // ManpowerPingtung / ManpowerIllustration / ManpowerMaps / ManpowerChart。token 在 ManpowerTokens.scss（只給本 section 用）。
-// 設計稿：文字欄 mob 362（左右 26）、pad 520、pc 620；小標 30/50（mob 30/40）Bold；內文 18/36；段落間空一行（36）
+// 設計稿：文字欄 mob 362（左右 26）、pad 520、pc 620；小標 30/50（mob 30/40）Bold，後兩段較大（見 __subtitle--lg）；內文 18/36；段落間空一行（36）
 @use './ManpowerTokens' as *;
 
 .sec-manpower {
@@ -27,7 +27,7 @@
     }
   }
 
-  // 專家引言：pc 620、pad 530、mob 362；引言 Serif SemiBold（pc 30/45、pad／mob 25/40），出處靠右 18/36
+  // 專家引言：pc 620、pad 530、mob 362；引言 Serif SemiBold 25/40（1203 稿三個載具相同），出處靠右 18/36
   &__quote {
     display: flex;
     flex-direction: column;
@@ -47,11 +47,6 @@
     font-size: 25px;
     font-weight: 600;
     line-height: 40px;
-
-    @include rwd-min('pc') {
-      font-size: 30px;
-      line-height: 45px;
-    }
   }
 
   &__quote-by {
@@ -74,6 +69,23 @@
   &__subtitle {
     margin: 0 0 $mp-gap-m;
     @include mp-subtitle;
+  }
+
+  // 後兩段（勤務繁雜、權益改善）的小標較大：中文 mob 30/40、pad 32/48、pc 32/50；英文三個載具都 32/48
+  &__subtitle--lg {
+    @include rwd-min('tablet') {
+      font-size: 32px;
+      line-height: 48px;
+    }
+
+    @include rwd-min('pc') {
+      line-height: 50px;
+    }
+
+    &:lang(en) {
+      font-size: 32px;
+      line-height: 48px;
+    }
   }
 
   &__text {
