@@ -118,6 +118,11 @@ $red: #ca2528;
     pointer-events: none;
   }
 
+  // hero 的 webp 外殼（<picture>），不產生盒子，<img> 照舊是 figure 的直接子元素
+  &__picture {
+    display: contents;
+  }
+
   &__photo-img {
     display: block;
     width: 100%;

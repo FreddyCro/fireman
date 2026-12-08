@@ -3,10 +3,12 @@ import type { LoadedStrip } from './scene';
 /**
  * 載入 sprite strip 並一次點陣化成 ImageBitmap（SVG 每幀 drawImage 會重新點陣化，Safari 特別慢）。
  * 不支援 createImageBitmap 時退回複製到 canvas。
+ * high：首屏（priority）素材，請瀏覽器優先抓。
  */
-export async function loadStrip(url: string, cellW: number, frames: number): Promise<LoadedStrip> {
+export async function loadStrip(url: string, cellW: number, frames: number, high = false): Promise<LoadedStrip> {
   const img = new Image();
   img.decoding = 'async';
+  if (high) img.fetchPriority = 'high';
   img.src = url;
   await img.decode();
   let source: CanvasImageSource = img;
@@ -26,11 +28,12 @@ export async function loadStrip(url: string, cellW: number, frames: number): Pro
  * 一格一個檔（SpriteConfig.srcs）：逐張 decode，保留 HTMLImageElement 不轉 ImageBitmap。
  * 這類多半是大張點陣插畫、張數多，全部常駐成 bitmap 很吃記憶體；交給瀏覽器管理解碼快取。
  */
-export async function loadFrames(urls: string[], cellW: number): Promise<LoadedStrip> {
+export async function loadFrames(urls: string[], cellW: number, high = false): Promise<LoadedStrip> {
   const frames = await Promise.all(
     urls.map(async (url) => {
       const img = new Image();
       img.decoding = 'async';
+      if (high) img.fetchPriority = 'high';
       img.src = url;
       await img.decode().catch(() => {
         throw new Error(`無法載入 ${url}`);

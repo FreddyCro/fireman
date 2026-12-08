@@ -43,7 +43,6 @@ const activePic = computed(() => Math.min(Math.floor(progress.value * ILLUSTRATI
           :srcset="['pc', 'pad', 'mob']"
           default="pc"
           :use2x="false"
-          :webp="false"
           alt=""
         />
       </div>

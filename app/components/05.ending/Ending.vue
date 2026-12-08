@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { webpOf } from '~/utils/webp';
 import { gaClickButton, gaSectionViewOnce } from '~/utils/tracking-event';
 import './Ending.scss';
 
@@ -186,15 +187,19 @@ onBeforeUnmount(() => {
     <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport }" :style="trackStyle">
       <div ref="collage" class="sec-ending__collage">
         <figure ref="hero" class="sec-ending__photo sec-ending__photo--hero" :style="heroStyle">
-          <img
-            ref="heroImg"
-            class="sec-ending__photo-img sec-ending__hero-img"
-            :src="assetUrl(HERO.src)"
-            :alt="str.hero.alt"
-            :width="HERO.w"
-            :height="HERO.h"
-            loading="lazy"
-          />
+          <!-- heroImg 要拿 <img> 做 GSAP，所以手寫 <picture>（同 UImg：webp 優先，原格式 fallback） -->
+          <picture class="sec-ending__picture">
+            <source :srcset="assetUrl(webpOf(HERO.src))" type="image/webp" />
+            <img
+              ref="heroImg"
+              class="sec-ending__photo-img sec-ending__hero-img"
+              :src="assetUrl(HERO.src)"
+              :alt="str.hero.alt"
+              :width="HERO.w"
+              :height="HERO.h"
+              loading="lazy"
+            />
+          </picture>
         </figure>
         <figure
           v-for="(p, i) in photos"
@@ -206,7 +211,11 @@ onBeforeUnmount(() => {
           :data-finale="p.id === FINALE.id ? '' : undefined"
         >
           <picture>
-            <source v-if="p.srcMob" :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
+            <template v-if="p.srcMob">
+              <source :media="MQ_MOB" :srcset="assetUrl(webpOf(p.srcMob))" type="image/webp" />
+              <source :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
+            </template>
+            <source :srcset="assetUrl(webpOf(p.src))" type="image/webp" />
             <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
           </picture>
         </figure>
