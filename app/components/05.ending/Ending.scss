@@ -121,6 +121,11 @@ $red: #ca2528;
   // hero 的 webp 外殼（<picture>），不產生盒子，<img> 照舊是 figure 的直接子元素
   &__picture {
     display: contents;
+
+    // 同 ui/UImg.scss：<source> 不是 display: none，外殼 contents 後會變成 figure 的排版子元素
+    > source {
+      display: none;
+    }
   }
 
   &__photo-img {

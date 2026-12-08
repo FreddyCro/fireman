@@ -68,6 +68,12 @@
 
     picture {
       display: contents;
+
+      // <source> 預設不是 display: none：外殼 contents 後每個 source 都會變成這個 grid 的一列，
+      // 和插畫分高度（UPic 每張有 pc／pad／mob 的 png＋webp 共 6 個 source）
+      > source {
+        display: none;
+      }
     }
   }
 
