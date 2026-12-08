@@ -125,7 +125,7 @@ $ease: 0.3s ease;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0; // 設計師 1208 回饋：三案中英文年份、標題字距一律 0%
     color: #f5f5f5;
 
     @include rwd-min('tablet') {
@@ -141,7 +141,7 @@ $ease: 0.3s ease;
       }
     }
 
-    // 02 台中：中文三載具 18/40；英文行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
+    // 02 台中：中文三載具 18/40；英文行高 mob 40、pad 45、pc 43
     .case-story--taichung & {
       line-height: 40px;
 
@@ -152,7 +152,6 @@ $ease: 0.3s ease;
 
         @include rwd-min('pc') {
           line-height: 43px;
-          letter-spacing: 0;
         }
       }
     }
@@ -166,7 +165,7 @@ $ease: 0.3s ease;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0; // 同 __date
     color: #f5f5f5;
 
     // 中文 pad、pc 35/45；英文三載具都 30/40
@@ -184,7 +183,7 @@ $ease: 0.3s ease;
       }
     }
 
-    // 02 台中：英文行高 mob 40、pad 45、pc 43，字距 pad、mob 10%、pc 0
+    // 02 台中：英文行高 mob 40、pad 45、pc 43
     .case-story--taichung & {
       &:lang(en) {
         @include rwd-min('tablet') {
@@ -193,7 +192,6 @@ $ease: 0.3s ease;
 
         @include rwd-min('pc') {
           line-height: 43px;
-          letter-spacing: 0;
         }
       }
     }
@@ -208,6 +206,11 @@ $ease: 0.3s ease;
     color: #f5f5f5;
     text-align: left;
 
+    // 英文齊左、字距 0（設計師 1208 回饋：英文說明的字距看起來被強制拉寬）
+    &:lang(en) {
+      letter-spacing: 0;
+    }
+
     // 中文 pad、mob 稿設成 Inter（數字、英文是 Inter 字形），pc 稿是 Noto Sans TC
     &:lang(zh) {
       font-family: $inter;
@@ -217,15 +220,9 @@ $ease: 0.3s ease;
       }
     }
 
-    // 02 台中：中英文三載具都 Inter Light；英文字距 pc 0
+    // 02 台中：中英文三載具都 Inter Light
     .case-story--taichung & {
       font-family: $inter;
-
-      &:lang(en) {
-        @include rwd-min('pc') {
-          letter-spacing: 0;
-        }
-      }
     }
   }
 
