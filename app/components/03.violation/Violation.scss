@@ -22,8 +22,7 @@ $column: 620px;
 
   // 原地淡出 → 原地淡入的接續：跑道往上疊一個舞台高（同 NoTrapped.scss 的 __chain，說明見 usePinFade）
   &__chain {
-    margin-top: -100vh;
-    margin-top: -100svh;
+    margin-top: stable-vh(-100);
   }
 
   // 內文段落：pad 稿 530 欄、pc 稿 620 欄，18/36、#f0f0f0

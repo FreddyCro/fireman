@@ -1,4 +1,4 @@
-<!-- sticky 舞台 + canvas。跑道高度 trackVh（vh），舞台 100lvh；文字 overlay 由 slot 提供並拿到 progress。 -->
+<!-- sticky 舞台 + canvas。跑道高度 trackVh（stable-vh），舞台 100lvh；文字 overlay 由 slot 提供並拿到 progress。 -->
 <script setup lang="ts">
 import type { ModeOverride } from '~/utils/paper-scroll/scene';
 import { usePaperScene } from '~/composables/usePaperScene';
@@ -75,7 +75,7 @@ const overlayStyle = computed(() => {
 <style lang="scss">
 .paper-stage {
   position: relative;
-  height: calc(var(--paper-track) * 1vh);
+  height: stable-vh(var(--paper-track));
 
   &__stage {
     position: sticky;

@@ -10,7 +10,7 @@
   color: $text;
 
   &__track {
-    height: calc(var(--track) * 1vh);
+    height: stable-vh(var(--track));
   }
 
   &__stage {

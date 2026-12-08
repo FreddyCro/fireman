@@ -27,8 +27,7 @@ $red: #ca2528;
     --finale-in: 0;
     margin-top: calc(min(100%, var(--max-mob)) * var(--overlap-mob) * -1);
     // 拼貼鬆開後，導購（以最後一張照片中心置中）下方至少留半個畫面
-    margin-bottom: max(0px, 50vh - var(--gear-below));
-    margin-bottom: max(0px, 50svh - var(--gear-below));
+    margin-bottom: max(0px, stable-vh(50) - var(--gear-below));
 
     @include rwd-min('tablet') {
       margin-top: calc(min(100%, var(--max-pad)) * var(--overlap-pad) * -1);
@@ -41,8 +40,7 @@ $red: #ca2528;
     &::after {
       content: '';
       display: block;
-      height: calc(var(--run) * 1vh);
-      height: calc(var(--run) * 1svh);
+      height: stable-vh(var(--run));
     }
   }
 

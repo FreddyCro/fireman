@@ -3,7 +3,7 @@
 @use './ManpowerTokens' as *;
 
 .mp-illustration {
-  height: calc(100svh + var(--steps) * 80vh);
+  height: calc(stable-vh(100) + var(--steps) * stable-vh(80));
 
   &__stage {
     position: sticky;
@@ -54,7 +54,7 @@
     width: 100%;
     max-width: 362px;
     // 矮螢幕時讓插畫縮，說明不被擠出舞台
-    max-height: 60svh;
+    max-height: stable-vh(60);
     aspect-ratio: 1;
 
     @include rwd-min('tablet') {

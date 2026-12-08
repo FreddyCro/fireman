@@ -9,7 +9,7 @@
 
 .mp-chart {
   &__track {
-    height: calc(100svh + var(--steps) * 80vh);
+    height: calc(stable-vh(100) + var(--steps) * stable-vh(80));
   }
 
   &__stage {
@@ -28,7 +28,7 @@
     position: relative;
     width: 100%;
     max-width: 362px;
-    height: min(560px, 90svh);
+    height: min(560px, stable-vh(90));
     font-family: $mp-sans;
     color: $mp-text;
     text-align: center;
@@ -36,12 +36,12 @@
 
     @include rwd-min('tablet') {
       max-width: $mp-wide-pad;
-      height: min(704px, 92svh);
+      height: min(704px, stable-vh(92));
     }
 
     @include rwd-min('pc') {
       max-width: $mp-chart-pc;
-      height: min(720px, 92svh);
+      height: min(720px, stable-vh(92));
     }
   }
 
