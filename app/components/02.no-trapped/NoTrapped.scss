@@ -188,39 +188,20 @@ $column: 620px;
     margin: 0 auto 40px;
     color: $text;
 
-    // 列表靠引言左緣：中文 pc 才靠左（引言 441），英文 pad 起就靠左（引言 491）
-    &:lang(en) {
-      @include rwd-min('tablet') {
+    // 引言、列表都齊左，列表靠引言左緣（設計師 1208 回饋：中文也齊左）；pad 起整塊收窄置中：中文 441、英文 491
+    @include rwd-min('tablet') {
+      max-width: 441px;
+
+      &:lang(en) {
         max-width: 491px;
       }
-    }
-
-    @include rwd-min('pc') {
-      max-width: 441px;
     }
   }
 
   &__priorities-lead {
-    max-width: 441px;
-    margin: 0 auto 40px;
+    margin: 0 0 40px;
     font-size: 18px;
     line-height: 2;
-
-    &:lang(en) {
-      max-width: 491px;
-    }
-
-    @include rwd-min('tablet') {
-      text-align: center;
-
-      &:lang(en) {
-        text-align: left;
-      }
-    }
-
-    @include rwd-min('pc') {
-      text-align: left;
-    }
   }
 
   // 寬度與行距照各載具稿；英文圖較寬（491 框），所以另一組寬度
@@ -230,14 +211,13 @@ $column: 620px;
     gap: 68px;
     width: 271px;
     max-width: 100%;
-    margin: 0 auto;
+    margin: 0;
     padding: 0;
     list-style: none;
 
     &:lang(en) {
       gap: 60px;
       width: 348px;
-      margin: 0;
     }
 
     @include rwd-min('tablet') {
@@ -251,7 +231,6 @@ $column: 620px;
     @include rwd-min('pc') {
       width: 370px;
       gap: 65px;
-      margin: 0;
     }
   }
 

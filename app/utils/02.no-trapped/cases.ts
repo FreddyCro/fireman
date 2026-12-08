@@ -19,8 +19,8 @@ export const CASES: CaseLayout[] = [
         translation: { paper: { x: (4 / 1008) * 100, bottom: (8 / 1030) * 100 } },
       },
       { kind: 'photo', id: 'aerial', src: '/img/no-trapped/pic0104.jpg', ratio: '800/450' },
-      // TODO 正式素材還沒交，先放 placeholder（比例照 1203 稿 500×281）；拿到檔案後換 src、照實際尺寸改 ratio
-      { kind: 'photo', id: 'salute', src: '/img/no-trapped/pic0105-placeholder.svg', ratio: '500/281' },
+      // 1208 稿 2926:864848 的原圖（4000×2251）縮成 1000 寬（顯示 500 的 2 倍）
+      { kind: 'photo', id: 'salute', src: '/img/no-trapped/pic0105.jpg', ratio: '500/281' },
     ],
   },
 ];
