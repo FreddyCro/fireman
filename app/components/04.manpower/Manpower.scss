@@ -18,11 +18,11 @@
     .blur-title__img {
       width: auto;
       max-width: 100%;
-      max-height: min(550px, stable-vh(75));
+      max-height: min(550px, stable-svh(75));
       margin: 0 auto;
 
       @include rwd-min('tablet') {
-        max-height: min(645px, stable-vh(80));
+        max-height: min(645px, stable-svh(80));
       }
     }
   }

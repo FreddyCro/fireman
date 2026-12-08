@@ -4,8 +4,8 @@
 @use './ManpowerTokens' as *;
 
 .mp-pingtung {
-  // 跑道：一屏舞台＋每段一個畫面高（stable-vh）
-  height: calc(stable-vh(100) + var(--steps) * stable-vh(100));
+  // 跑道：一屏舞台（stable-svh，與舞台 100svh 同基準）＋每段一個畫面高（stable-vh）
+  height: calc(stable-svh(100) + var(--steps) * stable-vh(100));
 
   &__stage {
     position: sticky;
@@ -61,7 +61,7 @@
   &__map {
     position: relative;
     flex: none;
-    width: min(317px, 100%, calc((stable-vh(100) - 300px) * 317 / 353));
+    width: min(317px, 100%, calc((stable-svh(100) - 300px) * 317 / 353));
     aspect-ratio: 317 / 353;
     // 分隊標籤的字級用 cqw 跟著地圖寬度等比縮放（設計稿以 317 寬為準），mob 地圖縮小時文字也不超出
     container-type: inline-size;

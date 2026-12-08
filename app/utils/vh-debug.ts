@@ -1,6 +1,6 @@
 // ?vhdebug：右上角即時顯示各種視窗高度，真機上確認 App 內建瀏覽器（LINE 等 WebView）
 // 收合工具列時 vh 有沒有變、頁面總高有沒有跟著變。見 architecture/2026-12-09-inapp-webview-vh-design.md
-import { STABLE_VH_VAR, measureLvh } from './paper-scroll/viewport';
+import { STABLE_SVH_VAR, STABLE_VH_VAR, measureLvh } from './paper-scroll/viewport';
 
 export function isVhDebug(search: string): boolean {
   return new URLSearchParams(search).has('vhdebug');
@@ -34,6 +34,7 @@ export function mountVhDebug(): void {
       `lvh           ${measureLvh()}`,
       `svh           ${svhProbe.offsetHeight}`,
       `stable-vh     ${getComputedStyle(html).getPropertyValue(STABLE_VH_VAR) || '—'}`,
+      `stable-svh    ${getComputedStyle(html).getPropertyValue(STABLE_SVH_VAR) || '—'}`,
       `scrollHeight  ${scrollH}`,
       `scrollY       ${Math.round(scrollY)}`,
       `總高上次變化  ${change}`,
