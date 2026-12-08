@@ -84,6 +84,19 @@ export function measureLvh(): number {
   return probe.offsetHeight;
 }
 
+let svhProbe: HTMLDivElement | undefined;
+
+/** 用隱藏元素量 100svh；不支援 svh 的瀏覽器退回 100vh */
+export function measureSvh(): number {
+  if (!svhProbe) {
+    svhProbe = document.createElement('div');
+    svhProbe.style.cssText =
+      'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
+    document.documentElement.appendChild(svhProbe);
+  }
+  return svhProbe.offsetHeight;
+}
+
 export function readViewport(): ViewportInfo {
   return {
     width: document.documentElement.clientWidth,
@@ -99,10 +112,17 @@ export function readViewport(): ViewportInfo {
  * 見 architecture/2026-12-09-inapp-webview-vh-design.md
  */
 export const STABLE_VH_VAR = '--stable-vh';
+/** svh 基準的固定單位（SCSS 的 stable-svh()）：取代原本寫 svh 的地方 */
+export const STABLE_SVH_VAR = '--stable-svh';
+
+/** 視窗高度（px）的 1/100，單位 px */
+export function stableUnit(px: number): string {
+  return `${px / 100}px`;
+}
 
 /** 1 個固定高度單位＝lvh 的 1/100（px） */
 export function stableVhUnit(vp: ViewportInfo): string {
-  return `${vp.stageHeight / 100}px`;
+  return stableUnit(vp.stageHeight);
 }
 
 /** debounce 的 resize 監聽；立刻先呼叫一次 onChange。回傳停止函式 */
