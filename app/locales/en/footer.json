@@ -1,11 +1,11 @@
 {
-  "_credits": "英文設計稿 1203 Copy 2867:117（team_manager）。名單照稿；稿上 Web design 的 Chih Ru Chen 少了連字號，統一為 Chih-Ru Chen。動畫名單順序照英文稿（與中文不同）；文字核閱英文稿只有 Yen-Min Lee（中文的「名名名」是佔位）",
+  "_credits": "英文設計稿 1203 Copy 2867:117（team_manager）。名單照稿；名字拼法一律照稿（含 Web design 的 Chih Ru Chen 無連字號、Ku-Ying Tung，設計師 1208 確認）。動畫名單順序照英文稿（與中文不同）；文字核閱英文稿只有 Yen-Min Lee（中文的「名名名」是佔位）",
   "credits": {
     "story": { "title": "Visual storyteller", "names": "Chih-Ru Chen" },
     "illustration": { "title": "Illustration", "names": "Chia-Yun Liu" },
-    "web": { "title": "Web design", "names": "Chih-Ru Chen, Chia-Yun Liu" },
+    "web": { "title": "Web design", "names": "Chih Ru Chen, Chia-Yun Liu" },
     "animation": { "title": "Animators", "names": "Chia-Yun Liu, YEN Hsun Chen, Jason Wang, Jjyy" },
-    "visualDirector": { "title": "Visual director", "names": "Ku-Yin Tung" },
+    "visualDirector": { "title": "Visual director", "names": "Ku-Ying Tung" },
     "photo": {
       "title": "Photography",
       "names": "Chung-Yu Huang, Tsai-Ying Yu, Pei-Chun Lin, Hsueh-Sheng Liu, Yung-Chuan Hou, UDN file photos, courtesy of Taoyuan Fire Department, courtesy of Taichung Fire Department, courtesy of members of the public"

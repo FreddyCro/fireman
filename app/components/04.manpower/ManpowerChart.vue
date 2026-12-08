@@ -48,6 +48,7 @@ const pos = computed(() => {
 const layout = shallowRef<ChartLayout | null>(null);
 const wide = ref(false);
 const isPc = ref(false);
+const boxW = ref(0);
 let dpr = 1;
 
 function measure() {
@@ -56,6 +57,7 @@ function measure() {
   const d = introDot.value.getBoundingClientRect();
   wide.value = window.innerWidth >= TABLET_BREAKPOINTS;
   isPc.value = window.innerWidth >= PC_BREAKPOINTS;
+  boxW.value = b.width;
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.value.width = Math.round(b.width * dpr);
   canvas.value.height = Math.round(b.height * dpr);
@@ -121,6 +123,7 @@ const FONT_EN: Partial<Record<keyof typeof FONT, Partial<(typeof FONT)['pc']>>> 
   pad: { name: [30, 20] },
   mob: { name: [25, 16] },
 };
+const MOB_BOX_W = 362;
 const NAME_LS = 0.1;
 const VALUE_LS = 0.05;
 // 長條標籤的字級上限（× 每條寬度）：414 寬以上照稿，更窄的手機才縮，避免「1280」「Singapore」撞到隔壁或超出圖框
@@ -132,6 +135,13 @@ const labels = computed(() => {
   const device = isPc.value ? 'pc' : wide.value ? 'pad' : 'mob';
   const en = locale.value === 'en';
   const f = { ...FONT[device], ...(en ? FONT_EN[device] : {}) };
+  // mob 大字依圖框寬等比縮（稿 362 寬）：數字對國名置中後「人」往右多伸半個字，320 寬的手機會超出畫面
+  if (device === 'mob') {
+    const k = Math.min(1, boxW.value / MOB_BOX_W);
+    f.name = [f.name[0]! * k, f.name[1]!];
+    f.value = [f.value[0]! * k, f.value[1]!];
+    f.unit *= k;
+  }
   const barName = Math.min(f.name[1]!, L.slotW * BAR_CAP.name[en ? 'en' : 'zh']);
   const barValue = Math.min(f.value[1]!, L.slotW * BAR_CAP.value);
   const t3 = clamp01(pos.value - 2); // 往長條縮的進度
@@ -204,9 +214,11 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
               :style="l.style"
             >
               <span class="mp-chart__name" :style="l.nameStyle">{{ l.name }}</span>
-              <span class="mp-chart__value" :style="l.valueStyle">
-                {{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span>
-              </span>
+              <!-- 數字對國名置中（設計師 1208 回饋）：左邊放一個隱形的等寬單位抵銷右邊的「人」 -->
+              <span class="mp-chart__value" :style="l.valueStyle"
+                ><span v-if="unit" class="mp-chart__unit mp-chart__unit--ghost" :style="l.unitStyle">{{ unit }}</span
+                >{{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span></span
+              >
             </div>
 
             <p class="mp-chart__diff" :style="diffStyle">+{{ diffPct }}%</p>

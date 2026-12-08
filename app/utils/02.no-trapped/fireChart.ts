@@ -1,23 +1,28 @@
-// 02 重大火災 vs 殉職人數：pc 版捲動動畫（components/02.no-trapped/NoTrappedFireChart.vue）。中英文共用。
+// 02 重大火災 vs 殉職人數：捲動動畫（components/02.no-trapped/NoTrappedFireChart.vue），pc／pad／mob 共用。中英文共用。
 // 設計稿：CH「Frame 1321314697」（2726:218165）五個 1280×720 畫面＋註記；座標全部是該 frame 的設計 px。
 //   1 前 10 年：火災點 7 塊（每塊 5000 點、50×100 排）＋殉職 17 顆（20px、間距 30、一排 5 顆）
 //   2 近 10 年：火災點剩 3 塊、殉職往上長到 27 顆，整組重新置中
 //   3 火災點一列一列依序消失（由右下往左上）只剩左上一顆、殉職只剩左下一顆；全部收完那顆白點才放大
 //   → 4 齊左、疊到折線起點與第一根長條底部 → 5 長條與折線向右長出
-// 平板、手機沿用 ui/PinChart（設計師：只改 pc）。
+// pad、mob 沒有設計稿，照 03 圖表（utils/03.violation/fireChart.ts）的規則延伸（2026-12-08）：
+//   同一套點陣、圖表尺寸與時間軸，只有擺放位置不同（LAYOUTS）。pad 是 pc 往左移 256（內容欄 620 放得下）；
+//   mob 點陣縮 0.54 放進內文欄 362、標題在欄內折行；長條圖 620 寬超出畫面，長到右緣後整張往左平移（chartPan）。
+//   點陣、殉職點的形狀與時間軸一律用 pc 的設計 px 定義，畫的時候依 layout 的 dots.scale／位置換算。
 
-import { ORANGE } from '../constants';
+import { ORANGE } from "../constants";
 
 // ── 逐年資料：從設計稿 5 的向量反推（長條 7 人 = 295.137px、折線 7000 件 = 295.137px）──
 // ⚠️ 待編輯確認：2015–2025 火災加總 14234 與設計稿一致；2004–2014 加總 33381，與設計稿的 35085 不符。
 export const YEARS = Array.from({ length: 23 }, (_, i) => 2004 + i); // 2004–2026，長條 23 根
 /** 重大火災件數（折線，2004–2025） */
 export const FIRES = [
-  6611, 5139, 4332, 3392, 2886, 2621, 2186, 1772, 1574, 1451, 1417, 1704, 1856, 1572, 1434, 1405, 1138, 1056, 976, 1059,
-  1027, 1007,
+  6611, 5139, 4332, 3392, 2886, 2621, 2186, 1772, 1574, 1451, 1417, 1704, 1856,
+  1572, 1434, 1405, 1138, 1056, 976, 1059, 1027, 1007,
 ];
 /** 殉職人數（長條，2004–2026） */
-export const DEATHS = [3, 2, 0, 0, 0, 1, 0, 0, 1, 3, 7, 6, 0, 1, 7, 2, 1, 1, 0, 6, 2, 0, 1];
+export const DEATHS = [
+  3, 2, 0, 0, 0, 1, 0, 0, 1, 3, 7, 6, 0, 1, 7, 2, 1, 1, 0, 6, 2, 0, 1,
+];
 
 /** 設計稿 1、2 的總數（數字照設計稿） */
 export const PERIODS = [
@@ -25,17 +30,24 @@ export const PERIODS = [
   { fires: 14234, deaths: 27 },
 ] as const;
 
-// ── 版面（設計 px，1280×720 frame）──
-export const FRAME = { w: 1280, h: 720 };
+// ── 版面 ──
 /** 火災點純白（設計師回饋，原本 #FFEDD9） */
-export const COLOR = { fire: '#FFFFFF', death: ORANGE, line: '#FFFFFF' };
+export const COLOR = { fire: "#FFFFFF", death: ORANGE, line: "#FFFFFF" };
 
 /** 圓點區：上緣 186.5、下緣 570.5（高 384） */
 const AREA_TOP = 186.5;
 const AREA_BOTTOM = 570.5;
 
 /** 火災點：一塊 5000 點（50 欄 × 100 列），塊與塊間距 1px */
-const BLOCK = { w: 99.623, h: 191.681, pitchX: 100.637, pitchY: 192.319, cols: 50, rows: 100, size: 5000 };
+const BLOCK = {
+  w: 99.623,
+  h: 191.681,
+  pitchX: 100.637,
+  pitchY: 192.319,
+  cols: 50,
+  rows: 100,
+  size: 5000,
+};
 const CELL_W = BLOCK.w / BLOCK.cols;
 const CELL_H = BLOCK.h / BLOCK.rows;
 export const FIRE_DOT = 1.15;
@@ -46,18 +58,91 @@ const DEATH_PITCH = 30;
 const DEATH_PER_ROW = 5;
 const DEATH_INSET = 25;
 
-/** 兩幕的版面：火災組左緣、殉職組左緣（組寬 190）、標籤中心 */
-export const COMPARE = [
+/** 設計稿 1、2 一幕的擺放：火災組左緣、殉職組左緣（組寬 190 × scale）、標籤中心（layout px） */
+interface CompareLayout {
+  fireX: number;
+  deathX: number;
+  fireLabelX: number;
+  deathLabelX: number;
+}
+
+export type LayoutId = "pc" | "pad" | "mob";
+export interface FireChartLayout {
+  frame: { w: number; h: number };
+  /** 設計稿 1、2 的標題框：左緣、寬（文字置中），以最後一行的下緣定位，斷成多行時往上長 */
+  title: { x: number; w: number; bottom: number };
+  periodTop: number;
+  /** 點陣區：縮放倍率（相對 pc 設計 px）、上緣（pc 的 AREA_TOP 對到這裡） */
+  dots: { scale: number; top: number };
+  compare: readonly [CompareLayout, CompareLayout];
+  labelsTop: number;
+  /** 設計稿 4、5 的圖表左上角（圖表內的座標見 CHART） */
+  chart: { x: number; y: number };
+}
+
+/** pc 稿的兩幕（2726:218165） */
+const PC_COMPARE = [
   { fireX: 304.231, deathX: 785.768, fireLabelX: 505.0, deathLabelX: 880.77 },
   { fireX: 392.87, deathX: 697.13, fireLabelX: 493.0, deathLabelX: 792.03 },
 ] as const;
-/** 標題、年份、標籤的 top */
-export const TEXT_TOP = { title: 59.5, period: 129.5, labels: 590.5 };
+const shiftCompare = (
+  c: CompareLayout,
+  dx: number,
+  s = 1,
+  cx = 0,
+): CompareLayout => {
+  const m = (x: number) => cx + (x - 640) * s + dx;
+  return {
+    fireX: m(c.fireX),
+    deathX: m(c.deathX),
+    fireLabelX: m(c.fireLabelX),
+    deathLabelX: m(c.deathLabelX),
+  };
+};
+/** mob 點陣縮放：設計稿 1 的點陣（pc 304–951，寬 647）剛好放進內文欄 362（26–388） */
+const MOB_SCALE = 0.54;
 
-/** 設計稿 5 的圖表：frame 內 (330, 92)、寬 620；以下座標相對圖表左上 */
+export const LAYOUTS: Record<LayoutId, FireChartLayout> = {
+  pc: {
+    frame: { w: 1280, h: 720 },
+    title: { x: 330, w: 620, bottom: 109.5 },
+    periodTop: 129.5,
+    dots: { scale: 1, top: AREA_TOP },
+    compare: PC_COMPARE,
+    labelsTop: 590.5,
+    chart: { x: 330, y: 92 },
+  },
+  // 同 03 pad：frame 768，內容欄 620（74–694）＝ pc 往左移 256，垂直位置同 pc
+  pad: {
+    frame: { w: 768, h: 720 },
+    title: { x: 74, w: 620, bottom: 109.5 },
+    periodTop: 129.5,
+    dots: { scale: 1, top: AREA_TOP },
+    compare: [
+      shiftCompare(PC_COMPARE[0], 0, 1, 384),
+      shiftCompare(PC_COMPARE[1], 0, 1, 384),
+    ],
+    labelsTop: 590.5,
+    chart: { x: 74, y: 92 },
+  },
+  // 同 03 mob：frame 414、內文欄 362（26–388）。點陣以畫面中線（207）為中心縮 0.54；
+  // 標題兩～三行，整組往下放讓內容在畫面中間；圖表往下 18，英文三行標題才放得下
+  mob: {
+    frame: { w: 414, h: 720 },
+    title: { x: 26, w: 362, bottom: 210 },
+    periodTop: 220,
+    dots: { scale: MOB_SCALE, top: 300 },
+    compare: [
+      shiftCompare(PC_COMPARE[0], 0, MOB_SCALE, 207),
+      shiftCompare(PC_COMPARE[1], 0, MOB_SCALE, 207),
+    ],
+    labelsTop: 527,
+    chart: { x: 26, y: 110 },
+  },
+};
+
+/** 設計稿 5 的圖表：寬 620，以下座標相對圖表左上（LAYOUTS 的 chart） */
 export const CHART = {
-  x: 330,
-  y: 92,
   w: 620,
   base: 412.33, // 0 的 y
   plotTop: 117.19, // 7000／7 的 y
@@ -80,18 +165,33 @@ export const deathH = (v: number) => (v / CHART.maxDeaths) * PLOT_H;
 export const lineX = (i: number) => CHART.lineX0 + i * CHART.linePitch;
 export const barX = (i: number) => CHART.barX0 + i * CHART.barPitch;
 
+/**
+ * 長條圖比內文欄寬時（mob）往左平移的量（同 03 的 chartPan）：長出來的最前緣碰到內文欄右緣（frame.w − chart.x）之後開始平移。
+ * 02 最後一根長條右邊還有右側座標軸（約 39px），只追長條前緣的話長完時右軸還在畫面外，
+ * 所以平移量依前緣超出的比例放大，最後一根長滿時剛好平移到底、圖表右緣（含右軸）貼齊內文欄右緣。
+ * pc、pad 放得下，恆為 0。
+ */
+export function chartPan(L: FireChartLayout, grow: number) {
+  const right = L.frame.w - L.chart.x;
+  const max = Math.max(0, L.chart.x + CHART.w - right);
+  if (!max || grow <= 0) return 0;
+  const frontAt = (g: number) => L.chart.x + barX(0) + CHART.barW + (Math.min(g, YEARS.length) - 1) * CHART.barPitch;
+  const over = frontAt(YEARS.length) - right;
+  return max * clamp01((frontAt(grow) - right) / over);
+}
+
 // ── 時間軸：跑道進度 0～1 切成幾段，權重 ≈ 捲動距離 ──
 const PHASES = [
-  ['enter', 0.4], // 原地淡入（設計師回饋：圖表原地淡入再接綁捲動的動態）
-  ['hold1', 0.6], // 設計稿 1 停留
-  ['shrink', 2.2], // 1 → 2：火災點減少、殉職點增加、整組重新置中
-  ['hold2', 0.6], // 設計稿 2 停留
-  ['collapse', 1.2], // → 3：依序收到只剩兩顆點，文字淡出
-  ['enlarge', 0.4], // 收完之後，左上那顆白點才放大
-  ['align', 1.2], // → 4：齊左、疊到圖表起點，圖表框淡入
-  ['grow', 2.4], // → 5：長條與折線向右長出
-  ['hold3', 0.5], // 設計稿 5 停留
-  ['exit', 0.4], // 原地淡出，接下一段原地淡入的文字
+  ["enter", 0.4], // 原地淡入（設計師回饋：圖表原地淡入再接綁捲動的動態）
+  ["hold1", 0.6], // 設計稿 1 停留
+  ["shrink", 2.2], // 1 → 2：火災點減少、殉職點增加、整組重新置中
+  ["hold2", 0.6], // 設計稿 2 停留
+  ["collapse", 1.2], // → 3：依序收到只剩兩顆點，文字淡出
+  ["enlarge", 0.4], // 收完之後，左上那顆白點才放大
+  ["align", 1.2], // → 4：齊左、疊到圖表起點，圖表框淡入
+  ["grow", 2.4], // → 5：長條與折線向右長出
+  ["hold3", 0.5], // 設計稿 5 停留
+  ["exit", 0.4], // 原地淡出，接下一段原地淡入的文字
 ] as const;
 export type PhaseName = (typeof PHASES)[number][0];
 const TOTAL = PHASES.reduce((s, [, w]) => s + w, 0);
@@ -121,7 +221,8 @@ export const phase = (p: number, name: PhaseName) => {
 
 /** 減少動態：只停在設計稿 1、2、5 三個畫面 */
 export function snapReduced(p: number) {
-  if (p < RANGES.shrink[0] + (RANGES.shrink[1] - RANGES.shrink[0]) / 2) return 0;
+  if (p < RANGES.shrink[0] + (RANGES.shrink[1] - RANGES.shrink[0]) / 2)
+    return 0;
   if (p < RANGES.collapse[0]) return RANGES.hold2[0];
   return 1;
 }
@@ -148,7 +249,8 @@ export interface FireDots {
  */
 export function buildFireDots(): FireDots {
   const [before, after] = PERIODS;
-  const blocks: { col: number; row: number; count: number; keep: number }[] = [];
+  const blocks: { col: number; row: number; count: number; keep: number }[] =
+    [];
   let left = before.fires;
   // 填入順序：下排 col 0..3、上排 col 0..3
   for (const row of [1, 0]) {
@@ -197,7 +299,8 @@ export function buildFireDots(): FireDots {
     for (const row of [0, 1]) {
       const b = blocks.find((v) => v.col === col && v.row === row);
       if (!b) continue;
-      for (let k = b.count - 1; k >= b.keep; k--) shrinkRank[index.get(`${col},${row},${k}`)!] = rank++;
+      for (let k = b.count - 1; k >= b.keep; k--)
+        shrinkRank[index.get(`${col},${row},${k}`)!] = rank++;
     }
   }
 
@@ -208,11 +311,20 @@ export function buildFireDots(): FireDots {
   // → 3：其他留下的點依排列順序消失（設計師回饋：跟殉職圓點一樣排列狀減少，不要隨機）：
   // 由下而上一列一列，每列由右而左（下排兩塊同一列一起收），最後一列收到左上那一顆為止
   const pool: number[] = [];
-  for (let j = 0; j < n; j++) if (shrinkRank[j]! < 0 && j !== keep) pool.push(j);
+  for (let j = 0; j < n; j++)
+    if (shrinkRank[j]! < 0 && j !== keep) pool.push(j);
   pool.sort((a, b) => y[b]! - y[a]! || x[b]! - x[a]!);
   pool.forEach((j, r) => (collapseRank[j] = r));
 
-  return { x, y, shrinkRank, collapseRank, keep, removed: rank, survivors: pool.length + 1 };
+  return {
+    x,
+    y,
+    shrinkRank,
+    collapseRank,
+    keep,
+    removed: rank,
+    survivors: pool.length + 1,
+  };
 }
 
 /** 殉職點第 i 顆（0 起算，由下而上、每列由左而右）的左上角 */
@@ -245,19 +357,20 @@ export interface FireChartState {
 }
 
 export function stateAt(p: number): FireChartState {
-  const collapse = phase(p, 'collapse');
-  const align = phase(p, 'align');
-  const grow = phase(p, 'grow');
+  const collapse = phase(p, "collapse");
+  const align = phase(p, "align");
+  const grow = phase(p, "grow");
   return {
-    shrink: phase(p, 'shrink'),
+    shrink: phase(p, "shrink"),
     collapse,
-    enlarge: phase(p, 'enlarge'),
+    enlarge: phase(p, "enlarge"),
     align,
     grow: grow * YEARS.length,
     compareOpacity: 1 - clamp01(collapse / 0.4),
     // 設計稿 4 的框是半透明，長出來時才變實；等點齊左（align 前半）之後才淡入，橘點橫移時不壓到註解
-    chartOpacity: clamp01((align - 0.5) / 0.5) * 0.35 + clamp01(grow / 0.3) * 0.65,
-    stageOpacity: phase(p, 'enter') * (1 - phase(p, 'exit')),
+    chartOpacity:
+      clamp01((align - 0.5) / 0.5) * 0.35 + clamp01(grow / 0.3) * 0.65,
+    stageOpacity: phase(p, "enter") * (1 - phase(p, "exit")),
   };
 }
 
@@ -266,16 +379,28 @@ export function countsAt(dots: FireDots, shrink: number) {
   const [before, after] = PERIODS;
   return {
     fires: before.fires - Math.round(dots.removed * shrink),
-    deaths: Math.round(lerp(before.deaths, after.deaths, clamp01((shrink - 0.2) / 0.8))),
+    deaths: Math.round(
+      lerp(before.deaths, after.deaths, clamp01((shrink - 0.2) / 0.8)),
+    ),
   };
 }
 
 // ── 畫（Canvas，設計 px）──
 /** px：一個裝置像素等於幾個設計 px。火災點對齊整數像素，避免反鋸齒糊成一片、顏色變暗 */
-export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: FireChartState, px = 1) {
+export function drawFireChart(
+  ctx: CanvasRenderingContext2D,
+  L: FireChartLayout,
+  dots: FireDots,
+  s: FireChartState,
+  px = 1,
+) {
   const snap = (v: number) => Math.round(v / px) * px;
-  const dotSize = Math.max(1, Math.round(FIRE_DOT / px)) * px;
-  const groupDx = lerp(COMPARE[0].fireX, COMPARE[1].fireX, smooth(s.shrink));
+  const k = L.dots.scale;
+  /** pc 點陣區的 y → layout */
+  const dy = (y: number) => L.dots.top + (y - AREA_TOP) * k;
+  const dotSize = Math.max(1, Math.round((FIRE_DOT * k) / px)) * px;
+  const [c0, c1] = L.compare;
+  const groupDx = lerp(c0.fireX, c1.fireX, smooth(s.shrink));
   const removed = Math.round(dots.removed * s.shrink);
   const collapsed = Math.round((dots.survivors - 1) * s.collapse);
   const beforeAlign = s.align === 0 && s.grow === 0;
@@ -288,19 +413,31 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: 
       if (i === dots.keep) continue;
       const sr = dots.shrinkRank[i]!;
       if (sr >= 0 ? sr < removed : dots.collapseRank[i]! < collapsed) continue;
-      ctx.rect(snap(dots.x[i]! + groupDx), snap(dots.y[i]!), dotSize, dotSize);
+      ctx.rect(
+        snap(groupDx + dots.x[i]! * k),
+        snap(dy(dots.y[i]!)),
+        dotSize,
+        dotSize,
+      );
     }
     ctx.fill();
   }
 
   // 兩顆主角點的位置：→3 原地、→4 先齊左再上下對位
-  const keepX = dots.x[dots.keep]! + groupDx + FIRE_DOT / 2;
-  const keepY = dots.y[dots.keep]! + FIRE_DOT / 2;
-  const death0 = deathDot(0, lerp(COMPARE[0].deathX, COMPARE[1].deathX, smooth(s.shrink)));
-  const d0x = death0.x + DEATH_DOT / 2;
-  const d0y = death0.y + DEATH_DOT / 2;
-  const fireTarget = { x: CHART.x + lineX(0), y: CHART.y + fireY(FIRES[0]!) };
-  const deathTarget = { x: CHART.x + barX(0) + CHART.barW / 2, y: CHART.y + CHART.base - DEATH_DOT / 2 };
+  const keepX = groupDx + (dots.x[dots.keep]! + FIRE_DOT / 2) * k;
+  const keepY = dy(dots.y[dots.keep]! + FIRE_DOT / 2);
+  const deathGroupX = lerp(c0.deathX, c1.deathX, smooth(s.shrink));
+  const death0 = deathDot(0, 0);
+  const d0x = deathGroupX + (death0.x + DEATH_DOT / 2) * k;
+  const d0y = dy(death0.y + DEATH_DOT / 2);
+  const fireTarget = {
+    x: L.chart.x + lineX(0),
+    y: L.chart.y + fireY(FIRES[0]!),
+  };
+  const deathTarget = {
+    x: L.chart.x + barX(0) + CHART.barW / 2,
+    y: L.chart.y + CHART.base - DEATH_DOT / 2,
+  };
   const ax = smooth(clamp01(s.align / 0.5));
   const ay = smooth(clamp01((s.align - 0.5) / 0.5));
   // 長出來時兩顆點退場（白點併入折線、橘點併入第一根長條）
@@ -309,33 +446,62 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: 
   if (heroFade > 0) {
     ctx.globalAlpha = heroFade;
     // 殉職點：1 → 2 往上長，→3 由上往下收到剩第一顆
-    const deathGroupX = lerp(COMPARE[0].deathX, COMPARE[1].deathX, smooth(s.shrink));
     const [before, after] = PERIODS;
     const shown = Math.ceil(lerp(after.deaths, 1, s.collapse));
     ctx.fillStyle = COLOR.death;
     for (let i = 0; i < after.deaths; i++) {
       let scale = 1;
-      if (i >= before.deaths) scale = clamp01((s.shrink - 0.2) * (after.deaths - before.deaths) * 1.25 - (i - before.deaths));
+      if (i >= before.deaths)
+        scale = clamp01(
+          (s.shrink - 0.2) * (after.deaths - before.deaths) * 1.25 -
+            (i - before.deaths),
+        );
       if (i >= shown) scale = 0;
       // 對位開始後第一顆改由下面的主角點畫
       if ((i === 0 && !beforeAlign) || scale <= 0) continue;
-      const d = deathDot(i, deathGroupX);
+      const d = deathDot(i, 0);
       ctx.beginPath();
-      ctx.arc(d.x + DEATH_DOT / 2, d.y + DEATH_DOT / 2, (DEATH_DOT / 2) * scale, 0, Math.PI * 2);
+      ctx.arc(
+        deathGroupX + (d.x + DEATH_DOT / 2) * k,
+        dy(d.y + DEATH_DOT / 2),
+        (DEATH_DOT / 2) * k * scale,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
     // 第一顆殉職點（主角）
     if (!beforeAlign) {
       ctx.beginPath();
-      ctx.arc(lerp(d0x, deathTarget.x, ax), lerp(d0y, deathTarget.y, ay), DEATH_DOT / 2, 0, Math.PI * 2);
+      // mob 點陣縮過：對位時半徑一起長回圖表上的大小
+      ctx.arc(
+        lerp(d0x, deathTarget.x, ax),
+        lerp(d0y, deathTarget.y, ay),
+        (DEATH_DOT / 2) * lerp(k, 1, ax),
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
     // 火災主角點：其他點收完之後才從 1px 長成 10px
-    const r = lerp(FIRE_DOT / 2, 5, smooth(s.enlarge));
+    const r = lerp((FIRE_DOT * k) / 2, 5, smooth(s.enlarge));
     ctx.fillStyle = COLOR.fire;
     ctx.beginPath();
-    if (r < 1) ctx.rect(keepX - FIRE_DOT / 2, keepY - FIRE_DOT / 2, FIRE_DOT, FIRE_DOT);
-    else ctx.arc(lerp(keepX, fireTarget.x, ax), lerp(keepY, fireTarget.y, ay), r, 0, Math.PI * 2);
+    if (r < 1)
+      ctx.rect(
+        snap(keepX - (FIRE_DOT * k) / 2),
+        snap(keepY - (FIRE_DOT * k) / 2),
+        dotSize,
+        dotSize,
+      );
+    else
+      ctx.arc(
+        lerp(keepX, fireTarget.x, ax),
+        lerp(keepY, fireTarget.y, ay),
+        r,
+        0,
+        Math.PI * 2,
+      );
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -344,7 +510,7 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: 
 
   // 長條：第 i 根在 grow 走到 i～i+1 時長滿
   ctx.save();
-  ctx.translate(CHART.x, CHART.y);
+  ctx.translate(L.chart.x - chartPan(L, s.grow), L.chart.y);
   ctx.fillStyle = COLOR.death;
   ctx.globalAlpha = lerp(0.3, 1, clamp01(s.grow / 1.5));
   DEATHS.forEach((v, i) => {
@@ -360,8 +526,8 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, dots: FireDots, s: 
   if (tip > 0) {
     ctx.strokeStyle = COLOR.line;
     ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(lineX(0), fireY(FIRES[0]!));
     const full = Math.floor(tip);

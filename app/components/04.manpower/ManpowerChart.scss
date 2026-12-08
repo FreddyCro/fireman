@@ -192,6 +192,13 @@
 
   &__unit {
     margin-left: 0.13em; // 約 4px，跟著單位字級縮到 0
+
+    // 數字左邊的隱形單位，讓數字本身對國名置中
+    &--ghost {
+      margin-right: 0.13em;
+      margin-left: 0;
+      visibility: hidden;
+    }
   }
 
   // +77%：台灣橘點頂端上方；mob 25/35、pad 以上 30（行高 40 讓位置不動）

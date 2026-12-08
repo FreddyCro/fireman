@@ -1,5 +1,6 @@
-// 02 重大火災 vs 殉職人數 pc 捲動動畫（NoTrappedFireChart.vue）。只在 pc 出現（NoTrapped.scss 切換）。
-// 舞台內是 1280×720 的設計座標（absolute），整塊依視窗等比縮放；字級、色號照設計稿 2726:218165。
+// 02 重大火災 vs 殉職人數捲動動畫（NoTrappedFireChart.vue），pc／pad／mob 共用。
+// 舞台內是該斷點設計 frame 的座標（absolute，位置由元件依 utils 的 LAYOUTS 給），整塊依視窗等比縮放；
+// 字級、色號照 pc 設計稿 2726:218165。mob（--mob）沒有稿，標籤、圖例、註解縮小才放得進內文欄 362。
 .no-trapped-fire-chart {
   $text: #f0f0f0;
   $muted: #979797;
@@ -19,11 +20,13 @@
     height: 100svh;
   }
 
-  // 設計 frame：置中後等比縮放（section 左右有 padding，1280 寬會超出內容欄，靠 section 的 overflow-x: clip 擋）
+  // 設計 frame：置中後等比縮放（section 左右有 padding，1280 寬會超出內容欄，靠 section 的 overflow-x: clip 擋）。
+  // overflow: hidden：mob 長條圖往左平移時，超出 frame 的部分不顯示（同 03）
   &__frame {
     position: absolute;
     top: 50%;
     left: 50%;
+    overflow: hidden;
     transform: translate(-50%, -50%) scale(var(--scale, 1));
   }
 
@@ -47,14 +50,14 @@
   }
 
   // ── 設計稿 1、2 ──
+  // 標題框的左緣、寬、下緣由元件依 layout 給（pc、pad 620，mob 362；設計師回饋：英文標題超出欄寬沒折行）。
+  // 以下緣定位：斷成多行時往上長，不會壓到下面的年份
   &__title {
     position: absolute;
-    left: 50%;
     margin: 0;
     font-size: 30px;
     line-height: 50px;
-    white-space: nowrap;
-    transform: translateX(-50%);
+    text-align: center;
   }
 
   // 兩個年份疊在同一格交叉淡換（規格畫格兩期都是 25/35）
@@ -94,14 +97,21 @@
   }
 
   // ── 設計稿 5 ──
+  // 長條圖標題：寬度＝內文欄（元件給，pc、pad 620、mob 362），超過就折行；
+  // 下緣固定在圖表頂下 50（一行的位置），多行時往上長、不壓到圖例
   &__chart-title {
     position: absolute;
-    top: 0;
+    bottom: calc(100% - 50px);
     left: 0;
     margin: 0;
     font-size: 30px;
     line-height: 50px;
-    white-space: nowrap;
+  }
+
+  // 圖例、座標軸、年份：mob 跟長條一起往左平移（元件給 translateX），標題、註解不動
+  &__plot {
+    position: absolute;
+    inset: 0;
   }
 
   &__legend {
@@ -196,11 +206,33 @@
   &__note {
     position: absolute;
     left: 0;
-    width: 100%;
     margin: 0;
     font-size: 15px;
     line-height: 22px;
     color: $muted;
+  }
+
+  // ── mob（沒有稿）：兩組點陣中心距只有 160，標籤縮成 16/24；圖例、註解縮小放進內文欄 362；
+  // 英文標題三行，行高收成 40（同 03 mob 英文稿 30/40）──
+  &--mob &__label {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  &--mob &__legend,
+  &--mob &__legend:lang(en) {
+    font-size: 18px;
+    line-height: 30px;
+  }
+
+  &--mob &__note {
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  &--mob &__title:lang(en),
+  &--mob &__chart-title:lang(en) {
+    line-height: 40px;
   }
 
   &__sr {
