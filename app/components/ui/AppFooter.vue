@@ -9,7 +9,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 </script>
 
 <template>
-  <div id="editor" class="app-footer">
+  <div id="editor" v-ga-view="'editor'" class="app-footer">
     <div class="app-footer__info">
       <NmdAuthor>
         <template

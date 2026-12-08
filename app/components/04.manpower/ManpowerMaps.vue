@@ -12,6 +12,7 @@ import { townsBbox, useTaiwanTowns } from '~/composables/04.manpower/useTaiwanTo
 import { fitBox, project, viewBoxStr } from '~/utils/04.manpower/geo';
 import { FIRE_COUNTS, FIRE_STATIONS, MAP_ARROW, REGION_START, REGIONS, fireColor } from '~/utils/04.manpower/maps';
 import type { FireStation, RegionId } from '~/utils/04.manpower/maps';
+import { gaClickMap, toTerm, type GAMapArea } from '~/utils/tracking-event';
 import './ManpowerMaps.scss';
 
 const props = defineProps<{
@@ -73,11 +74,27 @@ const slots = computed(() =>
   }),
 );
 
-/** 往前／往後走 step 張（循環） */
-const go = (step: number) => {
+/** GA 的縣市 term：'newTaipei' → 'new_taipei' */
+const regionTerm = (i: number) => toTerm(REGIONS[mod(i)]!.id);
+
+/** 往前／往後走 step 張（循環）；area 是 GA 記錄的切換方式 */
+const go = (step: number, area: Exclude<GAMapArea, 'town'>) => {
   pos.value += step;
   popup.value = null;
+  gaClickMap(area, regionTerm(pos.value));
 };
+
+/**
+ * 點鄉鎮：只有中間那張會彈出人數，並擋住冒泡（不然 li 會當成點地圖）。
+ * 旁邊的圖不擋，讓 click 冒泡到 li 去切換 —— 原本寫成 @click.stop 會無條件擋掉，
+ * 點在縣市形狀上（旁邊的圖大部分面積）就切不過去。
+ */
+function onTownClick(e: MouseEvent, offset: number, t: { code: string; name: string; count?: number }) {
+  if (offset !== 0) return;
+  e.stopPropagation();
+  showPopup(e as PointerEvent, t);
+  gaClickMap('town', regionTerm(pos.value));
+}
 
 // ── 彈出視窗：hover（滑鼠）或點擊（觸控）鄉鎮時出現在指標旁 ──
 const strip = ref<HTMLElement | null>(null);
@@ -153,7 +170,7 @@ watch(
           :class="{ 'mp-maps__item--active': offset === 0 }"
           :style="{ '--o': offset }"
           :aria-hidden="offset !== 0"
-          @click="offset !== 0 && go(offset)"
+          @click="offset !== 0 && go(offset, 'side')"
         >
           <svg
             v-if="r.viewBox"
@@ -173,7 +190,7 @@ watch(
               @pointerenter="offset === 0 && showPopup($event, t)"
               @pointermove="offset === 0 && showPopup($event, t)"
               @pointerleave="hidePopup"
-              @click.stop="offset === 0 && showPopup($event as PointerEvent, t)"
+              @click="onTownClick($event, offset, t)"
             />
             <!-- 據點：白邊＋灰點（同圖例） -->
             <path class="mp-maps__pin mp-maps__pin--ring" :d="r.pins" />
@@ -196,7 +213,7 @@ watch(
         type="button"
         class="mp-maps__arrow mp-maps__arrow--prev"
         :aria-label="data.prev"
-        @click="go(-1)"
+        @click="go(-1, 'arrow')"
       >
         <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
       </button>
@@ -204,7 +221,7 @@ watch(
         type="button"
         class="mp-maps__arrow mp-maps__arrow--next"
         :aria-label="data.next"
-        @click="go(1)"
+        @click="go(1, 'arrow')"
       >
         <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
       </button>

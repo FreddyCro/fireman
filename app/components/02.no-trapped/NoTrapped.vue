@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { CASES } from "~/utils/02.no-trapped/cases";
 import { MEIFU_PHOTOS, PROFILE_SRC } from "~/utils/02.no-trapped/media";
+import { gaClickButton } from "~/utils/tracking-event";
 import "./NoTrapped.scss";
 
 const str = useCopy().noTrapped;
@@ -47,6 +48,7 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
 
     <BlurTitle
       id="no-trapped-title"
+      v-ga-view="'no_trapped'"
       class="sec-no-trapped__title sec-no-trapped__chain"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"
@@ -65,6 +67,7 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
     <CaseStory
       v-for="c in CASES"
       :key="c.id"
+      v-ga-view="`no_trapped_${c.id}`"
       :layout="c"
       :copy="caseCopy(c.id)"
     />
@@ -72,7 +75,12 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
     <div class="sec-no-trapped__text">
       <p>
         {{ str.story.first.before
-        }}<a :href="str.story.first.href" target="_blank" rel="noopener">{{
+        }}<a
+          :href="str.story.first.href"
+          target="_blank"
+          rel="noopener"
+          @click="gaClickButton('inline', 'opinion_chang')"
+          >{{
           str.story.first.link
         }}</a
         >{{ str.story.first.after }}
@@ -80,8 +88,8 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
       <p v-for="p in str.story.rest" :key="p">{{ p }}</p>
     </div>
 
-    <NoTrappedProfile :data="str.profile" :src="PROFILE_SRC" />
-    <NoTrappedPriorities :data="str.priorities" />
+    <NoTrappedProfile v-ga-view="'no_trapped_profile'" :data="str.profile" :src="PROFILE_SRC" />
+    <NoTrappedPriorities v-ga-view="'no_trapped_priorities'" :data="str.priorities" />
 
     <div class="sec-no-trapped__text sec-no-trapped__text--wide">
       <p v-for="p in str.afterPriorities" :key="p">{{ p }}</p>
@@ -99,6 +107,6 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
     <div class="sec-no-trapped__text">
       <p v-for="p in str.meifu.paragraphs" :key="p">{{ p }}</p>
     </div>
-    <NoTrappedGallery :photos="meifuPhotos" :caption="str.meifu.caption" />
+    <NoTrappedGallery v-ga-view="'no_trapped_gallery'" :photos="meifuPhotos" :caption="str.meifu.caption" />
   </section>
 </template>

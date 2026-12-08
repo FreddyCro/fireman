@@ -17,6 +17,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
   <section id="violation" class="sec-violation">
     <BlurTitle
       id="violation-title"
+      v-ga-view="'violation'"
       class="sec-violation__title"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"
@@ -30,7 +31,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
         <p>{{ str.opening }}</p>
       </div>
     </PinText>
-    <CaseStory v-for="c in CASES" :key="c.id" :layout="c" :copy="caseCopy(c.id)" />
+    <CaseStory v-for="c in CASES" :key="c.id" v-ga-view="`violation_${c.id}`" :layout="c" :copy="caseCopy(c.id)" />
 
     <div class="sec-violation__text sec-violation__text--lead">
       <p>{{ str.lead }}</p>

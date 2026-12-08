@@ -11,6 +11,8 @@
     是否已過該章大標、還沒離開該 section。body 鎖住時畫面位置不變，getBoundingClientRect 照樣準。
 -->
 <script setup lang="ts">
+import { gaClickMenu, menuTerm } from '~/utils/tracking-event';
+
 defineOptions({ name: 'NmdMenuItem' });
 
 const props = defineProps<{
@@ -29,6 +31,7 @@ onMounted(() => {
 });
 
 async function go(e: MouseEvent) {
+  gaClickMenu(menuTerm(props.anchor));
   const close = (e.currentTarget as HTMLElement).closest('.nmd-menu')?.querySelector<HTMLButtonElement>('.nmd-menu__button');
   close?.click();
   await nextTick();

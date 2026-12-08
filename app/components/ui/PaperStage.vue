@@ -5,7 +5,14 @@ import { usePaperScene } from '~/composables/usePaperScene';
 import type { SceneConfig } from '~/utils/paper-scroll/types';
 
 const props = withDefaults(
-  defineProps<{ scene: SceneConfig; trackVh?: number; debug?: boolean; lazy?: boolean }>(),
+  defineProps<{
+    scene: SceneConfig;
+    trackVh?: number;
+    debug?: boolean;
+    lazy?: boolean;
+    /** GA section_view：捲動進度到 at（0–1）時回報 term（見 useGaViewAt） */
+    gaView?: { term: string; at: number };
+  }>(),
   {
     trackVh: 600,
     debug: false,
@@ -26,6 +33,8 @@ const { target, progress, fps, viewport, designRect, elements, showClips, sequen
   assetUrl,
   lazy: props.lazy,
 });
+
+if (props.gaView) useGaViewAt(progress, props.gaView.term, props.gaView.at);
 
 const override = ref<ModeOverride>('config');
 watch(override, setOverride);
