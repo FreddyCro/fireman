@@ -274,7 +274,7 @@ $column: 620px;
       max-width: 532px;
     }
 
-    // 英文稿字距 0；mob 25/40、pad 30/45、pc 25/45
+    // 英文稿字距 0；mob 25/40 寬 362（區塊左右 26）、pad 30/45 寬 530、pc 25/40 寬 620
     &:lang(en) {
       letter-spacing: 0;
 
@@ -284,7 +284,9 @@ $column: 620px;
       }
 
       @include rwd-min('pc') {
+        max-width: 620px;
         font-size: 25px;
+        line-height: 40px;
       }
     }
 
