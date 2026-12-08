@@ -5,6 +5,7 @@
 // 檔名排在 gsap-config.client.ts 之後：ScrollTrigger 已 registerPlugin。
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { STABLE_VH_VAR, stableVhUnit, watchViewport } from '~/utils/paper-scroll/viewport';
+import { isVhDebug, mountVhDebug } from '~/utils/vh-debug';
 
 export default defineNuxtPlugin(() => {
   let last: string | null = null;
@@ -16,4 +17,6 @@ export default defineNuxtPlugin(() => {
     if (last !== null) ScrollTrigger.refresh();
     last = unit;
   });
+  // 真機數值面板：網址加 ?vhdebug
+  if (isVhDebug(location.search)) mountVhDebug();
 });
