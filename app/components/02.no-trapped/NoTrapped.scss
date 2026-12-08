@@ -1,4 +1,4 @@
-// 02 無人受困的火場：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 ui/PinChart.scss。
+// 02 無人受困的火場：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 NoTrappedFireChart.scss。
 // 設計稿：內文欄 mob 362 寬（414 − 26×2）、pad 530 寬置中（導言、受訪者卡、應變順序、__text--wide 為 620）、pc 620 寬置中；
 // 內文 18/36、色 #f0f0f0；圖說 15/22。
 $serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
@@ -16,21 +16,6 @@ $column: 620px;
 
   @include rwd-min('tablet') {
     padding: 96px 40px;
-  }
-
-  // 重大火災 vs 殉職圖表：pc 用捲動動畫（NoTrappedFireChart），以下用 PinChart
-  &__chart-pc {
-    display: none;
-
-    @include rwd-min('pc') {
-      display: block;
-    }
-  }
-
-  &__chart-narrow {
-    @include rwd-min('pc') {
-      display: none;
-    }
   }
 
   &__intro {
@@ -109,14 +94,6 @@ $column: 620px;
   &__chain {
     margin-top: -100vh;
     margin-top: -100svh;
-  }
-
-  // 只有 pc 才接：pc 的圖表是原地淡入淡出的捲動動畫；平板、手機的 PinChart 是捲上來的，不能疊
-  &__chain-pc {
-    @include rwd-min('pc') {
-      margin-top: -100vh;
-      margin-top: -100svh;
-    }
   }
 
   // 引言後面疊上來的超哥插畫舞台是不透明黑底：引言整條跑道疊在上層，淡出前不會被黑底蓋掉
