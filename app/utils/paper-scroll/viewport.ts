@@ -93,6 +93,18 @@ export function readViewport(): ViewportInfo {
   };
 }
 
+/**
+ * 固定高度單位（SCSS 的 stable-vh()）。App 內建瀏覽器（LINE 等 WebView）收合工具列時會改 WebView 高度，
+ * vh／lvh／svh 一起變；跑道、間距改用這個值，觸控裝置上只有寬度或 DPR 變才更新。
+ * 見 architecture/2026-12-09-inapp-webview-vh-design.md
+ */
+export const STABLE_VH_VAR = '--stable-vh';
+
+/** 1 個固定高度單位＝lvh 的 1/100（px） */
+export function stableVhUnit(vp: ViewportInfo): string {
+  return `${vp.stageHeight / 100}px`;
+}
+
 /** debounce 的 resize 監聽；立刻先呼叫一次 onChange。回傳停止函式 */
 export function watchViewport(onChange: (vp: ViewportInfo) => void, wait = 150): () => void {
   const touch = isTouchDevice();
