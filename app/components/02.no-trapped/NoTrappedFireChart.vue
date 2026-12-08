@@ -56,6 +56,8 @@ const fmt = (n: number, sign = false) =>
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const progress = ref(0);
+// GA section_view：舞台被 pin，進度過 10% 才算看到圖表（見 useGaViewAt）
+useGaViewAt(progress, "no_trapped_firechart", 0.1);
 const scale = ref(1);
 const reduced = ref(false);
 // SSR 先用 pc，掛載後依視窗寬切換（斷點同 03 圖表）

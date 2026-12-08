@@ -14,6 +14,7 @@ import type { ChartLayout } from '~/utils/04.manpower/chartDots';
 import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { gaClickButton } from '~/utils/tracking-event';
 import './ManpowerChart.scss';
 
 const props = defineProps<{
@@ -244,7 +245,13 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
       <p>
         {{ data.sources.label }}<template v-for="(s, i) in sources" :key="s.id"
           ><template v-if="i > 0">{{ data.sources.sep }}</template
-          ><a v-if="s.href" :href="s.href" target="_blank" rel="noopener noreferrer">{{ s.name }}</a
+          ><a
+            v-if="s.href"
+            :href="s.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="gaClickButton('source', s.id)"
+            >{{ s.name }}</a
           ><template v-else>{{ s.name }}</template></template
         >{{ data.sources.end }}
       </p>

@@ -46,7 +46,14 @@ const captionStyle = (cue: EscapeCue, p: number) => {
 
 <template>
   <div class="no-trapped-escape" :class="`no-trapped-escape--${device}`">
-    <PaperStage :key="device" :scene="scene" :track-vh="ESCAPE_TRACK_VH" :debug="debug" lazy>
+    <PaperStage
+      :key="device"
+      :scene="scene"
+      :track-vh="ESCAPE_TRACK_VH"
+      :debug="debug"
+      :ga-view="{ term: 'no_trapped_escape', at: 0.05 }"
+      lazy
+    >
       <template #default="{ progress }">
         <p
           v-for="cue in ESCAPE_CUES"

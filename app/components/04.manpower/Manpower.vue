@@ -18,6 +18,7 @@ useScrollBlur(quote, quote);
   <section id="manpower" class="sec-manpower">
     <BlurTitle
       id="manpower-title"
+      v-ga-view="'manpower'"
       class="sec-manpower__title"
       :svg="str.titleSvg"
       :svg-narrow="str.titleSvgNarrow"
@@ -26,14 +27,14 @@ useScrollBlur(quote, quote);
       pin
     />
 
-    <ManpowerPingtung :data="str.pingtung" />
+    <ManpowerPingtung v-ga-view="'manpower_pingtung'" :data="str.pingtung" />
 
     <blockquote ref="quote" class="sec-manpower__quote">
       <p class="sec-manpower__quote-body">{{ str.quote.body }}</p>
       <footer class="sec-manpower__quote-by">{{ str.quote.by }}</footer>
     </blockquote>
 
-    <ManpowerIllustration :lines="str.illustration.lines" />
+    <ManpowerIllustration v-ga-view="'manpower_illustration'" :lines="str.illustration.lines" />
 
     <div class="sec-manpower__block">
       <h3 class="sec-manpower__subtitle">{{ str.deploy.title }}</h3>
@@ -41,7 +42,7 @@ useScrollBlur(quote, quote);
         <p v-for="p in str.deploy.body" :key="p">{{ p }}</p>
       </div>
     </div>
-    <ManpowerMaps :data="str.deploy.maps" />
+    <ManpowerMaps v-ga-view="'manpower_maps'" :data="str.deploy.maps" />
 
     <div class="sec-manpower__block">
       <h3 class="sec-manpower__subtitle">{{ str.staffing.title }}</h3>
@@ -49,7 +50,7 @@ useScrollBlur(quote, quote);
         <p v-for="p in str.staffing.body" :key="p">{{ p }}</p>
       </div>
     </div>
-    <ManpowerChart :data="str.staffing.chart" />
+    <ManpowerChart v-ga-view="'manpower_chart'" :data="str.staffing.chart" />
 
     <div class="sec-manpower__block">
       <h3 class="sec-manpower__subtitle sec-manpower__subtitle--lg">{{ str.duties.title }}</h3>

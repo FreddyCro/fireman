@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { gaClickButton, gaSectionViewOnce } from '~/utils/tracking-event';
 import './Ending.scss';
 
 const str = useCopy().ending;
@@ -69,6 +70,7 @@ const shown = useReveal(photoEls, { rootMargin: '0px 0px -50% 0px', threshold: 0
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
+watch(finaleSupport, (v) => v && gaSectionViewOnce('ending_support'));
 let finaleSt: ScrollTrigger | null = null;
 
 let ctx: gsap.Context | null = null;
@@ -226,7 +228,13 @@ onBeforeUnmount(() => {
           />
           <h2 class="sec-ending__title">{{ str.support.title }}</h2>
           <p class="sec-ending__body">{{ str.support.body }}</p>
-          <a class="sec-ending__cta" :href="str.support.href" target="_blank" rel="noopener noreferrer">
+          <a
+            class="sec-ending__cta"
+            :href="str.support.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="gaClickButton('button', 'subscribe_support')"
+          >
             {{ str.support.cta }}
             <svg class="sec-ending__cta-icon" viewBox="0 0 5 9" aria-hidden="true">
               <path d="M.5.25 4.75 4.5.5 8.75" fill="none" stroke="currentColor" stroke-width="1" />

@@ -3,6 +3,7 @@
 import { deviceOfWidth, type Device } from '~/utils/get-device';
 import {
   HERO_FIRST_IMAGE,
+  HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
   c4Mid,
   heroScene,
@@ -60,7 +61,14 @@ const fadeStyle = (cue: HeroCue, p: number) => {
 
 <template>
   <section id="hero" class="sec-hero">
-    <PaperStage :key="device" :scene="scene" :track-vh="HERO_TRACK_VH" :debug="debug">
+    <!-- GA：標題影片淡入完成（HERO_TITLE_SCRUB 起點）才算看到標題 -->
+    <PaperStage
+      :key="device"
+      :scene="scene"
+      :track-vh="HERO_TRACK_VH"
+      :debug="debug"
+      :ga-view="{ term: 'hero_title', at: HERO_TITLE_SCRUB[0] }"
+    >
       <template #default="{ progress, sequence }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">
           <p class="sec-hero__incident-date">{{ str.incident.date }}</p>
