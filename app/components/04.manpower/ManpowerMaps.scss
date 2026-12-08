@@ -186,7 +186,10 @@
     font-weight: 500;
     line-height: 30px;
     color: $mp-bg;
-    white-space: nowrap;
+    // 寬度隨文字，比地圖帶還寬（窄手機＋英文長鄉鎮名）才折行
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 16px);
     background: $mp-white;
     transform: translate(-50%, calc(-100% - 12px));
     pointer-events: none;
@@ -195,6 +198,11 @@
       font-size: 20px;
       line-height: 40px;
     }
+  }
+
+  // 指標上方放不下（地圖帶頂端）時改放下方；左右位置由元件夾在地圖帶內
+  &__popup--below {
+    transform: translate(-50%, 12px);
   }
 
   &__arrow {

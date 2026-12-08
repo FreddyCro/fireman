@@ -16,5 +16,14 @@
     "unit": { "title": "製作單位", "names": "聯合報新聞部視覺設計中心" }
   },
   "date": "2026.12",
-  "logoAlt": "聯合報系 United Daily News Group"
+  "logoAlt": "聯合報系 United Daily News Group",
+  "bar": {
+    "_bar": "頁尾黑條（ui/AppFooterBar，照 common-components NmdFooter 的文字）；{year} 換成今年",
+    "links": {
+      "digital": "聯合報數位版",
+      "privacy": "隱私政策",
+      "terms": "服務協議"
+    },
+    "copyright": "聯合報系著作權所有 © 2020-{year} All Rights Reserved"
+  }
 }

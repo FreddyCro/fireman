@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import {
-  NmdAuthor,
-  NmdFooter,
-  NmdShare,
-} from '@udn-digital-center/common-components';
+import { NmdAuthor, NmdShare } from '@udn-digital-center/common-components';
 import { useShareUrls } from '@/utils/share';
 
 const share = useShareUrls();
@@ -34,7 +30,8 @@ const CURRENT_YEAR = new Date().getFullYear();
         />
       </ClientOnly>
     </div>
-    <NmdFooter :year="CURRENT_YEAR" />
+    <!-- NmdFooter 文字寫死中文，英文頁要翻譯，改用同樣 markup 的 AppFooterBar -->
+    <AppFooterBar :year="CURRENT_YEAR" />
   </div>
 </template>
 

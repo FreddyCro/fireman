@@ -73,7 +73,7 @@
       "intro": "All four cities and counties below have experienced firefighter deaths in the line of duty. We examine the density of fire stations and the geographic distribution of reported fires in these areas.",
       "legend": {
         "min": "0",
-        "max": "160 Reported Fires",
+        "max": "160 Reported Fires (2024)",
         "stations": "Fire Station Locations"
       },
       "_popupCount": "popupCount、prev、next 英文稿都沒有，自譯（見 architecture/fire-station-names-en.md）。popupCount 用語對齊圖例 160 Reported Fires，通報數最少 4 件，一律複數；prev／next 是箭頭的 aria-label，四張圖有縣也有市，寫 county/city",

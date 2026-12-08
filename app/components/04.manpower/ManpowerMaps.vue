@@ -93,6 +93,26 @@ function showPopup(e: PointerEvent, t: { code: string; name: string; count?: num
 function hidePopup(e: PointerEvent) {
   if (e.pointerType === 'mouse') popup.value = null;
 }
+
+// 地圖帶是 overflow: hidden，彈出視窗不能超出：左右夾在帶內（留 8px），上方放不下就改放指標下方。
+// 寬高要等畫出來才量得到，先隱藏、量完再顯示（flush: post）
+const popupEl = ref<HTMLElement | null>(null);
+const POPUP_GAP = 12;
+const POPUP_EDGE = 8;
+const popupPos = ref<{ left: number; top: number; below: boolean } | null>(null);
+watch(
+  popup,
+  (p) => {
+    const el = popupEl.value;
+    const w = strip.value?.clientWidth ?? 0;
+    if (!p || !el) return (popupPos.value = null);
+    const half = el.offsetWidth / 2;
+    const left = Math.min(Math.max(p.x, half + POPUP_EDGE), Math.max(half + POPUP_EDGE, w - half - POPUP_EDGE));
+    const below = p.y - el.offsetHeight - POPUP_GAP < POPUP_EDGE;
+    popupPos.value = { left, top: p.y, below };
+  },
+  { flush: 'post' },
+);
 </script>
 
 <template>
@@ -162,7 +182,15 @@ function hidePopup(e: PointerEvent) {
         </li>
       </ul>
 
-      <p v-if="popup" class="mp-maps__popup" :style="{ left: `${popup.x}px`, top: `${popup.y}px` }">{{ popup.text }}</p>
+      <p
+        v-if="popup"
+        ref="popupEl"
+        class="mp-maps__popup"
+        :class="{ 'mp-maps__popup--below': popupPos?.below }"
+        :style="{ left: `${popupPos?.left ?? popup.x}px`, top: `${popup.y}px`, visibility: popupPos ? undefined : 'hidden' }"
+      >
+        {{ popup.text }}
+      </p>
 
       <button
         type="button"

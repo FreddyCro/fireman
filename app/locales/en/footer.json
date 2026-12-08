@@ -16,5 +16,14 @@
     "unit": { "title": "Produced by", "names": "Visual Design Center, News Department, United Daily News" }
   },
   "date": "2026.12",
-  "logoAlt": "United Daily News Group"
+  "logoAlt": "United Daily News Group",
+  "bar": {
+    "_bar": "Self-translated: the EN design (2464:2238) keeps this bar in Chinese. Link names follow udn.com conventions; copyright mirrors the Chinese line",
+    "links": {
+      "digital": "UDN Digital Edition",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service"
+    },
+    "copyright": "© 2020-{year} United Daily News Group. All Rights Reserved"
+  }
 }
