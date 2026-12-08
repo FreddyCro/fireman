@@ -55,6 +55,8 @@
     font-size: 15px;
     line-height: 20px;
     color: $mp-text;
+    // 窄手機放不下時，只在「（2024年資料）」前換行，不從括號中間切斷
+    word-break: keep-all;
   }
 
   &__legend-scale,
