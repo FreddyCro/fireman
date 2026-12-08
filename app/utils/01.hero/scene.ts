@@ -21,8 +21,14 @@ import type {
 
 const DIR = '/img/hero';
 
+/**
+ * 有透明的靜態圖：fallback 是 png，其餘是 jpg（scripts/assets/optimize.mjs 依透明與否輸出）。
+ * 路徑寫 fallback 檔名，usePaperScene 偵測到支援 webp 時換成 .webp（見 utils/webp.ts）
+ */
+const ALPHA = new Set(['3-1', '3-6']);
+
 /** 首屏的第一張窗戶圖：Hero.vue 用它加 <link rel="preload">，場景也標成 priority，載完就開始畫 */
-export const HERO_FIRST_IMAGE = `${DIR}/1-1.webp`;
+export const HERO_FIRST_IMAGE = `${DIR}/1-1.jpg`;
 const W = 1080;
 const H = 1920;
 const CENTER: [number, number] = [0.5, 0.5];
@@ -40,7 +46,7 @@ const range = (a: number, b: number): [number, number] => [at(a), at(b)];
 const EPS = 0.0001;
 
 const image = (name: string, cellW = W, cellH = H, priority = false): SpriteConfig => ({
-  src: `${DIR}/${name}.webp`,
+  src: `${DIR}/${name}.${ALPHA.has(name) ? 'png' : 'jpg'}`,
   priority: priority || undefined,
   frames: 1,
   cellW,

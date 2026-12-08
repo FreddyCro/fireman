@@ -6,7 +6,8 @@ import type { Ref } from 'vue';
 import { loadFrames, loadStrip, loadVideo } from '~/utils/paper-scroll/assets';
 import { PaperScene, type LoadedStrip, type ModeOverride } from '~/utils/paper-scroll/scene';
 import type { SequenceState } from '~/utils/paper-scroll/sequence';
-import type { SceneConfig } from '~/utils/paper-scroll/types';
+import type { SceneConfig, SpriteConfig } from '~/utils/paper-scroll/types';
+import { supportsWebp, webpOf } from '~/utils/webp';
 import { fitCanvas, visibleDesignRect, watchViewport, type ViewportInfo } from '~/utils/paper-scroll/viewport';
 
 export interface UsePaperSceneOptions {
@@ -34,6 +35,27 @@ function whenNear(el: Element): Promise<void> {
     );
     io.observe(el);
   });
+}
+
+/** priority 以外的素材同時最多載幾個 */
+const MAX_PARALLEL = 4;
+
+/**
+ * 依序處理 items，最多 limit 個同時進行；回傳所有工作的結果（任一失敗就 reject，同 Promise.all）。
+ * stop() 為真時不再開始新的工作（元件卸載）。
+ */
+async function runQueue<T>(items: T[], limit: number, run: (item: T) => Promise<void>, stop: () => boolean) {
+  const started: Promise<void>[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && !stop()) {
+      const job = run(items[next++]!);
+      started.push(job);
+      await job.catch(() => {});
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  await Promise.all(started);
 }
 
 /** 平滑時間常數（ms）：越小追得越快 */
@@ -100,31 +122,51 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     if (opts.lazy) await whenNear(track);
     if (disposed) return;
 
-    // 所有素材同時開始載；有 priority 素材時只等它們（首屏）就開始畫，其餘載到才補進 strips（場景與這裡共用同一個 Map）
+    // 場景設定寫的是 fallback 檔名（jpg / png）；支援 webp 就換成同名 .webp（見 utils/webp.ts）
+    const webp = await supportsWebp();
+    if (disposed) return;
+    const toUrl = (path: string) => opts.assetUrl(webp ? webpOf(path) : path);
+
+    // 載入順序（設計師回饋：第一次進站要載很久）：
+    // 1. 先只載 priority 素材（首屏），讓它獨占頻寬，載完就開始畫；
+    // 2. 其餘素材等 priority 載完才開始，依場景設定的順序（≈ 時間軸順序）、最多 MAX_PARALLEL 個同時載，
+    //    讀者最先捲到的先到。載到才補進 strips（場景與這裡共用同一個 Map）。
+    // 場景沒有 priority 時維持舊行為：全部載完才開始畫（仍照順序、限同時數）。
     const strips = new Map<string, LoadedStrip>();
-    const pending = new Set<string>();
     const sprites = [...new Map(opts.scene.elements.map((e) => [e.sprite.src, e.sprite])).values()];
-    const loads = sprites.map(async (s) => {
-      pending.add(s.src);
-      const url = opts.assetUrl(s.src);
+    // 排隊中的也算 pending：場景靠它判斷「還在載」，不然影片序列會把還沒輪到的當成載入失敗跳過
+    const pending = new Set(sprites.map((s) => s.src));
+    const loadOne = async (s: SpriteConfig) => {
+      const url = toUrl(s.src);
       try {
         const strip = s.srcs
-          ? await loadFrames(s.srcs.map(opts.assetUrl), s.cellW)
+          ? await loadFrames(s.srcs.map(toUrl), s.cellW, s.priority)
           : s.kind === 'video'
             ? await loadVideo(url, s.cellW)
-            : await loadStrip(url, s.cellW, s.frames);
+            : await loadStrip(url, s.cellW, s.frames, s.priority);
         // 已卸載才載到的影片要停掉，免得在背景播
         if (disposed) strip.video?.pause();
         else strips.set(s.src, strip);
+      } catch (e) {
+        // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
+        console.warn(`[paper-scene] 無法載入 ${s.src}`, e);
+        throw e;
       } finally {
         pending.delete(s.src);
         scene?.pending.delete(s.src);
       }
-    });
-    // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
-    for (const [i, l] of loads.entries()) l.catch((e) => console.warn(`[paper-scene] 無法載入 ${sprites[i]!.src}`, e));
-    const first = sprites.map((s, i) => (s.priority ? loads[i] : null)).filter((l) => l !== null);
-    await Promise.all(first.length ? first : loads);
+    };
+    const first = sprites.filter((s) => s.priority).map(loadOne);
+    const rest = Promise.allSettled(first).then(() =>
+      runQueue(
+        sprites.filter((s) => !s.priority),
+        MAX_PARALLEL,
+        loadOne,
+        () => disposed,
+      ),
+    );
+    rest.catch(() => {});
+    await (first.length ? Promise.all(first) : rest);
     // 載入期間元件可能已卸載（快速返回）：此時 onBeforeUnmount 已跑過，不能再掛任何東西
     if (disposed) {
       for (const s of strips.values()) s.video?.pause();

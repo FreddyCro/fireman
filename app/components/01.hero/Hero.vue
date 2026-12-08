@@ -1,6 +1,7 @@
 <!-- 「消防員之死」捲動動畫，原為 fire-story POC 的 C 版（paced）。分鏡與時間軸在 utils/01.hero/scene.ts。 -->
 <script setup lang="ts">
 import { deviceOfWidth, type Device } from '~/utils/get-device';
+import { webpOf } from '~/utils/webp';
 import {
   HERO_FIRST_IMAGE,
   HERO_TITLE_SCRUB,
@@ -20,7 +21,8 @@ const str = useCopy().hero;
 // 設計師回饋（FEEDBACK_1 hero-1）：第一張窗戶圖 preload，免得一進站畫面全黑。場景也把它標成 priority，載到就開始畫
 const assetUrl = useAssetUrl();
 useHead({
-  link: [{ rel: 'preload', as: 'image', href: assetUrl(HERO_FIRST_IMAGE), fetchpriority: 'high', type: 'image/webp' }],
+  // 只 preload webp（type 讓不支援的瀏覽器跳過）；不支援的走 fallback，由場景自己載
+  link: [{ rel: 'preload', as: 'image', href: assetUrl(webpOf(HERO_FIRST_IMAGE)), fetchpriority: 'high', type: 'image/webp' }],
 });
 
 // C4 影片三載具各一組。hero 在首屏，不能 prerender 先掛 pc 再換（會白載 pc 素材）：

@@ -1,0 +1,4 @@
+// <picture> 只是 webp 的外殼，不產生盒子：<img> 照樣是原本父層的直接排版子元素
+.u-img {
+  display: contents;
+}

@@ -216,7 +216,8 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     {
       id: 'fire',
       edgeMask: ESCAPE_EDGE,
-      sprite: sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire),
+      // 第一段標 priority：這 3 張到了就開始畫，後面段落背景繼續載、載到才補上（不然要等 23 張全部載完）
+      sprite: { ...sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire), priority: true },
       frameMode: 'time',
       fps: LOOP_FPS,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] })),

@@ -203,11 +203,11 @@ onBeforeUnmount(() => {
         <p v-else-if="it.kind === 'quote'" class="case-story__quote">{{ it.copy.text }}</p>
 
         <div v-else-if="it.kind === 'doc'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
-          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? ''" loading="lazy" />
-          <img
+          <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? ''" loading="lazy" />
+          <UImg
             class="case-story__img case-story__img--focus"
             :class="{ 'case-story__img--pcpad': it.focusPcPadOnly }"
-            :src="assetUrl(it.focus)"
+            :src="it.focus"
             alt=""
             aria-hidden="true"
             loading="lazy"
@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
-          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? it.copy.caption ?? ''" loading="lazy" />
+          <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? it.copy.caption ?? ''" loading="lazy" />
           <img
             v-for="a in it.arrows"
             :key="a.src"
@@ -259,12 +259,12 @@ onBeforeUnmount(() => {
           <figcaption class="case-story__steps-title">{{ stepCopy(it, steps[it.id] ?? 0).title }}</figcaption>
           <div class="case-story__steps-row">
             <div class="case-story__steps-pic" :style="{ aspectRatio: it.ratio }">
-              <img
+              <UImg
                 v-for="(src, si) in it.srcs"
                 :key="src"
                 class="case-story__img case-story__img--step"
                 :class="{ 'case-story__img--step-on': si === (steps[it.id] ?? 0) }"
-                :src="assetUrl(src)"
+                :src="src"
                 :alt="si === 0 ? (it.copy.alt ?? '') : ''"
                 :aria-hidden="si === 0 ? undefined : 'true'"
                 loading="lazy"
