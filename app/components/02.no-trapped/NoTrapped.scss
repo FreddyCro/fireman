@@ -205,6 +205,10 @@ $column: 620px;
   }
 
   // 寬度與行距照各載具稿；英文圖較寬（491 框），所以另一組寬度
+  // 已知差異（低優先，未處理）：設計註記「三項文字 PC PAD MOB 尺寸比例不同會出三個尺寸」，
+  // 稿上 n0301～n0303 是 pc 369×100／370×95／370×107、pad 314×80／314×81／314×95、mob 271×70／271×67／271×82；
+  // 這裡只用一套 priority-N.svg 等比縮放，寬度對、高度差約 2～5%（mob 第 1 項 70 → 約 73）。
+  // 要修：從 Figma 匯出 pad、mob 版 SVG，比照 BlurTitle 用 <picture> 依斷點切換；英文是否也出三尺寸待問設計。
   &__priorities-list {
     display: flex;
     flex-direction: column;
