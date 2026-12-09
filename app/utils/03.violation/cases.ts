@@ -4,7 +4,7 @@ import type { CaseLayout } from '~/utils/case-story';
 
 export const CASES: CaseLayout[] = [
   {
-    // 報告標題 → 報告（主要成因）→ 倉庫堆放情境圖（a→b→c＋溫度計）→ 報告（安全資料表）→ 報告（隱匿超量存放）
+    // 報告標題 → 報告（主要成因）→ 倉庫堆放情境圖（a→b＋溫度計）→ 報告（安全資料表）→ 報告（隱匿超量存放）
     id: 'pingtung',
     items: [
       { kind: 'heading', id: 'heading' },
@@ -19,12 +19,12 @@ export const CASES: CaseLayout[] = [
       {
         kind: 'steps',
         id: 'storage',
-        srcs: ['/img/violation/pic0104a.jpg', '/img/violation/pic0104b.jpg', '/img/violation/pic0104c.jpg'],
-        ratio: '626/506',
+        // 1209 定稿改兩段：a 棧板整齊堆放（倉庫_BF）→ b 起火（倉庫_AF）；溫度計照稿 P01、P02
+        srcs: ['/img/violation/pic0104a.jpg', '/img/violation/pic0104b.jpg'],
+        ratio: '626/508',
         thermometer: [
           [64, 100],
           [0, 64],
-          [0, 19],
         ],
       },
       {
