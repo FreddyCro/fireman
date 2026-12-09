@@ -37,7 +37,11 @@ const active = computed(() => mod(pos.value));
 /** 前後各畫幾張：±2 在 pc 1990px 以下的寬度都在畫面外，多一張給更寬的螢幕 */
 const SPAN = 3;
 
-const towns = useTaiwanTowns(REGIONS.map((r) => r.county));
+// strip 在下面才宣告：用 getter，掛載時才讀
+const towns = useTaiwanTowns(
+  REGIONS.map((r) => r.county),
+  () => strip.value,
+);
 
 const regions = computed(() =>
   REGIONS.map((r) => {

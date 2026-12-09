@@ -44,7 +44,7 @@ const beat = computed(() => PINGTUNG_BEATS[active.value]!);
 const zoomed = computed(() => beat.value.counts != null);
 
 // ── 地圖 ──
-const towns = useTaiwanTowns([PINGTUNG_COUNTY]);
+const towns = useTaiwanTowns([PINGTUNG_COUNTY], track);
 const city = computed(() => towns.value.find((t) => t.code === PINGTUNG_CITY));
 const others = computed(() => towns.value.filter((t) => t.code !== PINGTUNG_CITY));
 

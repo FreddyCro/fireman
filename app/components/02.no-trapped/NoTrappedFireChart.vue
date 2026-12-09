@@ -28,6 +28,7 @@ import {
 } from "~/utils/02.no-trapped/fireChart";
 import type { FireDots, LayoutId } from "~/utils/02.no-trapped/fireChart";
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from "~/utils/constants";
+import { watchViewport } from "~/utils/paper-scroll/viewport";
 import "./NoTrappedFireChart.scss";
 
 const props = defineProps<{
@@ -47,11 +48,17 @@ const props = defineProps<{
 
 const { locale } = useI18n();
 // 中文稿數字不分位（35085件），英文用千分位
+// formatter 建一次（Intl.NumberFormat 建構成本不低，fmt 每次捲動會呼叫好幾次）
+const formatters = computed(() => {
+  const opts = { useGrouping: locale.value === "en" };
+  const tag = locale.value === "en" ? "en-US" : "zh-TW";
+  return {
+    plain: new Intl.NumberFormat(tag, opts),
+    signed: new Intl.NumberFormat(tag, { ...opts, signDisplay: "always" }),
+  };
+});
 const fmt = (n: number, sign = false) =>
-  new Intl.NumberFormat(locale.value === "en" ? "en-US" : "zh-TW", {
-    useGrouping: locale.value === "en",
-    signDisplay: sign ? "always" : "auto",
-  }).format(n);
+  (sign ? formatters.value.signed : formatters.value.plain).format(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -129,6 +136,7 @@ const textW = computed(() =>
 
 // ── 量尺寸：舞台依視窗高度縮放，Canvas 依實際像素出圖 ──
 let dpr = 1;
+// 由 watchViewport 呼叫（debounce；觸控裝置上網址列伸縮這種只有高度變的 resize 不算）
 function measure() {
   const w = window.innerWidth;
   layoutId.value =
@@ -137,16 +145,28 @@ function measure() {
   scale.value = Math.min(1, window.innerHeight / frame.h, w / frame.w);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (!canvas.value) return;
-  canvas.value.width = Math.round(frame.w * scale.value * dpr);
-  canvas.value.height = Math.round(frame.h * scale.value * dpr);
+  // 尺寸沒變就不重設（重設會重新配置、清空畫布）
+  const cw = Math.round(frame.w * scale.value * dpr);
+  const ch = Math.round(frame.h * scale.value * dpr);
+  if (canvas.value.width !== cw || canvas.value.height !== ch) {
+    canvas.value.width = cw;
+    canvas.value.height = ch;
+    drawnKey = "";
+  }
   schedule();
 }
 
 let raf = 0;
+/** 上次畫的版面與 canvas 用到的狀態；舞台淡入、停留時 pos 在變但點陣不變，不必重建 3.5 萬個點的 path */
+let drawnKey = "";
 function draw() {
   raf = 0;
   const ctx = canvas.value?.getContext("2d");
   if (!ctx || !dots) return;
+  const s = state.value;
+  const key = `${layoutId.value}|${s.shrink}|${s.collapse}|${s.enlarge}|${s.align}|${s.grow}`;
+  if (key === drawnKey) return;
+  drawnKey = key;
   const k = scale.value * dpr;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, L.value.frame.w, L.value.frame.h);
@@ -158,6 +178,7 @@ function schedule() {
 watch(pos, schedule);
 
 let st: ScrollTrigger | null = null;
+let stopWatch: (() => void) | null = null;
 onMounted(() => {
   reduced.value = matchMedia("(prefers-reduced-motion: reduce)").matches;
   dots = buildFireDots();
@@ -169,11 +190,10 @@ onMounted(() => {
     onUpdate: (self) => (progress.value = self.progress),
     onRefresh: (self) => (progress.value = self.progress),
   });
-  window.addEventListener("resize", measure);
-  measure();
+  stopWatch = watchViewport(measure);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener("resize", measure);
+  stopWatch?.();
   st?.kill();
   st = null;
   cancelAnimationFrame(raf);

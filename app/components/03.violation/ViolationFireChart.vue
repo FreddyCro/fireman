@@ -31,14 +31,18 @@ import {
   type LayoutId,
 } from '~/utils/03.violation/fireChart';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { watchViewport } from '~/utils/paper-scroll/viewport';
 import './ViolationFireChart.scss';
 
 const props = defineProps<{ copy: Copy['violation']['chart'] }>();
 
 const { locale } = useI18n();
 // 中文稿數字不分位（2947件），英文用千分位
-const fmt = (n: number) =>
-  new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'zh-TW', { useGrouping: locale.value === 'en' }).format(n);
+// formatter 建一次（Intl.NumberFormat 建構成本不低，fmt 每次捲動會呼叫好幾次）
+const formatter = computed(
+  () => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'zh-TW', { useGrouping: locale.value === 'en' }),
+);
+const fmt = (n: number) => formatter.value.format(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -79,6 +83,7 @@ const pan = computed(() => chartPan(L.value, state.value.bars));
 
 // ── 量尺寸：舞台依視窗縮放，Canvas 依實際像素出圖 ──
 let dpr = 1;
+// 由 watchViewport 呼叫（debounce；觸控裝置上網址列伸縮這種只有高度變的 resize 不算）
 function measure() {
   const w = window.innerWidth;
   layoutId.value = w >= PC_BREAKPOINTS ? 'pc' : w >= TABLET_BREAKPOINTS ? 'pad' : 'mob';
@@ -86,16 +91,28 @@ function measure() {
   scale.value = Math.min(1, window.innerHeight / frame.h, w / frame.w);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (!canvas.value) return;
-  canvas.value.width = Math.round(frame.w * scale.value * dpr);
-  canvas.value.height = Math.round(frame.h * scale.value * dpr);
+  // 尺寸沒變就不重設（重設會重新配置、清空畫布）
+  const cw = Math.round(frame.w * scale.value * dpr);
+  const ch = Math.round(frame.h * scale.value * dpr);
+  if (canvas.value.width !== cw || canvas.value.height !== ch) {
+    canvas.value.width = cw;
+    canvas.value.height = ch;
+    drawnKey = '';
+  }
   schedule();
 }
 
 let raf = 0;
+/** 上次畫的版面與 canvas 用到的狀態；只有 DOM 文字在變時不必重畫 */
+let drawnKey = '';
 function draw() {
   raf = 0;
   const ctx = canvas.value?.getContext('2d');
   if (!ctx) return;
+  const s = state.value;
+  const key = `${layoutId.value}|${s.grow}|${s.collapse}|${s.enlarge}|${s.align}|${s.bars}`;
+  if (key === drawnKey) return;
+  drawnKey = key;
   const k = scale.value * dpr;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, L.value.frame.w, L.value.frame.h);
@@ -107,6 +124,7 @@ function schedule() {
 watch(pos, schedule);
 
 let st: ScrollTrigger | null = null;
+let stopWatch: (() => void) | null = null;
 onMounted(() => {
   reduced.value = matchMedia('(prefers-reduced-motion: reduce)').matches;
   gsap.registerPlugin(ScrollTrigger);
@@ -117,11 +135,10 @@ onMounted(() => {
     onUpdate: (self) => (progress.value = self.progress),
     onRefresh: (self) => (progress.value = self.progress),
   });
-  window.addEventListener('resize', measure);
-  measure();
+  stopWatch = watchViewport(measure);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', measure);
+  stopWatch?.();
   st?.kill();
   st = null;
   cancelAnimationFrame(raf);

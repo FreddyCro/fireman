@@ -39,6 +39,16 @@ export function syncVideo(
 }
 
 /**
+ * 卸載時釋放影片：只 pause 的話 preload=auto 的影片還會在背景繼續緩衝。
+ * 拿掉 src 再 load() 會中止下載、丟掉已解碼的畫面。
+ */
+export function releaseVideo(video: HTMLVideoElement) {
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
+
+/**
  * sequence 的指令：play 從頭播放；reset 暫停並回到第一格。
  * loadVideo 預設 loop = true（給 loop 模式用），有 loop 的影片 ended 永遠是 false、播到底會跳回 0，
  * 所以 trigger 影片一拿到序列指令就把 loop 關掉，播完才會停在最後一格。
