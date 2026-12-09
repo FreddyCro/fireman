@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TRACK_VH as NO_TRAPPED_TRACK } from '../app/utils/02.no-trapped/fireChart';
 import { TRACK_VH as VIOLATION_TRACK } from '../app/utils/03.violation/fireChart';
 import { stagePos } from '../app/utils/04.manpower/chartDots';
-import { lineRootMargin, PIN_TEXT_TRACK, PIN_TITLE_TRACK, pinFadeTrack } from '../app/utils/scroll-timing';
+import { lineRootMargin, PIN_TEXT_TRACK, PIN_TITLE_TRACK, pinFadeTrack, SCROLL_TIMING } from '../app/utils/scroll-timing';
 
 describe('pinFadeTrack', () => {
   it('跑道 = 一個畫面 + fade + hold + fade，淡入淡出位置換成進度', () => {
@@ -15,11 +15,24 @@ describe('pinFadeTrack', () => {
   });
 });
 
-// 抽成設定時不改數值：以下是抽出前寫死的值，第 3 步調整手感時再一併更新
-describe('抽出設定前後數值不變', () => {
-  it('PinText：跑道 220、0.2 淡入、0.8 淡出、0.45 全清', () => {
-    expect(PIN_TEXT_TRACK).toEqual({ trackVh: 220, fadeInTo: 0.2, fadeOutAt: 0.8, clearAt: 0.45 });
+describe('pin 段落淡入淡出統一', () => {
+  it('PinText、大標、02 圖表進退場的淡入淡出都是 SCROLL_TIMING.pinFadeVh', () => {
+    const fade = SCROLL_TIMING.pinFadeVh;
+    for (const t of [PIN_TEXT_TRACK, PIN_TITLE_TRACK]) {
+      const dist = t.trackVh - 100;
+      expect(t.fadeInTo * dist).toBeCloseTo(fade);
+      expect((1 - t.fadeOutAt) * dist).toBeCloseTo(fade);
+    }
   });
+
+  it('PinText：淡入淡出 24 → 28，跑道 220 → 228，停留、全清位置不變', () => {
+    expect(PIN_TEXT_TRACK.trackVh).toBe(228);
+    expect(PIN_TEXT_TRACK.clearAt * 128).toBeCloseTo(54);
+  });
+});
+
+// 抽成設定時不改數值：以下是抽出前寫死的值，調整手感時再一併更新
+describe('抽出設定前後數值不變', () => {
 
   it('BlurTitle pin：跑道 240、0.2 淡入、0.8 淡出、0.45 全清', () => {
     expect(PIN_TITLE_TRACK).toEqual({ trackVh: 240, fadeInTo: 0.2, fadeOutAt: 0.8, clearAt: 0.45 });

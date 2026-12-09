@@ -182,8 +182,10 @@ export function chartPan(L: FireChartLayout, grow: number) {
 }
 
 // ── 時間軸：跑道進度 0～1 切成幾段，權重 ≈ 捲動距離 ──
+/** 原地淡入淡出的權重：與 PinText、大標同一個長度（SCROLL_TIMING.pinFadeVh） */
+const FADE = SCROLL_TIMING.pinFadeVh / SCROLL_TIMING.fireChartUnitVh;
 const PHASES = [
-  ["enter", 0.4], // 原地淡入（設計師回饋：圖表原地淡入再接綁捲動的動態）
+  ["enter", FADE], // 原地淡入（設計師回饋：圖表原地淡入再接綁捲動的動態）
   ["hold1", 0.6], // 設計稿 1 停留
   ["shrink", 2.2], // 1 → 2：火災點減少、殉職點增加、整組重新置中
   ["hold2", 0.6], // 設計稿 2 停留
@@ -192,7 +194,7 @@ const PHASES = [
   ["align", 1.2], // → 4：齊左、疊到圖表起點，圖表框淡入
   ["grow", 2.4], // → 5：長條與折線向右長出
   ["hold3", 0.5], // 設計稿 5 停留
-  ["exit", 0.4], // 原地淡出，接下一段原地淡入的文字
+  ["exit", FADE], // 原地淡出，接下一段原地淡入的文字
 ] as const;
 export type PhaseName = (typeof PHASES)[number][0];
 const TOTAL = PHASES.reduce((s, [, w]) => s + w, 0);
