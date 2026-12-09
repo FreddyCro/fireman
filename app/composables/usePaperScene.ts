@@ -8,7 +8,9 @@ import { PaperScene, type LoadedStrip, type ModeOverride } from '~/utils/paper-s
 import type { SequenceState } from '~/utils/paper-scroll/sequence';
 import type { SceneConfig, SpriteConfig } from '~/utils/paper-scroll/types';
 import { supportsWebp, webpOf } from '~/utils/webp';
+import { releaseVideo } from '~/utils/paper-scroll/video';
 import { fitCanvas, visibleDesignRect, watchViewport, type ViewportInfo } from '~/utils/paper-scroll/viewport';
+import { whenNear } from '~/utils/whenNear';
 
 export interface UsePaperSceneOptions {
   track: Ref<HTMLElement | null>;
@@ -20,22 +22,6 @@ export interface UsePaperSceneOptions {
   lazy?: boolean;
 }
 
-const LAZY_MARGIN = '150% 0px';
-
-/** 元素進入（含 margin）畫面時 resolve */
-function whenNear(el: Element): Promise<void> {
-  return new Promise((resolve) => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        resolve();
-      },
-      { rootMargin: LAZY_MARGIN },
-    );
-    io.observe(el);
-  });
-}
 
 /** priority 以外的素材同時最多載幾個 */
 const MAX_PARALLEL = 4;
@@ -101,8 +87,10 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     scene.update({ progress: progress.value, scrollPx: progress.value * distance, dtMs, nowMs: performance.now() });
     // 狀態物件只在區或子狀態改變時換新，比對 identity 就不會每幀觸發重繪
     if (scene.sequence !== sequence.value) sequence.value = scene.sequence;
+    // 畫面跟上一幀一樣（停著不捲、time 模式還沒換格、影片沒在播）就不重畫
+    const size = { w: stage.clientWidth, h: stage.clientHeight };
     const ctx = canvas.getContext('2d');
-    if (ctx) scene.draw(ctx, { w: stage.clientWidth, h: stage.clientHeight }, { clips: showClips.value });
+    if (ctx && scene.needsDraw(size, showClips.value)) scene.draw(ctx, size, { clips: showClips.value });
 
     fpsAcc += dtMs;
     fpsCount++;
@@ -144,8 +132,10 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
           : s.kind === 'video'
             ? await loadVideo(url, s.cellW)
             : await loadStrip(url, s.cellW, s.frames, s.priority);
-        // 已卸載才載到的影片要停掉，免得在背景播
-        if (disposed) strip.video?.pause();
+        // 已卸載才載到的影片要釋放，免得在背景播、繼續緩衝
+        if (disposed) {
+          if (strip.video) releaseVideo(strip.video);
+        }
         else strips.set(s.src, strip);
       } catch (e) {
         // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
@@ -169,7 +159,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     await (first.length ? Promise.all(first) : rest);
     // 載入期間元件可能已卸載（快速返回）：此時 onBeforeUnmount 已跑過，不能再掛任何東西
     if (disposed) {
-      for (const s of strips.values()) s.video?.pause();
+      for (const s of strips.values()) if (s.video) releaseVideo(s.video);
       return;
     }
 
@@ -181,7 +171,9 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       viewport.value = vp;
       const stageSize = { w: vp.width, h: vp.stageHeight };
       if (scene) designRect.value = visibleDesignRect(scene.transform(stageSize), opts.scene.design, stageSize);
-      if (fitCanvas(canvas, vp)) ScrollTrigger.refresh();
+      // canvas 在固定 100lvh 的 sticky 舞台裡，尺寸不影響跑道版面，不必 ScrollTrigger.refresh
+      // （跑道高度變了由 stable-vh plugin 統一 refresh）；重設尺寸會清空畫布，下一幀要重畫
+      if (fitCanvas(canvas, vp)) scene?.invalidate();
     });
 
     trigger = ScrollTrigger.create({
@@ -199,6 +191,8 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     io = new IntersectionObserver(
       ([entry]) => {
         visible = !!entry?.isIntersecting;
+        // 看不到之後 tick 不再跑，loop 影片要在這裡停（回到畫面由 syncVideo 照常 play）
+        if (!visible) scene?.pauseLoops();
       },
       { rootMargin: '100px 0px' },
     );

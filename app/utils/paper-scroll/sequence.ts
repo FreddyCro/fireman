@@ -76,8 +76,14 @@ export function advanceSequence(
 }
 
 /** 成員元素的 opacity 覆寫。尚未進區回空 Map（成員走自己的關鍵幀，例如 4-1 從上一張淡入） */
-export function sequenceOpacities(cfg: SequenceConfig, state: SequenceState, now: number): Map<string, number> {
-  const out = new Map<string, number>();
+export function sequenceOpacities(
+  cfg: SequenceConfig,
+  state: SequenceState,
+  now: number,
+  /** 每幀呼叫時傳同一個 Map 重複使用（會先清空） */
+  out = new Map<string, number>(),
+): Map<string, number> {
+  out.clear();
   if (state.step < 0) return out;
   const fade = cfg.fade ?? 400;
   const t = fade > 0 ? clamp01((now - state.since) / fade) : 1;

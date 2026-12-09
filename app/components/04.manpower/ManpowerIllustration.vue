@@ -43,6 +43,9 @@ const layerStyle = computed(() => ({ transform: cameraTransform(cam) }));
 const reduced = ref(false);
 let tl: gsap.core.Timeline | null = null;
 let loopTl: gsap.core.Timeline | null = null;
+// 無限循環只在跑道看得到時跑：捲過插畫段後 active 停在最後一段（帶 loop），不停掉會一路補間到離開頁面
+let onScreen = true;
+let io: IntersectionObserver | null = null;
 
 /** 把 pic 淡入到最上層，完成後其他圖歸零 */
 function fadeTo(t: gsap.core.Timeline, pic: SquadPic, duration: number, at: gsap.Position) {
@@ -61,7 +64,7 @@ function startLoop(pic: SquadPic, loop: SquadPic) {
   zIndex[loop] = ++zTop;
   opacity[loop] = 0;
   loopTl = gsap
-    .timeline({ repeat: -1, delay: loopHold })
+    .timeline({ repeat: -1, delay: loopHold, paused: !onScreen })
     .to(opacity, { [loop]: 1, duration: fade, ease: 'none' })
     .to(opacity, { [loop]: 0, duration: fade, ease: 'none' }, `+=${loopHold}`)
     .to({}, { duration: loopHold });
@@ -119,8 +122,18 @@ onMounted(() => {
   reduced.value = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 重新整理時可能已經在跑道中間：直接定位，不播
   if (active.value !== 0) snap(active.value);
+  if (!track.value) return;
+  io = new IntersectionObserver(([entry]) => {
+    onScreen = !!entry?.isIntersecting;
+    if (onScreen) loopTl?.resume();
+    else loopTl?.pause();
+  });
+  io.observe(track.value);
 });
-onBeforeUnmount(stopAll);
+onBeforeUnmount(() => {
+  io?.disconnect();
+  stopAll();
+});
 </script>
 
 <template>

@@ -10,36 +10,35 @@ export const EASE: Record<EaseName, (t: number) => number> = {
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** 只取有定義該屬性的幀（假設 kfs 已依 p 排序） */
-function framesWith<K extends NumericProp | 'layer'>(kfs: Keyframe[], prop: K) {
-  return kfs.filter((k) => k[prop] !== undefined) as (Keyframe & Record<K, number>)[];
-}
+// 以下兩個函式每個元素每幀會呼叫好幾次：直接掃 kfs、跳過沒定義該屬性的幀，不另外 filter 出新陣列（假設 kfs 已依 p 排序）
 
 /** 數值屬性：各屬性獨立插值，用後一幀的 ease；頭尾之外取端點值 */
 export function sampleNumber(kfs: Keyframe[], prop: NumericProp, p: number, fallback: number): number {
-  const ks = framesWith(kfs, prop);
-  if (ks.length === 0) return fallback;
-  if (p <= ks[0]!.p) return ks[0]![prop];
-  const last = ks[ks.length - 1]!;
-  if (p >= last.p) return last[prop];
-  for (let i = 0; i < ks.length - 1; i++) {
-    const a = ks[i]!;
-    const b = ks[i + 1]!;
-    if (p >= a.p && p < b.p) {
-      const t = (p - a.p) / (b.p - a.p);
-      return lerp(a[prop], b[prop], EASE[b.ease ?? 'linear'](t));
+  let prevP = 0;
+  let prevV: number | undefined;
+  for (const k of kfs) {
+    const v = k[prop];
+    if (v === undefined) continue;
+    if (p < k.p) {
+      if (prevV === undefined) return v;
+      const t = (p - prevP) / (k.p - prevP);
+      return lerp(prevV, v, EASE[k.ease ?? 'linear'](t));
     }
+    prevP = k.p;
+    prevV = v;
   }
-  return last[prop];
+  return prevV ?? fallback;
 }
 
 /** 階梯屬性：最後一個 p <= 進度 的值；第一幀之前取第一幀 */
 export function sampleStep(kfs: Keyframe[], prop: 'layer', p: number, fallback: number): number {
-  const ks = framesWith(kfs, prop);
-  if (ks.length === 0) return fallback;
-  let v = ks[0]![prop];
-  for (const k of ks) if (k.p <= p) v = k[prop];
-  return v;
+  let v: number | undefined;
+  for (const k of kfs) {
+    const x = k[prop];
+    if (x === undefined) continue;
+    if (v === undefined || k.p <= p) v = x;
+  }
+  return v ?? fallback;
 }
 
 export function hexToRgb(hex: string): [number, number, number] {
