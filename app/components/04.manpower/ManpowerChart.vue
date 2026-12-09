@@ -181,7 +181,17 @@ const diffStyle = computed(() => {
 });
 /** 大數字旁的小字單位：樣板 {count} 後面的字（中文「人」，英文沒有） */
 const unit = computed(() => props.data.count.split('{count}')[1] ?? '');
-const unitNoteOpacity =computed(() => clamp01((pos.value - 2.5) * 2));
+/**
+ * 「單位：人」：pad 以上照稿（pc 2423:15227、pad 2423:35344）貼在長條正下方——
+ * 文字左緣比日本長條左緣再往左 6px，文字中線在長條底下 28px（行高 24 → 頂端 +16）。mob 稿靠內容欄左緣，交給 CSS
+ */
+const UNIT_NOTE = { dx: -6, dy: 28 - 24 / 2 };
+const unitNoteStyle = computed(() => {
+  const opacity = clamp01((pos.value - 2.5) * 2);
+  const L = layout.value;
+  if (!wide.value || !L) return { opacity };
+  return { opacity, left: `${L.barLeft + UNIT_NOTE.dx}px`, top: `${L.baseline + UNIT_NOTE.dy}px` };
+});
 
 const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sources.items[s.id] })));
 </script>
@@ -223,7 +233,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
             </div>
 
             <p class="mp-chart__diff" :style="diffStyle">+{{ diffPct }}%</p>
-            <p v-if="data.unitNote.length" class="mp-chart__unit-note" :style="{ opacity: unitNoteOpacity }">
+            <p v-if="data.unitNote.length" class="mp-chart__unit-note" :style="unitNoteStyle">
               <template v-for="(line, i) in data.unitNote" :key="i"><br v-if="i > 0" />{{ line }}</template>
             </p>
           </div>

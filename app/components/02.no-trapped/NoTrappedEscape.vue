@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import {
   ESCAPE_CAPTION_PC,
+  ESCAPE_CENTER_CUES,
   ESCAPE_CUES,
   ESCAPE_DARK_CUES,
   ESCAPE_TRACK_VH,
@@ -59,7 +60,10 @@ const captionStyle = (cue: EscapeCue, p: number) => {
           v-for="cue in ESCAPE_CUES"
           :key="cue"
           class="no-trapped-escape__caption"
-          :class="{ 'no-trapped-escape__caption--dark': ESCAPE_DARK_CUES.includes(cue) }"
+          :class="{
+            'no-trapped-escape__caption--dark': ESCAPE_DARK_CUES.includes(cue),
+            'no-trapped-escape__caption--center': ESCAPE_CENTER_CUES.includes(cue),
+          }"
           :style="captionStyle(cue, progress)"
         >
           {{ str[cue] }}

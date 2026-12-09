@@ -50,4 +50,13 @@ $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     color: #000;
     text-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
   }
+
+  // 滿版逃跑 6-1／6-2：Figma「All_story6-*」三載具都是上方置中、黑字。
+  // 換行照 Figma（文案裡的 \n，pre-line 讓它生效）
+  // 位置：pad y 73／1024、mob y 50／736，約 7%；PC 由元件依分鏡給 left／top／width
+  &__caption--center {
+    top: 7%;
+    text-align: center;
+    white-space: pre-line;
+  }
 }

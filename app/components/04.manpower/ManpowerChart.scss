@@ -217,7 +217,7 @@
     }
   }
 
-  // 長條下方靠左
+  // 長條下方：mob 靠內容欄左緣；pad 以上貼著日本長條，left／top 由元件依長條位置給
   &__unit-note {
     position: absolute;
     bottom: 12px;
@@ -226,9 +226,10 @@
     font-size: 16px;
     line-height: 25px;
     color: $mp-muted;
+    white-space: nowrap;
 
     @include rwd-min('tablet') {
-      left: 30px;
+      bottom: auto;
       line-height: 24px;
     }
   }
