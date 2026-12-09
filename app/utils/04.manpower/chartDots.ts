@@ -44,6 +44,8 @@ export interface ChartLayout {
   baseline: number;
   /** stage 3 每條長條佔的寬度（長條標籤字級依它封頂） */
   slotW: number;
+  /** stage 3 第一條長條（日本）最左一欄點的左緣；「單位：人」註記靠它對齊 */
+  barLeft: number;
 }
 
 const BLOCK_COLS = 30;
@@ -185,7 +187,8 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   });
 
   const twTopRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
-  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW };
+  const barLeft = slotX(COUNTRIES[0]!.id) - ((BAR_COLS - 1) / 2) * barPitch - r3;
+  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW, barLeft };
 }
 
 /** 捲動進度 → 連續的 stage 位置（0～3）：每段前 55% 是轉場、後面停住 */

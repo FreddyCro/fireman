@@ -327,14 +327,26 @@ export class PaperScene {
       const { cellW, cellH, anchor = [0.5, 1] } = r.cfg.sprite;
       const clip = r.cfg.clip ? this.clipFor(r.cfg.clip) : null;
 
+      const mix = rt.mix ?? 0;
+      /** 交叉淡化的兩層（見 compose.ts） */
+      const layer = (f: number, weight: number) => {
+        const s = frameSource(strip, f, cellW);
+        return { source: s.source, sx: s.sx, sy: 0, sw: cellW * s.pr, sh: cellH * s.pr, weight };
+      };
+      const blend = () => (mix > 0 ? [layer(rt.frame, 1 - mix), layer(rt.next ?? rt.frame, mix)] : [layer(rt.frame, 1)]);
+
       ctx.save();
       if (r.cfg.cover) {
         const s = stageCoverScale(r.cfg.sprite, stage, r.cfg.cover) * r.state.scale;
         ctx.globalAlpha = r.state.opacity;
         ctx.translate(stage.w / 2, stage.h / 2);
         ctx.scale(s, s);
-        const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-        ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+        if (mix > 0) {
+          this.composer.draw(ctx, blend(), -cellW / 2, -cellH / 2, cellW, cellH);
+        } else {
+          const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
+          ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+        }
         ctx.restore();
         continue;
       }
@@ -350,19 +362,14 @@ export class PaperScene {
         ctx.clip();
       }
       ctx.globalAlpha = r.state.opacity;
+      if (r.cfg.matte) this.drawMatte(ctx, cellRect(r.cfg.sprite, r.state, design), sampleColor(this.config.background, p));
       ctx.translate(r.state.x * design.w + rt.jitterX, r.state.y * design.h + rt.jitterY);
       ctx.rotate(((r.state.rot + rt.jitterRot) * Math.PI) / 180);
       ctx.scale(r.state.scale, r.state.scale);
       const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-      const mix = rt.mix ?? 0;
       if (r.cfg.edgeMask || mix > 0) {
         // 交叉淡化或邊緣遮罩：先在暫存 canvas 合成（見 compose.ts）
-        const layer = (f: number, weight: number) => {
-          const s = frameSource(strip, f, cellW);
-          return { source: s.source, sx: s.sx, sy: 0, sw: cellW * s.pr, sh: cellH * s.pr, weight };
-        };
-        const layers = mix > 0 ? [layer(rt.frame, 1 - mix), layer(rt.next ?? rt.frame, mix)] : [layer(rt.frame, 1)];
-        this.composer.draw(ctx, layers, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH, r.cfg.edgeMask);
+        this.composer.draw(ctx, blend(), -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH, r.cfg.edgeMask);
       } else {
         ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH);
       }
@@ -370,6 +377,21 @@ export class PaperScene {
       if (r.cfg.designFade) this.drawDesignFade(ctx, r.cfg.designFade, r.state.opacity, sampleColor(this.config.background, p), t);
     }
     ctx.restore();
+  }
+
+  /**
+   * 設計畫布上、格子以外的部分塗成底色（ElementConfig.matte），透明度跟元素一樣（呼叫端已設 globalAlpha）。
+   * 洞往內縮 1px：格子邊常落在半個像素上，圖和底色各只畫到一半覆蓋率會透出下面的圖；
+   * 用 matte 的元素（效果框）邊緣本來就是不透明的底色，蓋到 1px 看不出來。
+   */
+  private drawMatte(ctx: CanvasRenderingContext2D, cell: Rect, bg: string) {
+    const { w, h } = this.config.design;
+    const inset = 1;
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.rect(cell.x + inset, cell.y + inset, cell.w - inset * 2, cell.h - inset * 2);
+    ctx.fillStyle = bg;
+    ctx.fill('evenodd');
   }
 
   /**
