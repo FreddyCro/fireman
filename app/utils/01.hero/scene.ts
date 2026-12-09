@@ -1,7 +1,9 @@
 // Hero「消防員之死」分鏡，原為 fire-story POC 的 C 版（paced），設計見 architecture/archive/2026-10-22-fire-story-paced-design.md。
-// C1～C3 是整張不透明的直式插畫，以幻燈片交叉淡化串接（只有 2-1 有 zoom）；
-// 3-6 換成橫式靜態圖、後接橫式影片 3-6v（設計師測試中，2026-11-10 版）：兩者都 cover: 'stage'（三載具同高、Pad/Mob 左右裁），
-// 3-5 → 3-6 淡入、3-6 → 3-6v 硬切（注意：3-6 與影片首格構圖不同，硬切會跳）、3-6v 綁捲動 scrub、3-6v 播完硬切成全黑（「然而最後…」原地淡入淡出）、再硬切 4-1；
+// C1～C3 是整張不透明的插畫，以幻燈片交叉淡化串接（只有 2-1 有 zoom）。
+// 1-1～2-1 是直式（跟場景的 smart：手機 cover、平板桌機置中直欄）；
+// 2-2、3-1～3-6 是 1209 定稿的橫式圖（三載具共用），和後面的橫式影片 3-6v 一樣 cover: 'stage'（桌機滿版、Pad/Mob 高度頂滿左右裁）。
+// Figma 只有 1106 版手機直式分鏡，PC／Pad 的橫式構圖沿用 3-6 的規則，待設計確認（temp/1209-asset-swap-plan.md 批次 2）。
+// 3-5 → 3-6 淡入、3-6 → 3-6v 硬切（1209 版 3-6 與影片首格構圖相同）、3-6v 綁捲動 scrub、3-6v 播完硬切成全黑（「然而最後…」原地淡入淡出）、再硬切 4-1；
 // C4 是動畫師交的影片：捲到觸發點自動原速播放、播完接下一段，由 sequence 控制，影片之間硬切；三載具各一組檔（heroScene(device)）。
 // 文字在 Hero.vue 的 DOM overlay，與幻燈片同一條進度軸。設計師回饋（FEEDBACK_1 hero-2）：文字動態只有兩種——
 // 向上滾動（HERO_SCROLL：從畫面底下進來、往上滑走）與原地淡入淡出（HERO_TEXT）。
@@ -21,12 +23,6 @@ import type {
 
 const DIR = '/img/hero';
 
-/**
- * 有透明的靜態圖：fallback 是 png，其餘是 jpg（scripts/assets/optimize.mjs 依透明與否輸出）。
- * 路徑寫 fallback 檔名，usePaperScene 偵測到支援 webp 時換成 .webp（見 utils/webp.ts）
- */
-const ALPHA = new Set(['3-1', '3-6']);
-
 /** 首屏的第一張窗戶圖：Hero.vue 用它加 <link rel="preload">，場景也標成 priority，載完就開始畫 */
 export const HERO_FIRST_IMAGE = `${DIR}/1-1.jpg`;
 const W = 1080;
@@ -45,14 +41,20 @@ const range = (a: number, b: number): [number, number] => [at(a), at(b)];
 /** 硬切、隱藏用的極小進度差 */
 const EPS = 0.0001;
 
+/**
+ * 靜態圖都不透明，fallback 是 jpg（scripts/assets/optimize.mjs 依透明與否輸出；有透明會變 png，要改這裡）。
+ * 路徑寫 fallback 檔名，usePaperScene 偵測到支援 webp 時換成 .webp（見 utils/webp.ts）
+ */
 const image = (name: string, cellW = W, cellH = H, priority = false): SpriteConfig => ({
-  src: `${DIR}/${name}.${ALPHA.has(name) ? 'png' : 'jpg'}`,
+  src: `${DIR}/${name}.jpg`,
   priority: priority || undefined,
   frames: 1,
   cellW,
   cellH,
   anchor: CENTER,
 });
+/** 1209 定稿的橫式背景（交件 3840×2160 @2x，optimize.mjs 縮成 2000 寬）；比例 16:9，格子寫 1920×1080 */
+const wide = (name: string) => image(name, 1920, 1080);
 const video = (name: string, cellW = W, cellH = H): SpriteConfig => ({
   src: `${DIR}/${name}.mp4`,
   kind: 'video',
@@ -226,16 +228,17 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh'): SceneConfig => 
     slide('1-3', image('1-3'), { layer: 3, fadeIn: [136, 195.5], hideAt: 425 }),
     // C2 火焰延燒出窗外、佔滿畫面：2-1 從原尺寸 zoom in 到 1.6，2-2 原尺寸淡入
     slide('2-1', image('2-1'), { layer: 4, fadeIn: [323, 391], hideAt: 527, zoom: [[323, 1], [527, 1.6]] }),
-    slide('2-2', image('2-2'), { layer: 5, fadeIn: [459, 527], hideAt: 714 }),
+    // 2-2 起是橫式（1209 定稿）：不跟場景的 smart，cover 舞台；桌機在 2-1（置中直欄）→ 2-2 淡入時兩側黑邊被填滿
+    slide('2-2', wide('2-2'), { layer: 5, fadeIn: [459, 527], hideAt: 714, cover: 'stage' }),
     // C3 人物剪影往畫面中心走，被前景火焰遮住
-    slide('3-1', image('3-1'), { layer: 6, fadeIn: [629, 697], hideAt: 799 }),
-    slide('3-2', image('3-2'), { layer: 7, fadeIn: [731, 799], hideAt: 884 }),
-    slide('3-3', image('3-3'), { layer: 8, fadeIn: [816, 884], hideAt: 969 }),
-    slide('3-4', image('3-4'), { layer: 9, fadeIn: [901, 969], hideAt: 1054 }),
-    slide('3-5', image('3-5'), { layer: 10, fadeIn: [986, 1054], hideAt: 1207 }),
-    // 3-6 橫式靜態圖（1116 交件 C03-6）：從 3-5 淡入，在 V0 硬切成影片；和 3-6v 一樣不跟場景的 smart
-    slide('3-6', image('3-6', 1920, 1080), { layer: 11, fadeIn: [1139, 1207], hideAt: V0, cover: 'stage' }),
-    // 3-6v 橫式影片（1116 交件 C03 轉場火焰 firewave，重新編碼成逐格 keyframe 才能順暢 scrub）：
+    slide('3-1', wide('3-1'), { layer: 6, fadeIn: [629, 697], hideAt: 799, cover: 'stage' }),
+    slide('3-2', wide('3-2'), { layer: 7, fadeIn: [731, 799], hideAt: 884, cover: 'stage' }),
+    slide('3-3', wide('3-3'), { layer: 8, fadeIn: [816, 884], hideAt: 969, cover: 'stage' }),
+    slide('3-4', wide('3-4'), { layer: 9, fadeIn: [901, 969], hideAt: 1054, cover: 'stage' }),
+    slide('3-5', wide('3-5'), { layer: 10, fadeIn: [986, 1054], hideAt: 1207, cover: 'stage' }),
+    // 3-6：從 3-5 淡入，在 V0 硬切成影片
+    slide('3-6', wide('3-6'), { layer: 11, fadeIn: [1139, 1207], hideAt: V0, cover: 'stage' }),
+    // 3-6v 橫式影片（1209 定稿 C03 轉場火焰 firewave，重新編碼成逐格 keyframe（-g 1、crf 24）才能順暢 scrub）：
     // 前後硬切、捲動 scrub，播完切成全黑（背景）；不跟場景的 smart，桌機滿版、平板手機高度頂滿左右裁
     slide('3-6v', video('3-6', 1920, 1080), {
       layer: 12,
