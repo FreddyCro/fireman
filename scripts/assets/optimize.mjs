@@ -38,7 +38,7 @@ const PNG = { compressionLevel: 9, effort: 10 };
 /** 寬度上限（px，不放大）。預設 2000；版面上顯示很小的照片縮到「顯示寬 × 2」左右 */
 const DEFAULT_MAX_W = 2000;
 const MAX_W = {
-  'no-trapped/profile-chang': 800, // mob 欄寬 362、pad 以上 204
+  'no-trapped/profile-chang': 800, // 直式照，中文 168×204、英文 pc 194×236（交件 336 寬，不會縮）
   'no-trapped/meifu-1': 1000, // 相簿單張最寬 402（pc）
   'no-trapped/meifu-2': 1000,
 };
