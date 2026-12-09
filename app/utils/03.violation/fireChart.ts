@@ -9,6 +9,7 @@
 // 三個斷點共用同一套點陣、長條尺寸與時間軸，只有擺放位置不同（LAYOUTS）。座標都是該斷點的設計 px。
 
 import { ORANGE } from '../constants';
+import { SCROLL_TIMING } from '../scroll-timing';
 
 // ── 逐年資料：從原本 PinChart 的 diagram.svg 長條高度反推（800 件 = 336.04px，四捨五入可能差 1），與正式稿長條一致 ──
 // 以 desktop 稿為主：長條照稿上的高度，點陣照標籤總數（PERIODS）。
@@ -152,8 +153,8 @@ const PHASES = [
 ] as const;
 export type PhaseName = (typeof PHASES)[number][0];
 const TOTAL = PHASES.reduce((s, [, w]) => s + w, 0);
-/** 跑道高度（vh）：一個視窗高＋每單位權重 70vh（同 02） */
-export const TRACK_VH = Math.round(100 + TOTAL * 70);
+/** 跑道高度（vh）：一個視窗高＋每單位權重 SCROLL_TIMING.fireChartUnitVh（同 02） */
+export const TRACK_VH = Math.round(100 + TOTAL * SCROLL_TIMING.fireChartUnitVh);
 
 const RANGES = (() => {
   let acc = 0;

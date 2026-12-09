@@ -10,6 +10,7 @@
 //   點陣、殉職點的形狀與時間軸一律用 pc 的設計 px 定義，畫的時候依 layout 的 dots.scale／位置換算。
 
 import { ORANGE } from "../constants";
+import { SCROLL_TIMING } from "../scroll-timing";
 
 // ── 逐年資料：從設計稿 5 的向量反推（長條 7 人 = 295.137px、折線 7000 件 = 295.137px）──
 // ⚠️ 待編輯確認：2015–2025 火災加總 14234 與設計稿一致；2004–2014 加總 33381，與設計稿的 35085 不符。
@@ -195,8 +196,8 @@ const PHASES = [
 ] as const;
 export type PhaseName = (typeof PHASES)[number][0];
 const TOTAL = PHASES.reduce((s, [, w]) => s + w, 0);
-/** 跑道高度（vh）：一個視窗高＋每單位權重 70vh */
-export const TRACK_VH = Math.round(100 + TOTAL * 70);
+/** 跑道高度（vh）：一個視窗高＋每單位權重 SCROLL_TIMING.fireChartUnitVh */
+export const TRACK_VH = Math.round(100 + TOTAL * SCROLL_TIMING.fireChartUnitVh);
 
 /** 每段的起訖（0～1） */
 const RANGES = (() => {

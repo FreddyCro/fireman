@@ -14,6 +14,7 @@ import type { ChartLayout } from '~/utils/04.manpower/chartDots';
 import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import { gaClickButton } from '~/utils/tracking-event';
 import './ManpowerChart.scss';
 
@@ -198,7 +199,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
 
 <template>
   <div class="mp-chart">
-    <div ref="track" class="mp-chart__track" :style="{ '--steps': STAGES }">
+    <div ref="track" class="mp-chart__track" :style="{ '--steps': STAGES, '--step-vh': SCROLL_TIMING.manpower.chartStepVh }">
       <div class="mp-chart__stage">
         <div ref="box" class="mp-chart__box">
           <canvas ref="canvas" class="mp-chart__canvas" aria-hidden="true" />

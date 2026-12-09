@@ -1,6 +1,6 @@
 <!--
   04 屏東地圖 scrollytelling（設計稿 pc 2423:5543 → 2423:6234 → 2423:6247）。
-  跑道每格 100vh，舞台 sticky 100svh；分鏡見 stations.ts 的 PINGTUNG_BEATS（文字段落與動畫分開，換段先換字、再捲一格才動）。
+  跑道每格 SCROLL_TIMING.manpower.pingtungStepVh（vh），舞台 sticky 100svh；分鏡見 stations.ts 的 PINGTUNG_BEATS（文字段落與動畫分開，換段先換字、再捲一格才動）。
   地圖用鄉鎮界圖資畫屏東縣（useTaiwanTowns）：第一格看全縣、屏東市標橘；之後 viewBox 補間 zoom in 到屏東市，
   其他鄉鎮淡出、分隊點與人數淡入。動畫格：小圓點沿弧線在屏東／公館與建國之間移動，人數同步跳動並標增減，
   人數字級固定。往回捲反向播放。
@@ -26,6 +26,7 @@ import {
   STATION_IDS,
 } from '~/utils/04.manpower/stations';
 import type { StationId } from '~/utils/04.manpower/stations';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './ManpowerPingtung.scss';
 
 const props = defineProps<{
@@ -153,7 +154,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="track" class="mp-pingtung" :style="{ '--steps': PINGTUNG_BEATS.length }">
+  <div ref="track" class="mp-pingtung" :style="{ '--steps': PINGTUNG_BEATS.length, '--step-vh': SCROLL_TIMING.manpower.pingtungStepVh }">
     <div class="mp-pingtung__stage">
       <div class="mp-pingtung__inner">
         <div class="mp-pingtung__texts">

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { forLocale, isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './CaseStory.scss';
 
 interface ItemCopy {
@@ -82,8 +83,8 @@ const textEl = ref<HTMLElement | null>(null);
 const countEl = ref<HTMLElement | null>(null);
 const itemEls = ref<HTMLElement[]>([]);
 
-const textShown = useReveal(textEl, { threshold: 0.3 });
-const countShown = useReveal(countEl, { threshold: 0.3 });
+const textShown = useReveal(textEl, { threshold: SCROLL_TIMING.reveal.caseText });
+const countShown = useReveal(countEl, { threshold: SCROLL_TIMING.reveal.caseText });
 
 /** 目前 active 的 item index（null＝還沒捲到第一個素材） */
 const active = ref<number | null>(null);
@@ -106,7 +107,8 @@ const update = () => {
   // 不在畫面附近就不算
   if (rect.bottom < -vh || rect.top > vh * 2) return;
 
-  const mid = vh / 2;
+  // 觸發線（預設視窗中線）：素材跨過就 active；最後一張過線後，再捲 mid 的距離淡出完
+  const mid = vh * SCROLL_TIMING.focusLine;
   const media = itemEls.value
     .map((node) => ({ node, i: Number(node.dataset.index), it: props.layout.items[Number(node.dataset.index)]! }))
     .filter(({ it }) => isMedia(it));
