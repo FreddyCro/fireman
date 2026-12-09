@@ -4,8 +4,8 @@
 @use './ManpowerTokens' as *;
 
 .mp-pingtung {
-  // 跑道：一屏舞台（stable-svh，與舞台 100svh 同基準）＋每段一個畫面高（stable-vh）
-  height: calc(stable-svh(100) + var(--steps) * stable-vh(100));
+  // 跑道：一屏舞台（stable-svh，與舞台 100svh 同基準）＋每段 --step-vh（stable-vh，由元件帶入，見 utils/scroll-timing.ts）
+  height: calc(stable-svh(100) + var(--steps) * stable-vh(var(--step-vh)));
 
   &__stage {
     position: sticky;

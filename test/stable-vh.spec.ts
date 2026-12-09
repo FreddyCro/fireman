@@ -49,15 +49,15 @@ describe('原本是 svh 的地方用 stable-svh', () => {
     ],
     [
       'app/components/04.manpower/ManpowerChart.scss',
-      [`calc(${svh('100')} + var(--steps) * ${vh('80')})`, `min(560px, ${svh('90')})`, `min(720px, ${svh('92')})`],
+      [`calc(${svh('100')} + var(--steps) * ${vh('var(--step-vh)')})`, `min(560px, ${svh('90')})`, `min(720px, ${svh('92')})`],
     ],
     [
       'app/components/04.manpower/ManpowerIllustration.scss',
-      [`calc(${svh('100')} + var(--steps) * ${vh('80')})`, `calc(calc(${svh('100')}) - 240px)`],
+      [`calc(${svh('100')} + var(--steps) * ${vh('var(--step-vh)')})`, `calc(calc(${svh('100')}) - 240px)`],
     ],
     [
       'app/components/04.manpower/ManpowerPingtung.scss',
-      [`calc(${svh('100')} + var(--steps) * ${vh('100')})`, `(${svh('100')} - 300px) * 317 / 353`],
+      [`calc(${svh('100')} + var(--steps) * ${vh('var(--step-vh)')})`, `(${svh('100')} - 300px) * 317 / 353`],
     ],
     ['app/components/04.manpower/Manpower.scss', [`min(550px, ${svh('75')})`, `min(645px, ${svh('80')})`]],
     ['app/components/ui/BlurTitle.scss', [`min(560px, ${svh('75')})`, `min(707px, ${svh('80')})`, `min(566px, ${svh('75')})`]],

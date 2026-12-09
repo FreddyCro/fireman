@@ -4,7 +4,8 @@
 @use './ManpowerTokens' as *;
 
 .mp-illustration {
-  height: calc(stable-svh(100) + var(--steps) * stable-vh(80));
+  // 每段長度 --step-vh 由元件帶入（utils/scroll-timing.ts）
+  height: calc(stable-svh(100) + var(--steps) * stable-vh(var(--step-vh)));
 
   &__stage {
     position: sticky;

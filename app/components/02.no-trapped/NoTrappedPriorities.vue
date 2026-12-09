@@ -3,12 +3,14 @@
   同一語系的三張共用同一座標框（中文 370 寬、英文 491 寬），文字欄起點相同，所以同寬排就對齊。
 -->
 <script setup lang="ts">
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
+
 defineProps<{ data: { lead: string; items: { svg: string; title: string; sub: string }[] } }>();
 
 const assetUrl = useAssetUrl();
 // 捲到才一項一項淡入（mob 稿：1 → 2 → 3）
 const items = ref<HTMLElement[]>([]);
-const shown = useReveal(items, { threshold: 0.5 });
+const shown = useReveal(items, { threshold: SCROLL_TIMING.reveal.priorities });
 
 // 英文的 title 與 sub 相同，alt 不重複唸
 const altOf = (it: { title: string; sub: string }, i: number) =>

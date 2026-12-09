@@ -9,6 +9,7 @@
 import { COUNTRIES, COMPARE } from './staffing';
 import type { CountryId } from './staffing';
 import { ORANGE } from '../constants';
+import { SCROLL_TIMING } from '../scroll-timing';
 
 export const STAGES = 4;
 
@@ -196,7 +197,7 @@ export function stagePos(progress: number): number {
   const seg = Math.min(Math.floor(progress * STAGES), STAGES - 1);
   if (seg === 0) return 0;
   const local = progress * STAGES - seg;
-  return seg - 1 + Math.min(local / 0.55, 1);
+  return seg - 1 + Math.min(local / SCROLL_TIMING.manpower.chartMoveRatio, 1);
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);

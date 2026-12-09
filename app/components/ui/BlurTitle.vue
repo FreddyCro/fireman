@@ -14,6 +14,7 @@
 -->
 <script setup lang="ts">
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { PIN_TITLE_TRACK } from '~/utils/scroll-timing';
 import './BlurTitle.scss';
 
 const props = withDefaults(
@@ -56,10 +57,11 @@ const props = withDefaults(
     end: 'center 50%',
     pin: false,
     natural: false,
-    trackVh: 240,
-    clearAt: 0.45,
-    fadeInTo: 0.2,
-    fadeOutAt: 0.8,
+    // pin 模式的長度見 utils/scroll-timing.ts 的 SCROLL_TIMING.pinTitle
+    trackVh: PIN_TITLE_TRACK.trackVh,
+    clearAt: PIN_TITLE_TRACK.clearAt,
+    fadeInTo: PIN_TITLE_TRACK.fadeInTo,
+    fadeOutAt: PIN_TITLE_TRACK.fadeOutAt,
   },
 );
 

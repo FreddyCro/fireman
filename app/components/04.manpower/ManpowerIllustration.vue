@@ -20,6 +20,7 @@ import {
   squadPicSrc,
 } from '~/utils/04.manpower/illustration';
 import type { Camera, SquadPic } from '~/utils/04.manpower/illustration';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './ManpowerIllustration.scss';
 
 const props = defineProps<{ lines: string[] }>();
@@ -137,7 +138,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="track" class="mp-illustration" :style="{ '--steps': SQUAD_TRACK_WEIGHT }">
+  <div ref="track" class="mp-illustration" :style="{ '--steps': SQUAD_TRACK_WEIGHT, '--step-vh': SCROLL_TIMING.manpower.squadStepVh }">
     <figure class="mp-illustration__stage">
       <figcaption class="mp-illustration__lines">
         <p

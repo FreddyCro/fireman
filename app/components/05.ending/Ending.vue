@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { lineRootMargin, SCROLL_TIMING } from '~/utils/scroll-timing';
 import { webpOf } from '~/utils/webp';
 import { gaClickButton, gaSectionViewOnce } from '~/utils/tracking-event';
 import './Ending.scss';
@@ -66,8 +67,8 @@ const collage = ref<HTMLElement | null>(null);
 const hero = ref<HTMLElement | null>(null);
 const heroImg = ref<HTMLElement | null>(null);
 const photoEls = ref<HTMLElement[]>([]);
-// 上緣過視窗中線才淡入
-const shown = useReveal(photoEls, { rootMargin: '0px 0px -50% 0px', threshold: 0 });
+// 上緣過觸發線（預設視窗中線）才淡入
+const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.focusLine), threshold: 0 });
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);

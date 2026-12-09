@@ -5,6 +5,7 @@
   接在另一段原地淡出的 pin 段落後面時，由 section 的 scss 把跑道往上疊一個視窗高（見 usePinFade）。
 -->
 <script setup lang="ts">
+import { PIN_TEXT_TRACK } from '~/utils/scroll-timing';
 import './PinText.scss';
 
 const props = withDefaults(
@@ -21,7 +22,15 @@ const props = withDefaults(
     /** blur 模式：進度到此比例全清 */
     clearAt?: number;
   }>(),
-  { trackVh: 220, fadeInTo: 0.2, fadeOutAt: 0.8, blur: false, maxBlur: 10, clearAt: 0.45 },
+  // 長度見 utils/scroll-timing.ts 的 SCROLL_TIMING.pinText
+  {
+    trackVh: PIN_TEXT_TRACK.trackVh,
+    fadeInTo: PIN_TEXT_TRACK.fadeInTo,
+    fadeOutAt: PIN_TEXT_TRACK.fadeOutAt,
+    blur: false,
+    maxBlur: 10,
+    clearAt: PIN_TEXT_TRACK.clearAt,
+  },
 );
 
 const root = ref<HTMLElement | null>(null);
