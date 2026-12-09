@@ -1,5 +1,6 @@
-// 04 8 人小分隊插畫（ManpowerIllustration.vue）
-// 設計稿：說明在插畫上方、間距 20；插畫 pc 620×500、pad 520×520、mob 362×362（註記 2423:15392～15394）
+// 04 小分隊日常插畫（ManpowerIllustration.vue）
+// 設計稿：說明在插畫上方、間距 20；插畫正方形 pc 620、pad 520、mob 362
+// （分鏡註記 2945:865031 寫 mob 414，12/09 決定維持 362、與文字欄對齊）
 @use './ManpowerTokens' as *;
 
 .mp-illustration {
@@ -18,21 +19,24 @@
     height: 100svh;
     margin: 0;
     padding: 0 $mp-gutter;
+    // 說明與插畫同寬（設計稿 pc 兩者都 620、左緣對齊）：mob 362、pad 520、pc 620；
+    // 矮螢幕時一起縮，保留約 240px 給說明（英文最長約 4 行）與間距，說明不被擠出舞台
+    --mp-illus-max: 362px;
+    --mp-illus-w: min(100%, var(--mp-illus-max), calc(#{stable-svh(100)} - 240px));
+
+    @include rwd-min('tablet') {
+      --mp-illus-max: #{$mp-col-pad};
+    }
+
+    @include rwd-min('pc') {
+      --mp-illus-max: #{$mp-col-pc};
+    }
   }
 
   // 說明逐句疊在同一格
   &__lines {
     display: grid;
-    width: 100%;
-    max-width: 362px;
-
-    @include rwd-min('tablet') {
-      max-width: $mp-col-pad;
-    }
-
-    @include rwd-min('pc') {
-      max-width: $mp-col-pc;
-    }
+    width: var(--mp-illus-w);
   }
 
   &__line {
@@ -48,56 +52,53 @@
     }
   }
 
-  // 插畫：兩張疊在同一格原地淡入淡出
-  &__pics {
-    display: grid;
-    width: 100%;
-    max-width: 362px;
-    // 矮螢幕時讓插畫縮，說明不被擠出舞台
-    max-height: stable-svh(60);
+  // 插畫框：正方形、裁掉放大後超出的部分；鏡頭超出原圖邊緣時露出黑底（原圖邊緣本來就近黑）
+  &__frame {
+    position: relative;
+    overflow: hidden;
+    // 限制寬度而不是 max-height，框才會維持正方形（鏡頭換算以正方形為準）
+    width: var(--mp-illus-w);
     aspect-ratio: 1;
+    background: $mp-bg;
+  }
 
-    @include rwd-min('tablet') {
-      max-width: $mp-col-pad;
-    }
+  // 九張原圖疊在同一層，鏡頭是整層的 transform（style 由元件依鏡頭給，見 utils/04.manpower/illustration.ts）
+  &__layer {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
 
-    @include rwd-min('pc') {
-      max-width: $mp-col-pc;
-      aspect-ratio: 620 / 500;
-    }
+  // 每張圖一格，透明度與疊放順序由元件補間（交叉淡化）
+  &__pic {
+    position: absolute;
+    inset: 0;
 
     picture {
       display: contents;
 
-      // <source> 預設不是 display: none：外殼 contents 後每個 source 都會變成這個 grid 的一列，
-      // 和插畫分高度（UPic 每張有 pc／pad／mob 的 png＋webp 共 6 個 source）
+      // <source> 預設不是 display: none，避免變成排版格子
       > source {
         display: none;
       }
     }
   }
 
-  &__pic {
-    grid-area: 1 / 1;
+  &__img {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    opacity: 0;
-    transition: opacity $mp-fade;
+    object-fit: cover;
 
     // 蓋過 UPic 預設的 height: auto
     &.u-pic-img {
       height: 100%;
     }
-
-    &--active {
-      opacity: 1;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &__line,
-    &__pic {
+    &__line {
       transition: none;
     }
   }

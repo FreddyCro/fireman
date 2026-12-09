@@ -53,7 +53,7 @@ describe('原本是 svh 的地方用 stable-svh', () => {
     ],
     [
       'app/components/04.manpower/ManpowerIllustration.scss',
-      [`calc(${svh('100')} + var(--steps) * ${vh('80')})`, `max-height: calc(${svh('60')})`],
+      [`calc(${svh('100')} + var(--steps) * ${vh('80')})`, `calc(calc(${svh('100')}) - 240px)`],
     ],
     [
       'app/components/04.manpower/ManpowerPingtung.scss',

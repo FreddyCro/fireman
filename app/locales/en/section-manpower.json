@@ -28,15 +28,15 @@
     "by": "— Ray Hsienho Chang, Ph.D., U.S.-based disaster response expert"
   },
   "illustration": {
-    "_illustration": "8 人小分隊插畫，隨捲動切換；設計稿在第三、四句之間註記互動：[Interactive sequence: An incoming call reports a medical emergency or fire.]",
+    "_illustration": "1209 版分鏡七句的英譯（暫譯，待英文稿確認）；舊版 8 人小分隊的英文稿已不適用",
     "lines": [
-      "A Day at a Small Suburban Fire Station with Eight Firefighters",
-      "Three firefighters are on a scheduled rest break in the station’s sleeping quarters, leaving five on duty.",
-      "Two leave for a nighttime patrol.",
-      "One remains at the watch desk.",
-      "The remaining two take an ambulance out on a call.",
-      "Another fire is reported. No crew is immediately available to respond.",
-      "Firefighters must interrupt their rest to provide backup, compromising their recovery and physical and mental health."
+      "Take Taoyuan, where a fire station has an average of 27 firefighters. After those on leave are counted out, only nine are available for dispatch on a given day.",
+      "Outside of midday hours, one officer may be away at a meeting.",
+      "Two drive a fire engine to a distant maintenance depot for repairs.",
+      "One goes door to door promoting smoke alarms.",
+      "Two respond to a non-emergency ambulance call.",
+      "With one firefighter tied to the watch desk, as few as two may be left at the station to handle a fire.",
+      "Firefighters out in the field still count as available, but they can rarely reach a fire in the critical first minutes."
     ]
   },
   "deploy": {
