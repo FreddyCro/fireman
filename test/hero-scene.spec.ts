@@ -74,6 +74,13 @@ describe('hero 觸發點落在沒有文字的空檔', () => {
   it('說明文字（名單開頭）在 4-1 開始播後至少 80vh 才進場', () => {
     expect(vh(HERO_SCROLL.roll[0]) - vh(t1)).toBeGreaterThanOrEqual(80);
   });
+
+  it('捲得快時 4-1 被快轉，說明文字進場前一定播完（文字等 4-1 播完才顯示，不會晚出現在畫面中間）', () => {
+    const el = scene.elements.find((e) => e.id === '4-1')!;
+    const push = el.playback?.mode === 'trigger' ? el.playback.push : undefined;
+    expect(push?.[0]).toBeCloseTo(t1);
+    expect(push?.[1]).toBeLessThanOrEqual(HERO_SCROLL.roll[0]);
+  });
 });
 
 describe('hero 區段比影片長', () => {

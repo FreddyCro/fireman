@@ -121,6 +121,11 @@ const T1 = V1 + BLACK_LEN;
 /** 觸發 4-3（3 秒），硬切蓋掉 4-2 loop。區 0 拉到 400vh，參考紐時 6 秒影片配約 360vh */
 const T3 = T1 + 400;
 /**
+ * 4-1 說明文字＋名單開始從畫面底部進場。文字要等 4-1 播完才出現（c4Mid），
+ * 4-1 在這之前一定播完：捲得快時被捲動快轉（push），否則文字會晚出現、憑空冒在畫面中間
+ */
+const ROLL_IN = T1 + 80;
+/**
  * 4-3 最晚在這裡播完（火完全熄滅，約第 4 秒起全黑），標題從這裡開始淡入。
  * 捲得慢照原速播；捲得快時 4-3 被捲動往前快轉（push），捲到這裡一定已到最後一格
  */
@@ -151,7 +156,7 @@ export const HERO_SCROLL = {
   /** 氧氣面罩字幕：3-1 時頂端在 578px、3-2 在 283px、3-3 在 29px */
   mask: range(642, 938),
   /** 4-1 說明文字＋27 名＋殉職名單，片尾字幕式一起往上；可見與否另由 c4Mid 決定（4-1 播完才出現後面的文字） */
-  roll: range(T1 + 80, T3),
+  roll: range(ROLL_IN, T3),
 } satisfies Record<string, [number, number]>;
 
 export type HeroScrollCue = keyof typeof HERO_SCROLL;
@@ -248,7 +253,13 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh'): SceneConfig => 
       playback: { mode: 'scroll', range: range(V0, V1) },
     }),
     // C4：4-1 在 T1 從黑底硬切出現，越過 T1 後交給序列；4-2、4-3 完全由序列控制
-    slide('4-1', c4('4-1', d).sprite, { layer: 13, cutIn: T1, playback: { mode: 'trigger' }, cover: c4('4-1', d).cover }),
+    // 4-1 與 4-3 一樣：捲得快時 push 往前快轉，ROLL_IN 前一定播完，說明文字才會照位置從底部進場
+    slide('4-1', c4('4-1', d).sprite, {
+      layer: 13,
+      cutIn: T1,
+      playback: { mode: 'trigger', push: range(T1, ROLL_IN) },
+      cover: c4('4-1', d).cover,
+    }),
     slide('4-2', c4('4-2', d).sprite, { layer: 14, hidden: true, playback: { mode: 'loop' }, cover: c4('4-2', d).cover }),
     // 4-3 不是逐格 keyframe、不能 scrub，維持原速自動播；捲得快時 push 往前快轉，C4_END 前一定播完
     slide('4-3', c4('4-3', d).sprite, {

@@ -15,11 +15,18 @@ export interface PinFadeTiming {
   clearVh: number;
 }
 
+/**
+ * pin 段落原地淡入、原地淡出的長度（vh）：PinText、大標、02 火災圖表進退場共用。
+ * 第 3 步統一（原本 PinText 24、大標與 02 圖表 28）
+ */
+const PIN_FADE_VH = 28;
+
 export const SCROLL_TIMING = {
+  pinFadeVh: PIN_FADE_VH,
   /** ui/PinText：02 引言、段落之間的接續文字、03 接續文字 */
-  pinText: { fadeVh: 24, holdVh: 72, clearVh: 54 } satisfies PinFadeTiming,
+  pinText: { fadeVh: PIN_FADE_VH, holdVh: 72, clearVh: 54 } satisfies PinFadeTiming,
   /** ui/BlurTitle（pin 模式）：02、03、04 章節大標 */
-  pinTitle: { fadeVh: 28, holdVh: 84, clearVh: 63 } satisfies PinFadeTiming,
+  pinTitle: { fadeVh: PIN_FADE_VH, holdVh: 84, clearVh: 63 } satisfies PinFadeTiming,
 
   /** 02、03 火災圖表：時間軸權重 1 對應的捲動距離（各段權重見 utils/0x/fireChart.ts 的 PHASES） */
   fireChartUnitVh: 70,
