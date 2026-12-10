@@ -146,18 +146,18 @@
   }
 
   // 分隊標籤（設計稿 2423:6251，以 317 寬為準換算 cqw）：名稱 18/40、人數 Bold 35/40 橘色，底緣貼在點上方
-  // 左緣固定在點往左 38.5（設計稿 77 寬標籤置中時的左緣），不用 -50%，避免增減標註、位數變化改變寬度時整塊位移
   &__station {
     position: absolute;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     margin: 0;
     font-family: $mp-sans;
     white-space: nowrap;
     opacity: 0;
-    // 底緣往上 10.5（依設計稿截圖：人數字底在點中心上方約 16）
-    transform: translate(-12.15cqw, calc(-100% - 3.3cqw));
+    // 與白點水平置中（1210 設計回饋）；行框底緣在點中心上方 11.5（實測對齊設計稿 2423:6236 的字形位置）
+    // --label-dy：個別分隊的額外位移（stations.ts 的 STATION_LABEL_DY）
+    transform: translate(-50%, calc(-100% - 3.63cqw + var(--label-dy, 0px)));
     transition: opacity $mp-fade-slow;
     pointer-events: none;
   }
@@ -173,15 +173,12 @@
     color: $mp-text;
   }
 
-  // 人數增減標註，如 (+18)、(-9)；英文名稱後空一格
-  &__station-delta {
-    &:lang(en) {
-      margin-left: 0.25em;
-    }
-  }
-
   // 人數字級固定 35（不隨數字變化）
+  // 瀏覽器排 Bold 35/40 的字形比 Figma 低：往上移 8（只移字、不改行框），
+  // 與 __station 的底緣位移一起對齊設計稿 2423:6236 的字形間距：名稱底 → 人數頂 10、人數底 → 白點頂 16
   &__station-count {
+    position: relative;
+    top: -2.52cqw; // -8 / 317
     font-size: 11.04cqw; // 35 / 317
     font-weight: 700;
     line-height: 12.62cqw; // 40 / 317

@@ -24,6 +24,7 @@ import {
   STATION_BASE,
   STATION_COORDS,
   STATION_IDS,
+  STATION_LABEL_DY,
 } from '~/utils/04.manpower/stations';
 import type { StationId } from '~/utils/04.manpower/stations';
 import { SCROLL_TIMING } from '~/utils/scroll-timing';
@@ -89,8 +90,6 @@ const placeStyle = computed(() => {
 const counts = reactive<Record<StationId, number>>({ ...STATION_BASE });
 const flow = reactive({ p: 0 });
 let beatTl: gsap.core.Timeline | null = null;
-// 增減標註只在小圓點停下時顯示（移動中隱藏，結束才出現）
-const settled = ref(true);
 
 watch(beat, (b) => {
   if (!b.counts) return;
@@ -99,17 +98,13 @@ watch(beat, (b) => {
   if (reduced.value) {
     Object.assign(counts, b.counts);
     flow.p = p;
-    settled.value = true;
     return;
   }
-  if (flow.p !== p) settled.value = false;
   beatTl = gsap
-    .timeline({ onComplete: () => (settled.value = true) })
+    .timeline()
     .to(counts, { ...b.counts, duration: FLOW_DURATION, ease: 'power2.inOut' }, 0)
     .to(flow, { p, duration: FLOW_DURATION, ease: 'power1.inOut' }, 0);
 });
-
-const fmtDelta = (d: number) => `(${d > 0 ? '+' : ''}${d})`;
 
 const stations = computed(() =>
   STATION_IDS.map((id) => {
@@ -117,11 +112,12 @@ const stations = computed(() =>
     return {
       id,
       name: props.data.stations[id],
-      delta: settled.value ? beat.value.deltas[id] : undefined,
       count: Math.round(counts[id]),
       cx: pt[0],
       cy: pt[1],
-      style: cityView.value ? toPct(cityView.value, pt) : undefined,
+      style: cityView.value
+        ? { ...toPct(cityView.value, pt), '--label-dy': `${((STATION_LABEL_DY[id] ?? 0) / 317) * 100}cqw` }
+        : undefined,
     };
   }),
 );
@@ -196,10 +192,10 @@ onBeforeUnmount(() => {
             <span v-for="p in data.place" :key="p">{{ p }}</span>
           </p>
 
-          <!-- 第二段起：分隊名稱＋人數 -->
+          <!-- 第二段起：分隊名稱＋人數，與白點水平置中（1210 設計回饋） -->
           <p v-for="s in stations" :key="s.id" class="mp-pingtung__station" :style="s.style">
             <span class="mp-pingtung__station-name">
-              {{ s.name }}<span v-if="s.delta != null" class="mp-pingtung__station-delta">{{ fmtDelta(s.delta) }}</span>
+              {{ s.name }}
             </span>
             <span class="mp-pingtung__station-count">
               {{ data.count.replace('{count}', String(s.count)) }}

@@ -26,7 +26,7 @@ interface CaseCopy {
   title: string[];
   /** **…** 包起來的字＝重點（粗體白字） */
   body: string;
-  /** 殉職人數 SVG 檔名主幹，補 _pc／_pad／_mob.svg */
+  /** 殉職人數圖檔名主幹：pad／mob 補 _pad／_mob.svg，pc 補 _pc.png（1210 交件 2 倍圖） */
   countSvg: string;
   countAlt: string;
   items: Record<string, ItemCopy>;
@@ -182,7 +182,13 @@ onBeforeUnmount(() => {
           <picture ref="countEl" class="case-story__count" :class="{ 'case-story__count--shown': countShown[0] }">
             <source :media="MQ_MOB" :srcset="assetUrl(`${copy.countSvg}_mob.svg`)" />
             <source :media="MQ_PAD" :srcset="assetUrl(`${copy.countSvg}_pad.svg`)" />
-            <img class="case-story__count-img" :src="assetUrl(`${copy.countSvg}_pc.svg`)" :alt="copy.countAlt" />
+            <!-- pc 是 2 倍 PNG（1210 交件，SVG 文字在 pc 渲染不理想），用 2x 描述讓顯示尺寸＝原稿 -->
+            <img
+              class="case-story__count-img"
+              :src="assetUrl(`${copy.countSvg}_pc.png`)"
+              :srcset="`${assetUrl(`${copy.countSvg}_pc.png`)} 2x`"
+              :alt="copy.countAlt"
+            />
           </picture>
         </div>
       </div>

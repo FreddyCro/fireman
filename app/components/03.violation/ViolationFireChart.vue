@@ -46,6 +46,10 @@ const fmt = (n: number) => formatter.value.format(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
+const noteEl = ref<HTMLElement | null>(null);
+// 解除鎖定後下方訪談段落往上接：資料來源底緣 → 段落 40px（1210 設計回饋，見 usePinTail）
+const { tailStyle } = usePinTail(stage, noteEl);
 const progress = ref(0);
 // GA section_view：舞台被 pin，進度過 10% 才算看到圖表（見 useGaViewAt）
 useGaViewAt(progress, 'violation_firechart', 0.1);
@@ -146,9 +150,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="violation-fire-chart">
+  <div class="violation-fire-chart" :style="tailStyle">
     <div ref="track" class="violation-fire-chart__track" :style="{ '--track': TRACK_VH }">
-      <div class="violation-fire-chart__stage">
+      <div ref="stage" class="violation-fire-chart__stage">
         <div
           class="violation-fire-chart__frame"
           :style="{ width: `${L.frame.w}px`, height: `${L.frame.h}px`, '--scale': scale }"
@@ -220,6 +224,7 @@ onBeforeUnmount(() => {
               </span>
             </div>
             <p
+              ref="noteEl"
               class="violation-fire-chart__note"
               :style="{
                 left: `${L.chart.x}px`,

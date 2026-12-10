@@ -72,14 +72,31 @@ const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.foc
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
-watch(finaleSupport, (v) => v && gaSectionViewOnce('ending_support'));
+watch(finaleSupport, (v) => {
+  if (v) gaSectionViewOnce('ending_support');
+  playFire(v);
+});
 let finaleSt: ScrollTrigger | null = null;
 
 let ctx: gsap.Context | null = null;
 
-// 動態火：進入視窗才播，播完跳回 loop 起點
+// 動態火（1210 交件：從點火開始播一次，之後在 1 秒 07 格～4 秒 12 格＝片尾循環）：
+// 導購淡入（finaleSupport）時才從頭播；導購淡出就停下並倒回開頭，下次出現再看一次點火。
+// 影片元素在導購淡入前就進到視窗了（透明），所以不能用「進入視窗」當開播時機；IntersectionObserver 只負責離開視窗時暫停。
 const fireVideo = ref<HTMLVideoElement | null>(null);
 let fireIo: IntersectionObserver | null = null;
+let fireMotion = false;
+function playFire(show: boolean) {
+  const v = fireVideo.value;
+  if (!v || !fireMotion) return;
+  if (show) {
+    v.currentTime = 0;
+    void v.play().catch(() => {});
+  } else {
+    v.pause();
+    v.currentTime = 0;
+  }
+}
 const onFireEnded = () => {
   const v = fireVideo.value;
   if (!v) return;
@@ -151,11 +168,16 @@ onMounted(() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const v = fireVideo.value;
   if (v) {
+    fireMotion = true;
     fireIo = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) void v.play().catch(() => {});
-      else v.pause();
+      // 回到視窗：導購還在就接著播（不重頭，避免捲一下就重點一次火）
+      if (e?.isIntersecting) {
+        if (finaleSupport.value) void v.play().catch(() => {});
+      } else v.pause();
     });
     fireIo.observe(v);
+    // 重新整理時可能已經停在導購（finaleSupport 在這之前就成立了）
+    if (finaleSupport.value) playFire(true);
   }
   ctx = gsap.context(() => {
     // 以空位當 trigger，不受縮小定位的 transform 影響

@@ -1,6 +1,6 @@
 <!--
   03 工安違法事實。順序照設計稿 section3：
-  blur 大標 → 開頭段落（pin，設計稿 1121 新增）→ 屏東明揚案例 → 桃園敬鵬案例 → 消防年報段落
+  blur 大標 → 屏東明揚案例（1210 拿掉開頭段落） → 桃園敬鵬案例 → 消防年報段落
   → 工廠、倉庫圖表（捲動動畫 ViolationFireChart，pc／pad／mob 共用）→ 訪談段落
 -->
 <script setup lang="ts">
@@ -26,11 +26,6 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
       natural
       pin
     />
-    <PinText class="sec-violation__chain">
-      <div class="sec-violation__text sec-violation__text--pin">
-        <p>{{ str.opening }}</p>
-      </div>
-    </PinText>
     <CaseStory v-for="c in CASES" :key="c.id" v-ga-view="`violation_${c.id}`" :layout="c" :copy="caseCopy(c.id)" />
 
     <div class="sec-violation__text sec-violation__text--lead">

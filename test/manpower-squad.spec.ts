@@ -31,7 +31,10 @@ describe('分鏡設定', () => {
     });
   });
 
-  it('九張圖都有 webp 與 jpg', () => {
+  it('每張圖都有 webp 與 jpg', () => {
+    // 分鏡用到的圖（pic、loop、then）都要在 SQUAD_PICS 裡
+    const used = SQUAD_BEATS.flatMap((b) => [b.pic, b.loop, b.then].filter(Boolean));
+    for (const p of used) expect(SQUAD_PICS).toContain(p);
     for (const p of SQUAD_PICS) {
       expect(existsSync(pub(`${squadPicSrc(p)}.webp`)), p).toBe(true);
       expect(existsSync(pub(`${squadPicSrc(p)}.jpg`)), p).toBe(true);
