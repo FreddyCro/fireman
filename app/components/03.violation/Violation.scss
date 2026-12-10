@@ -15,14 +15,9 @@ $column: 620px;
     padding: 96px 40px;
   }
 
-  // 大標（ui/BlurTitle）原地淡入淡出，後面直接接原地淡入的導言，不留間距
+  // 大標（ui/BlurTitle）原地淡入淡出，之後直接接屏東案例（1210 拿掉開頭段落）
   &__title {
     margin: 0;
-  }
-
-  // 原地淡出 → 原地淡入的接續：跑道往上疊一個舞台高（同 NoTrapped.scss 的 __chain，說明見 usePinFade）
-  &__chain {
-    margin-top: stable-svh(-100);
   }
 
   // 內文段落：pad 稿 530 欄、pc 稿 620 欄，18/36、#f0f0f0
@@ -51,10 +46,6 @@ $column: 620px;
     }
   }
 
-  &__text--pin {
-    margin: 0 auto;
-  }
-
   // 圖表前的段落、圖表後的訪談段落：中文 mob 稿左右對齊，pad、pc 稿與英文靠左
   &__text--lead,
   &__text--after {
@@ -69,7 +60,7 @@ $column: 620px;
     }
   }
 
-  // 圖表後的訪談段落：跑道走完才捲上來
+  // 圖表後的訪談段落：資料來源底緣往下 40（ViolationFireChart 用 usePinTail 收掉舞台下方的空白，1210 設計回饋）
   &__text--after {
     margin-bottom: 0;
     padding-top: 40px;

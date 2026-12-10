@@ -3,7 +3,7 @@
 //   0 一位民眾：日本第 0 顆是大白點，其餘點藏在它身上
 //   1 日本：大白點縮成日本方塊第一格，其餘 723 顆從它身上展開到方塊各格（一列 30 點）
 //   2 日本 vs 台灣：日本方塊左移；台灣前 724 顆（白）從日本方塊複製滑到右邊，556 顆橘點從上方落下疊上去
-//   3 五國長條：全部重排成一列 10 點的長條、點變小；台灣保留白底＋橘頂；南韓、美國、新加坡從底部往上長出。
+//   3 五國長條：全部重排成一列 10 點的長條、點變小；台灣整條轉成橘色（1210 設計回饋）；南韓、美國、新加坡從底部往上長出。
 //     長條點數四捨五入到整列（barCount），頂端是平的矩形：多的點在轉場中縮小消失、不夠的補點從底部一起長出（數字標籤仍顯示實際值）
 // 設計師回饋：轉場不要扭動的感覺，直接位移——所有點同時出發、沿直線移到下一個位置（不錯開起跑時間）。
 import { COUNTRIES, COMPARE } from './staffing';
@@ -153,14 +153,15 @@ export function buildLayout(g: ChartGeom): ChartLayout {
     const s3r = extra ? 0 : r3;
     const s3a = extra ? 0 : 1;
     const isTwTop = id === tw.id && i >= jpCount && i < count; // 台灣多出來的橘點
-    const s3c = isTwTop ? 1 : 0;
+    // stage 3 台灣整條橘色（白底在重排成長條的同時轉橘），其他國家白色
+    const s3c = id === tw.id ? 1 : 0;
 
     if (i >= count) {
       // 長條補點：stage 3 才從長條底部長出
       set(stages[0]!, k, bx, baseline, 0, 0, 0);
       set(stages[1]!, k, bx, baseline, 0, 0, 0);
       set(stages[2]!, k, bx, baseline, 0, 0, 0);
-      set(stages[3]!, k, bx, by, r3, 1, 0);
+      set(stages[3]!, k, bx, by, r3, 1, s3c);
     } else if (id === jp.id || (id === tw.id && i < jpCount)) {
       // 日本，以及台灣的白底（stage 0、1 與日本同位置，stage 2 才滑開）
       const [x1, y1] = blockPos(g.w / 2, i, jpCount, BLOCK_COLS, pitch);

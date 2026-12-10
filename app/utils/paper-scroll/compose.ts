@@ -3,7 +3,7 @@
 // 交叉淡化用 'lighter'（premultiplied 顏色相加）把兩格依權重 (1 − mix, mix) 疊在透明的暫存 canvas 上，
 // 結果正好是兩格的線性內插：不透明 JPG 不會在中段變暗，透明 PNG 也不會殘留前一格的完整身影。
 // 再視需要 destination-in 乘上遮罩，最後以元素的 opacity 畫回主畫布。
-import { edgeMaskAlpha, type EdgeMaskConfig } from './edge-mask';
+import { edgeMaskCanvas, type EdgeMaskConfig } from './edge-mask';
 
 export interface ComposeLayer {
   source: CanvasImageSource;
@@ -33,14 +33,7 @@ export class Composer {
       this.masks.set(key, hit);
       return hit;
     }
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const ctx = c.getContext('2d')!;
-    const img = ctx.createImageData(w, h);
-    const alpha = edgeMaskAlpha(w, h, m);
-    for (let i = 0; i < alpha.length; i++) img.data[i * 4 + 3] = alpha[i]!;
-    ctx.putImageData(img, 0, 0);
+    const c = edgeMaskCanvas(w, h, m);
     this.masks.set(key, c);
     if (this.masks.size > CACHE_LIMIT) this.masks.delete(this.masks.keys().next().value!);
     return c;

@@ -1,6 +1,6 @@
 <!--
   02 無人受困的火場。順序照設計稿 section2：
-  導言（pin）→ 圖表（捲動動畫 NoTrappedFireChart，pc／pad／mob 共用）→ 過場（pin）→ blur 大標 → 「做與不做都兩難」（pin）→ 台中案例 → 張賢龢留學故事 → 受訪者卡 → 3 項應變順序 → 段落 → 引言（pin＋blur）→ 超哥故事捲動動畫 → 美福倉儲段落＋照片
+  導言（pin）→ 圖表（捲動動畫 NoTrappedFireChart，pc／pad／mob 共用）→ 過場（pin）→ blur 大標 → 台中案例（1210 拿掉「做與不做都兩難」導言） → 張賢龢留學故事 → 受訪者卡 → 3 項應變順序 → 段落 → 引言（pin＋blur）→ 超哥故事捲動動畫 → 美福倉儲段落＋照片
 -->
 <script setup lang="ts">
 import { CASES } from "~/utils/02.no-trapped/cases";
@@ -30,7 +30,7 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
 
     <!--
       重大火災 vs 殉職：捲動動畫（pc／pad／mob 共用）。
-      以下到 dilemma 都是原地淡入淡出、一段接一段（__chain 疊跑道，見 NoTrapped.scss）
+      以下到 blur 大標都是原地淡入淡出、一段接一段（__chain 疊跑道，見 NoTrapped.scss）
     -->
     <NoTrappedFireChart
       class="sec-no-trapped__chain"
@@ -57,13 +57,6 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
       natural
       pin
     />
-    <PinText class="sec-no-trapped__chain">
-      <div
-        class="sec-no-trapped__text sec-no-trapped__text--pin sec-no-trapped__text--wide"
-      >
-        <p>{{ str.dilemma }}</p>
-      </div>
-    </PinText>
     <CaseStory
       v-for="c in CASES"
       :key="c.id"

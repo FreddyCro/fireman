@@ -2,7 +2,7 @@
   04 各國消防員服務比（設計稿 pc 2423:5630＋旁邊狀態 2423:6578、2423:7940、2423:10049；pad 2423:26623；mob 2426:35）。
   跑道四段、舞台 sticky 100svh。圓點用 Canvas 逐顆畫，跟著捲動在四個 stage 之間連續移動（版面計算在 utils/04.manpower/chartDots.ts）：
     0 一位民眾 → 1 日本 724（大白點縮成第一格、其餘展開到方塊各格）→ 2 日本 vs 台灣（白底複製滑開、橘點落下疊上、+77%）
-    → 3 五國長條（重排成長條，台灣保留白底＋橘頂，其他三國從底部長出）
+    → 3 五國長條（重排成長條，台灣整條轉橘，其他三國從底部長出）
   轉場一律直接位移：所有點同時出發、沿直線移動，不錯開（設計師回饋：不要扭動的感覺）。
   文字（標題、國名、數字）留在 HTML、跟著同一套座標移動；畫面是裝飾，另附一份給螢幕閱讀器的文字版。
   圖下方接註解與資料來源（不 pin）。
@@ -33,11 +33,16 @@ const props = defineProps<{
 }>();
 
 const track = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
 const box = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const introDot = ref<HTMLElement | null>(null);
 const titleEl = ref<HTMLElement | null>(null);
 const { progress } = useStepTrack(track, STAGES);
+// 解除鎖定後註解往上接：圖框底 → 註解 40px（設計稿 pc 2423:5630 圖 720、註解在 760；1210 設計回饋，見 usePinTail）
+const NOTE_GAP = 40; // 同 $mp-gap-m
+const { tail } = usePinTail(stage, box);
+const noteStyle = computed(() => ({ marginTop: `${NOTE_GAP - tail.value}px` }));
 
 // 系統設定減少動態：不做轉場，直接停在各 stage
 const reduced = ref(false);
@@ -200,7 +205,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
 <template>
   <div class="mp-chart">
     <div ref="track" class="mp-chart__track" :style="{ '--steps': STAGES, '--step-vh': SCROLL_TIMING.manpower.chartStepVh }">
-      <div class="mp-chart__stage">
+      <div ref="stage" class="mp-chart__stage">
         <div ref="box" class="mp-chart__box">
           <canvas ref="canvas" class="mp-chart__canvas" aria-hidden="true" />
 
@@ -251,7 +256,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
       </div>
     </div>
 
-    <div class="mp-chart__note">
+    <div class="mp-chart__note" :style="noteStyle">
       <p>{{ data.note }}</p>
       <p>
         {{ data.sources.label }}<template v-for="(s, i) in sources" :key="s.id"

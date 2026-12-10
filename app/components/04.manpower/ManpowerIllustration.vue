@@ -1,9 +1,10 @@
 <!--
   04 小分隊日常插畫（設計稿 pc 2423:5598、pad 2423:26591、mob 2423:16354；分鏡 2945:865037）。
   跑道依 SQUAD_BEATS 的 weight 分段，舞台 sticky 100svh：說明在上（逐句淡入淡出）、插畫在下。
-  插畫是九張完整原圖疊在同一層，鏡頭（放大／橫移）是整層的 transform，換圖是疊層內的交叉淡化；
+  插畫是十張完整原圖疊在同一層，鏡頭（放大／橫移）是整層的 transform，換圖是疊層內的交叉淡化；
   兩張背景相同、套同一個 transform，橫移時背景始終對齊（見 utils/04.manpower/illustration.ts）。
   進段時依分鏡播一次（時間驅動，比照屏東地圖）：往下捲照設計的順序，往回捲或跳段直接補間到該段的狀態。
+  外框四邊做顆粒淡出（同超哥故事的 STAIR_EDGE），遮罩固定在框上、不跟鏡頭縮放，放大後邊緣也不會變銳利。
 -->
 <script setup lang="ts">
 import { gsap } from 'gsap';
@@ -20,12 +21,14 @@ import {
   squadPicSrc,
 } from '~/utils/04.manpower/illustration';
 import type { Camera, SquadPic } from '~/utils/04.manpower/illustration';
+import { STAIR_EDGE, edgeMaskCanvas } from '~/utils/paper-scroll/edge-mask';
 import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './ManpowerIllustration.scss';
 
 const props = defineProps<{ lines: string[] }>();
 
 const track = ref<HTMLElement | null>(null);
+const frame = ref<HTMLElement | null>(null);
 const { progress } = useStepTrack(track, 1);
 const active = computed(() => beatAt(progress.value));
 const beat = computed(() => SQUAD_BEATS[active.value]!);
@@ -48,10 +51,33 @@ let loopTl: gsap.core.Timeline | null = null;
 let onScreen = true;
 let io: IntersectionObserver | null = null;
 
-/** 把 pic 淡入到最上層，完成後其他圖歸零 */
-function fadeTo(t: gsap.core.Timeline, pic: SquadPic, duration: number, at: gsap.Position) {
+// ── 外框邊緣顆粒淡出：依框的裝置像素尺寸產生遮罩，轉成 blob URL 當 CSS mask-image（框改尺寸才重畫）──
+const maskUrl = ref('');
+let maskKey = '';
+let maskObs: ResizeObserver | null = null;
+function updateMask() {
+  const el = frame.value;
+  if (!el) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const size = Math.round(el.clientWidth * dpr);
+  const key = `${size}`;
+  if (!size || key === maskKey) return;
+  maskKey = key;
+  edgeMaskCanvas(size, size, STAIR_EDGE).toBlob((blob) => {
+    if (!blob || key !== maskKey) return;
+    if (maskUrl.value) URL.revokeObjectURL(maskUrl.value);
+    maskUrl.value = URL.createObjectURL(blob);
+  });
+}
+const frameStyle = computed(() => (maskUrl.value ? { '--mask': `url(${maskUrl.value})` } : undefined));
+
+/**
+ * 把 pic 淡入到最上層，完成後其他圖歸零。
+ * from：起始透明度，預設取建 timeline 當下的值；排在前一段淡化之後的（4-2）要給 0，當下的值可能是上一輪留下的 1
+ */
+function fadeTo(t: gsap.core.Timeline, pic: SquadPic, duration: number, at: gsap.Position, from = opacity[pic]) {
   t.call(() => (zIndex[pic] = ++zTop), [], at);
-  t.fromTo(opacity, { [pic]: opacity[pic] }, { [pic]: 1, duration, ease: 'none' }, '<');
+  t.fromTo(opacity, { [pic]: from }, { [pic]: 1, duration, ease: 'none', immediateRender: false }, '<');
   t.call(() => {
     for (const p of SQUAD_PICS) if (p !== pic) opacity[p] = 0;
   });
@@ -59,7 +85,7 @@ function fadeTo(t: gsap.core.Timeline, pic: SquadPic, duration: number, at: gsap
 
 /** 7-1 ↔ 7-2：loop 圖在上層淡入、停留、淡出，底下的 pic 一直是 1 */
 function startLoop(pic: SquadPic, loop: SquadPic) {
-  const { fade, loopHold } = SQUAD_TIMING;
+  const { loopFade: fade, loopHold } = SQUAD_TIMING;
   opacity[pic] = 1;
   zIndex[pic] = ++zTop;
   zIndex[loop] = ++zTop;
@@ -82,15 +108,16 @@ function snap(i: number) {
   const b = SQUAD_BEATS[i]!;
   stopAll();
   Object.assign(cam, b.cam);
-  for (const p of SQUAD_PICS) opacity[p] = p === b.pic ? 1 : 0;
-  zIndex[b.pic] = ++zTop;
+  const pic = b.then ?? b.pic;
+  for (const p of SQUAD_PICS) opacity[p] = p === pic ? 1 : 0;
+  zIndex[pic] = ++zTop;
 }
 
 watch(active, (next, prev) => {
   if (reduced.value) return snap(next);
   stopAll();
   const b = SQUAD_BEATS[next]!;
-  const { camera, fade, hold } = SQUAD_TIMING;
+  const { camera, fade, hold, swapFade } = SQUAD_TIMING;
   const ease = 'power2.inOut';
   const t = gsap.timeline({ onComplete: () => b.loop && startLoop(b.pic, b.loop) });
   tl = t;
@@ -117,6 +144,8 @@ watch(active, (next, prev) => {
     t.to(cam, { ...b.cam, duration: camera, ease }, 0);
     fadeTo(t, b.pic, fade, 0);
   }
+  // 4-1：到位後停 1 秒，自動換成 4-2（往回捲進這段也一樣先看到 4-1 再換）
+  if (b.then) fadeTo(t, b.then, swapFade, `>+${hold}`, 0);
 });
 
 onMounted(() => {
@@ -130,9 +159,14 @@ onMounted(() => {
     else loopTl?.pause();
   });
   io.observe(track.value);
+  updateMask();
+  maskObs = new ResizeObserver(updateMask);
+  if (frame.value) maskObs.observe(frame.value);
 });
 onBeforeUnmount(() => {
   io?.disconnect();
+  maskObs?.disconnect();
+  if (maskUrl.value) URL.revokeObjectURL(maskUrl.value);
   stopAll();
 });
 </script>
@@ -151,7 +185,7 @@ onBeforeUnmount(() => {
           {{ line }}
         </p>
       </figcaption>
-      <div class="mp-illustration__frame">
+      <div ref="frame" class="mp-illustration__frame" :class="{ 'mp-illustration__frame--masked': maskUrl }" :style="frameStyle">
         <div class="mp-illustration__layer" :style="layerStyle">
           <div
             v-for="pic in SQUAD_PICS"

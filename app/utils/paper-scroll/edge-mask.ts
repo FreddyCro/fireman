@@ -80,3 +80,16 @@ export function edgeMaskAlpha(w: number, h: number, m: EdgeMaskConfig): Uint8Cla
   return out;
 }
 
+
+/** w×h 的遮罩畫成 canvas（黑色、alpha＝遮罩）：canvas 合成用 destination-in，DOM 用 toBlob 當 CSS mask-image */
+export function edgeMaskCanvas(w: number, h: number, m: EdgeMaskConfig): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  const alpha = edgeMaskAlpha(w, h, m);
+  for (let i = 0; i < alpha.length; i++) img.data[i * 4 + 3] = alpha[i]!;
+  ctx.putImageData(img, 0, 0);
+  return c;
+}

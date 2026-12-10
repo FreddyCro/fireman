@@ -42,7 +42,6 @@ describe('原本是 svh 的地方用 stable-svh', () => {
 
   it.each([
     ['app/components/02.no-trapped/NoTrapped.scss', [`margin-top: calc(${svh('-100')})`]],
-    ['app/components/03.violation/Violation.scss', [`margin-top: calc(${svh('-100')})`]],
     [
       'app/components/05.ending/Ending.scss',
       [`max(0px, ${svh('50')} - var(--gear-below))`, `height: calc(${svh('var(--run)')})`],

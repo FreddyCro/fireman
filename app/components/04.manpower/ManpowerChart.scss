@@ -249,6 +249,7 @@
   &__note {
     box-sizing: border-box;
     width: 100%;
+    // margin-top 由元件依 usePinTail 給（圖框底 → 註解 40，收掉舞台下方空白）
     margin: $mp-gap-m auto 0;
     padding-inline: $mp-gutter;
     @include mp-note;

@@ -14,27 +14,25 @@ export const STATION_BASE: Record<StationId, number> = { pingtung: 37, gongguan:
  * 捲動分鏡（每格一段捲動）。文字段落與動畫分開：換到新段落時先只換文字，再捲一格才播人數跳動＋小圓點移動。
  * - text：顯示 locales pingtung.steps 的第幾段
  * - counts：null＝縣全圖、不顯示分隊；否則為該格的人數（數字跳動的目標）
- * - deltas：人數旁標的增減（如建國分隊(+18)）；小圓點移動中不顯示，移動結束才出現（設計稿 02、03 的中間格都沒有增減）
  * - flow：小圓點位置，'home'＝在屏東、公館（不顯示）、'jianguo'＝已移到建國
  */
 export interface PingtungBeat {
   text: number;
   counts: Record<StationId, number> | null;
-  deltas: Partial<Record<StationId, number>>;
   flow: 'home' | 'jianguo';
 }
 
 export const PINGTUNG_BEATS: PingtungBeat[] = [
   // 全縣總覽
-  { text: 0, counts: null, deltas: {}, flow: 'home' },
+  { text: 0, counts: null, flow: 'home' },
   // 01：zoom 到屏東市，建國分隊維持 0 人
-  { text: 1, counts: STATION_BASE, deltas: {}, flow: 'home' },
-  // 02（連續動作）：小圓點從屏東、公館移到建國，人數跳動並標增減
-  { text: 1, counts: { pingtung: 28, gongguan: 11, jianguo: 18 }, deltas: { pingtung: -9, gongguan: -9, jianguo: 18 }, flow: 'jianguo' },
+  { text: 1, counts: STATION_BASE, flow: 'home' },
+  // 02（連續動作）：小圓點從屏東、公館移到建國，人數跳動（1210 拿掉增減標註）
+  { text: 1, counts: { pingtung: 28, gongguan: 11, jianguo: 18 }, flow: 'jianguo' },
   // 換文字，維持 02
-  { text: 2, counts: { pingtung: 28, gongguan: 11, jianguo: 18 }, deltas: { pingtung: -9, gongguan: -9, jianguo: 18 }, flow: 'jianguo' },
-  // 03（連續動作）：小圓點跑回屏東、公館，人數恢復（不標增減）；移動結束後建國標 +18
-  { text: 2, counts: { pingtung: 37, gongguan: 20, jianguo: 18 }, deltas: { jianguo: 18 }, flow: 'home' },
+  { text: 2, counts: { pingtung: 28, gongguan: 11, jianguo: 18 }, flow: 'jianguo' },
+  // 03（連續動作）：小圓點跑回屏東、公館，人數恢復
+  { text: 2, counts: { pingtung: 37, gongguan: 20, jianguo: 18 }, flow: 'home' },
 ];
 
 /**
@@ -63,6 +61,9 @@ export const STATION_COORDS: Record<StationId, [number, number]> = {
   gongguan: [120.484536, 22.638065],
   jianguo: [120.4579, 22.6668],
 };
+
+/** 分隊標籤（名稱＋人數）相對白點的額外垂直位移，px＠317 寬地圖、正值往下；點本身不動（1210 設計回饋：建國下移 10） */
+export const STATION_LABEL_DY: Partial<Record<StationId, number>> = { jianguo: 10 };
 
 /** 地圖鏡頭：容器比例（設計稿 317×353）、邊距、zoom 時長 */
 export const PINGTUNG_CAMERA = {
