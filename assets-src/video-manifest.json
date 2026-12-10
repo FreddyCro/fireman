@@ -1,0 +1,14 @@
+{
+  "hero/3-6_mob.mp4": {
+    "from": "hero/3-6.mp4",
+    "src": "86f2cedc9d8337be",
+    "out": "e08e3ed6389cdc6d",
+    "crop": "832x1080",
+    "crf": 24,
+    "min": {
+      "vmaf": 91.61,
+      "ssim": 0.99697,
+      "psnr": 47.83
+    }
+  }
+}

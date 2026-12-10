@@ -2,13 +2,18 @@
 // 1. 判斷：直式手機用裁切版，橫拿的手機（寬 < 768 也算 mob）、pad、pc 用整張
 // 2. 幾何：用引擎的 stageCoverScale 算各種舞台下兩種設定看到的範圍（設計畫布座標），會用裁切版的都必須一樣
 // 3. 像素：拿實際檔案裁出可見範圍逐像素比對（只差重新壓縮的雜訊），裁切或檔案換錯就會失敗
+// 3-6v 影片的裁切版（scripts/assets/video.mjs）：逐格畫質要用 ffmpeg 解碼，由腳本驗證、把結果記在 assets-src/video-manifest.json；
+// 這裡確認檔案就是驗證過的那支（指紋）、結構（格數、時間戳、全 keyframe、色彩標記）和整支相同、幾何同上
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { HERO_MOB_CROP_ASPECT, heroMobCrop, heroScene } from '../app/utils/01.hero/scene';
+import { HERO_MOB_CROP_ASPECT, HERO_MOB_VIDEO, heroMobCrop, heroScene } from '../app/utils/01.hero/scene';
 import { deviceOfWidth } from '../app/utils/get-device';
 import { stageCoverScale } from '../app/utils/paper-scroll/scene';
 import type { SpriteConfig } from '../app/utils/paper-scroll/types';
+import { readMp4 } from './helpers/mp4';
 
 const WIDE = ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6'];
 const spriteOf = (id: string, mobCrop: boolean) => heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!.sprite;
@@ -56,6 +61,17 @@ describe('要不要載 mob 裁切版', () => {
     expect(heroMobCrop(deviceOfWidth(w), w, h)).toBe(false);
   });
 
+  it('3-6v 影片只有 mobCrop 時換成 3-6_mob.mp4，格子比 3:4 寬、高度和整支相同', () => {
+    const full = spriteOf('3-6v', false);
+    const crop = spriteOf('3-6v', true);
+    expect(full.src).toBe('/img/hero/3-6.mp4');
+    expect(crop.src).toBe('/img/hero/3-6_mob.mp4');
+    expect([crop.cellW, crop.cellH]).toEqual([HERO_MOB_VIDEO.w, HERO_MOB_VIDEO.h]);
+    expect(crop.cellW / crop.cellH).toBeGreaterThanOrEqual(HERO_MOB_CROP_ASPECT);
+    expect(crop.cellH).toBe(full.cellH);
+    expect(crop.loadFrom).toBe(full.loadFrom);
+  });
+
   it('場景只有 mobCrop 時換成 _mob 檔，格子比例同 HERO_MOB_CROP_ASPECT', () => {
     for (const id of WIDE) {
       expect(spriteOf(id, false).src).toBe(`/img/hero/${id}.jpg`);
@@ -67,9 +83,9 @@ describe('要不要載 mob 裁切版', () => {
   });
 });
 
-describe('幾何：會用裁切版的舞台，看到的範圍和整張橫式圖相同', () => {
-  const full = spriteOf('3-1', false);
-  const crop = spriteOf('3-1', true);
+describe.each(['3-1', '3-6v'])('幾何（%s）：會用裁切版的舞台，看到的範圍和整張橫式圖相同', (id) => {
+  const full = spriteOf(id, false);
+  const crop = spriteOf(id, true);
   const used = MOB_STAGES.filter((s) => heroMobCrop(deviceOfWidth(s.w), s.w, s.h));
 
   it('涵蓋到的舞台夠多（直式手機各種比例）', () => {
@@ -85,14 +101,16 @@ describe('幾何：會用裁切版的舞台，看到的範圍和整張橫式圖�
     expect(b[2]).toBeLessThanOrEqual(crop.cellW / 2 + 1e-6);
   });
 
-  // 反證：比 3:4 寬的舞台若用裁切版，畫面會被放大（所以這些舞台不能用）
-  it('比 3:4 寬的舞台用裁切版會不一樣（判斷有擋下來）', () => {
-    const wider = MOB_STAGES.filter((s) => s.w / s.h > HERO_MOB_CROP_ASPECT + 1e-6);
+  // 反證：比裁切版格子寬的舞台若用裁切版，畫面會被放大（所以判斷要擋在 3:4，格子不能比 3:4 窄）
+  it('比裁切版格子寬的舞台用裁切版會不一樣，判斷都有擋下來', () => {
+    const wider = MOB_STAGES.filter((s) => s.w / s.h > crop.cellW / crop.cellH + 1e-6);
     expect(wider.length).toBeGreaterThan(0);
     for (const s of wider) {
       expect(heroMobCrop(deviceOfWidth(s.w), s.w, s.h)).toBe(false);
       expect(visible(crop, s)[3]).toBeLessThan(visible(full, s)[3] - 1e-6);
     }
+    for (const s of MOB_STAGES.filter((s) => s.w / s.h > HERO_MOB_CROP_ASPECT + 1e-6))
+      expect(heroMobCrop(deviceOfWidth(s.w), s.w, s.h)).toBe(false);
   });
 });
 
@@ -155,5 +173,53 @@ describe('露餡：引擎取用的來源範圍不超出檔案', () => {
       const pr = width / (s.cellW * s.frames);
       expect(s.cellH * pr, ext).toBeLessThanOrEqual(height + 0.01);
     }
+  });
+});
+
+describe('3-6v 影片裁切版：檔案和驗證過的一致、結構和整支相同', () => {
+  const ROOT = resolve(__dirname, '../public/img');
+  const read = (key: string) => readFileSync(resolve(ROOT, key));
+  const sha = (buf: Buffer) => createHash('sha1').update(buf).digest('hex').slice(0, 16);
+  const manifest = JSON.parse(readFileSync(resolve(__dirname, '../assets-src/video-manifest.json'), 'utf8'));
+  const entry = manifest['hero/3-6_mob.mp4'];
+  const full = readMp4(read('hero/3-6.mp4'));
+  const crop = readMp4(read('hero/3-6_mob.mp4'));
+
+  // 整支換了沒重跑 video.mjs、或手動改了裁切版，都會在這裡失敗
+  it('指紋符合 video-manifest（裁切版是從目前的整支轉出、且通過逐格驗證的那支）', () => {
+    expect(entry.from).toBe('hero/3-6.mp4');
+    expect(sha(read('hero/3-6.mp4'))).toBe(entry.src);
+    expect(sha(read('hero/3-6_mob.mp4'))).toBe(entry.out);
+  });
+
+  // 同 scripts/assets/video.mjs 的 LIMITS（每一格、靜止畫面）
+  it('驗證時每格最低分數有過門檻', () => {
+    expect(entry.min.vmaf).toBeGreaterThanOrEqual(90);
+    expect(entry.min.ssim).toBeGreaterThanOrEqual(0.995);
+    expect(entry.min.psnr).toBeGreaterThanOrEqual(45);
+  });
+
+  it('格數、每格時長、片長、色彩標記、編碼都和整支相同（scrub 停在同一格、顏色一樣）', () => {
+    for (const k of ['codec', 'profile', 'color', 'timescale', 'duration', 'deltas', 'sampleCount', 'tracks'] as const)
+      expect(crop[k], k).toEqual(full[k]);
+    expect(crop.level).toBeLessThanOrEqual(full.level);
+    expect(crop.sampleCount).toBe(36);
+  });
+
+  it.each([
+    ['整支', full],
+    ['裁切版', crop],
+  ])('%s：每格都是 keyframe、moov 在 mdat 前面、只有影像軌', (_name, info) => {
+    expect(info.syncSamples).toBeNull();
+    expect(info.topLevel.indexOf('moov')).toBeLessThan(info.topLevel.indexOf('mdat'));
+    expect(info.tracks).toEqual([{ handler: 'vide' }]);
+  });
+
+  // 和圖片的「露餡」同一件事：引擎從檔案取 cellH × (檔案寬 / cellW) 高，不能超出檔案
+  it.each([false, true])('mobCrop=%s：檔案大小和格子一致，取用範圍不超出檔案', (mobCrop) => {
+    const s = spriteOf('3-6v', mobCrop);
+    const info = mobCrop ? crop : full;
+    expect([info.width, info.height]).toEqual([s.cellW, s.cellH]);
+    expect(s.cellH * (info.width / s.cellW)).toBeLessThanOrEqual(info.height + 0.01);
   });
 });

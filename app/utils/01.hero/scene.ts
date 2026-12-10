@@ -2,7 +2,7 @@
 // C1～C3 是整張不透明的插畫，以幻燈片交叉淡化串接（只有 2-1 有 zoom）。
 // 1-1～2-1 是直式（跟場景的 smart：手機 cover、平板桌機置中直欄）；
 // 2-2、3-1～3-6 是 1209 定稿的橫式圖，和後面的橫式影片 3-6v 一樣 cover: 'stage'（桌機滿版、Pad/Mob 高度頂滿左右裁）；
-// Mob 直式舞台只看得到中間，改載置中裁好的直式版（見 wide()、heroMobCrop()）。
+// Mob 直式舞台只看得到中間，改載置中裁好的直式版（見 wide()、wideVideo()、heroMobCrop()）。
 // Figma 只有 1106 版手機直式分鏡，PC／Pad 的橫式構圖沿用 3-6 的規則，待設計確認（temp/1209-asset-swap-plan.md 批次 2）。
 // 3-5 → 3-6 淡入、3-6 → 3-6v 硬切（1209 版 3-6 與影片首格構圖相同）、3-6v 綁捲動 scrub、3-6v 播完硬切成全黑（「然而最後…」原地淡入淡出）、再硬切 4-1；
 // C4 是動畫師交的影片：捲到觸發點自動原速播放、播完接下一段，由 sequence 控制，影片之間硬切；三載具各一組檔（heroScene(device)）。
@@ -72,6 +72,12 @@ export const heroMobCrop = (d: Device, w: number, h: number) => d === 'mob' && w
  */
 const wide = (name: string, crop: boolean) =>
   crop ? image(`${name}_mob`, 1080 * HERO_MOB_CROP_ASPECT, 1080) : image(name, 1920, 1080);
+/**
+ * 3-6v 的 mob 裁切版（scripts/assets/video.mjs DERIVED 置中裁出 832×1080，格子同檔案大小）。
+ * 比 3:4（810 寬）多一點，是為了寬度與置中位移都是 16 的倍數、壓縮區塊和原檔對齊；
+ * 格子比 3:4 寬，所以 heroMobCrop() 成立時看到的範圍一樣落在格子內，和整支橫式影片相同（test/hero-mob-crop.spec.ts）
+ */
+export const HERO_MOB_VIDEO = { w: 832, h: 1080 };
 const video = (name: string, cellW = W, cellH = H): SpriteConfig => ({
   src: `${DIR}/${name}.mp4`,
   kind: 'video',
@@ -80,6 +86,10 @@ const video = (name: string, cellW = W, cellH = H): SpriteConfig => ({
   cellH,
   anchor: CENTER,
 });
+
+/** 橫式影片：mobCrop 時載 <name>_mob（見 HERO_MOB_VIDEO） */
+const wideVideo = (name: string, crop: boolean) =>
+  crop ? video(`${name}_mob`, HERO_MOB_VIDEO.w, HERO_MOB_VIDEO.h) : video(name, 1920, 1080);
 
 /** 以下位置都是 vh */
 interface SlideOpts {
@@ -130,7 +140,7 @@ const V0 = 1275;
 /** 3-6v 的 scrub 長度：3.6 秒 36 格（10fps），約每 4vh 一格 */
 const V_LEN = 150;
 /**
- * 3-6v 開始下載的位置：V0 前 700vh（575vh，2-2 之後、3-1 淡入前）。影片 6.9MB，4G 約 5～6 秒；
+ * 3-6v 開始下載的位置：V0 前 700vh（575vh，2-2 之後、3-1 淡入前）。影片 6.9MB（mob 裁切版 2.9MB），4G 約 5～6 秒；
  * 700vh 一般閱讀要捲十幾秒，前面的幻燈片也已經載完、不會被它搶頻寬
  */
 const VIDEO_LOAD_FROM = V0 - 700;
@@ -268,8 +278,8 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
     slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [1139, 1207], hideAt: V0, cover: 'stage' }),
     // 3-6v 橫式影片（1209 定稿 C03 轉場火焰 firewave，重新編碼成逐格 keyframe（-g 1、crf 24）才能順暢 scrub）：
     // 前後硬切、捲動 scrub，播完切成全黑（背景）；不跟場景的 smart，桌機滿版、平板手機高度頂滿左右裁。
-    // 整頁最大的單一素材（6.9MB）：捲到 VIDEO_LOAD_FROM 才開始載，不跟前面的幻燈片、C4 影片搶頻寬
-    slide('3-6v', { ...video('3-6', 1920, 1080), loadFrom: at(VIDEO_LOAD_FROM) }, {
+    // 整頁最大的單一素材（6.9MB，mob 裁切版 2.9MB）：捲到 VIDEO_LOAD_FROM 才開始載，不跟前面的幻燈片、C4 影片搶頻寬
+    slide('3-6v', { ...wideVideo('3-6', mobCrop), loadFrom: at(VIDEO_LOAD_FROM) }, {
       layer: 12,
       cutIn: V0,
       hideAt: V1,
