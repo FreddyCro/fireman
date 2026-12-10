@@ -11,7 +11,7 @@
 | 超哥 pad | 10.9MB | 2.3MB | 4.5MB | 3.2MB |
 | 超哥 mob | 8.6MB | 1.5MB | 2.3MB | 1.8MB |
 | hero 靜態圖（webp） | 4.5MB，全部同時發請求 | 4.2MB，首屏先載、其餘依序載 | 3.3MB | pc／pad 2.2MB、mob 1.2MB |
-| hero `3-6.mp4` | 5.3MB | 5.3MB | 6.9MB，跟其他素材一起排隊 | 6.9MB，捲到 575vh 才開始載 |
+| hero `3-6.mp4` | 5.3MB | 5.3MB | 6.9MB，跟其他素材一起排隊 | 捲到 575vh 才開始載；pc／pad 6.9MB（不變）、直式 mob 改載裁切版 2.9MB |
 | `public/img` | 135MB | 55MB（webp ＋ fallback 兩份都算） | 59MB | 52MB |
 
 1209 換圖讓超哥的逃跑 6-1～6-3 變成滿版、多了腳踩水的暗角框，hero 2-2、3-1～3-6 換成 16:9 橫式，下載量回升；
@@ -117,16 +117,37 @@ hero 首屏的 `<link rel="preload">` 只 preload webp（帶 `type="image/webp"`
 - **hero 橫式圖在直式 mob 舞台改載裁切版**：直式手機高度頂滿、只看得到中間約 26%。`optimize.mjs` 的 `DERIVED` 從同一張原始檔置中裁成剛好 3:4 的 `<name>_mob`（843×1124；845×1126 差一點的比例會讓引擎取用的來源高度超出檔案、底部少畫一條縫），七張 1.8MB → 0.8MB。
   只在 mob 且舞台寬/高 ≤ 3:4 時用（`heroMobCrop()`）：mob 只看寬度，橫拿的手機（例 667×375）也算 mob，這時用裁切版會整個放大，所以載整張。
   `test/hero-mob-crop.spec.ts` 驗證：判斷規則、各種舞台下兩種設定看到的範圍相同（幾何）、實際檔案逐像素比對（jpg 與 webp，含剛好 3:4 的邊界）、引擎取用的來源範圍不超出檔案。故意改錯裁切比例或換錯檔，測試都會失敗。
-- **`3-6.mp4` 延後載入**：新的 firewave 6.9MB（還沒重壓，見下）。`SpriteConfig.loadFrom` 讓它捲到 575vh（3-6v 出現前 700vh）才開始載，不進依序佇列、不跟前面的幻燈片和 C4 影片搶頻寬。
+- **`3-6.mp4` 延後載入**：新的 firewave 6.9MB（重壓見「影片 mob 裁切版」）。`SpriteConfig.loadFrom` 讓它捲到 575vh（3-6v 出現前 700vh）才開始載，不進依序佇列、不跟前面的幻燈片和 C4 影片搶頻寬。
 - **收件改看內容**：`assets-src/optimize-manifest.json` 記每個輸出的指紋（原始檔與輸出的 sha1）。要不要重轉看指紋、不看 mtime；直接覆蓋 `public/img` 裡的舊圖會被認出來當成新交件（同名但副檔名不同的舊原始檔一併移除）。webp 被刪掉、但 fallback 還是上次的輸出時只重轉，不收件（否則會拿壓過的圖蓋掉原始檔）。底線開頭的資料夾（`_review/`）跳過。
 - **滿版元素的交叉淡化不經過暫存 canvas**：`cover` 元素的來源規定不透明，直接畫 A 再以 mix 疊 B；原本每幀要合成一張整個舞台裝置像素大小的暫存 canvas。
 - **清掉沒用到的素材**（約 5.5MB）：`manpower/pic04xx`、`manpower/map-*`、`ending/fire`、`ending/fire0101`、`violation/pic0205_en_mob`、`violation/pic0206a/b.svg`、`hero/pic0101a～c.svg`、`no-trapped/diagram.svg`，以及 PC 改用 PNG 後沒人用的 `number*_pc.svg`。點陣圖原始檔移到 `assets-src/img/_unused/`（optimize 不轉）。
 
 還沒做：
 
-- **`3-6.mp4` 重壓**：樣片在 `temp/3-6-samples/`（ffmpeg 用 `Downloads/ffmpeg-master-latest-win64-gpl-shared`，不在 PATH；原始交件檔已不在，從現有的 CRF 24 版重壓）。
-  建議 pc／pad 用 1080 CRF 26（5.6MB，SSIM 0.985）、mob 用置中裁切 832×1080 CRF 26（2.45MB）；CRF 28 顆粒變平、720p 放大後顆粒變粗，不採用。待設計確認。
 - **超哥 `LAZY_MARGIN`**：逃跑段在跑道 1700vh 之後，第一段 3 張到了就開始畫，暫時不放寬。
+
+## 影片 mob 裁切版（`3-6_mob.mp4`）
+
+3-6v 和 hero 橫式圖一樣，直式 mob 舞台只看得到中間。`scripts/assets/video.mjs`（`pnpm assets:video`）從 `public/img/hero/3-6.mp4` 置中裁出 832×1080，6.9MB → 2.9MB；`heroMobCrop()` 成立時載它（和圖片同一個判斷，轉向跨過 3:4 時 hero 重新掛載）。
+
+- **pc／pad 不重壓**：原始交件檔已不在，只能從現有的 CRF 24 版重壓。scrub 停下來時每一格都是靜止畫面，所以用「靜止畫面」的逐格分數比（VMAF 把每格重複一次，讓動態遮蔽不作用）：
+
+  | 重壓 | 大小 | 每格最低 VMAF／SSIM／PSNR |
+  | --- | --- | --- |
+  | 原檔 | 6.93MB | — |
+  | CRF 24（同原檔） | 6.67MB | 91.7／0.998／48.3 dB |
+  | CRF 26 | 5.97MB | 83.1／0.995／41.6 dB |
+
+  和原檔同 CRF 是最接近原檔的設定（比 CRF 20、22 還接近），但幾乎沒變小；CRF 26 才省 1MB，畫質掉得量得出來。換不到值得的大小，維持原檔。
+- **裁 832 而不是 810（3:4）**：寬度和置中位移（544）都是 16 的倍數，壓縮區塊和原檔對齊、重壓損失最小。格子比 3:4 寬，判斷成立時看到的範圍一樣落在格子內。CRF 24 和原檔相同。
+- **驗證機制**（任何一項不過就不寫入）：
+  - `video.mjs`（需要 ffmpeg，`FFMPEG` 環境變數指到執行檔；這台在 `Downloads/ffmpeg-master-latest-win64-gpl-shared/bin`）：結構和原檔相同（編碼、profile、色彩標記、格數、每格時間戳、全部 keyframe、沒有音軌）；和原檔裁同一塊逐格比，每格 VMAF ≥ 90、SSIM ≥ 0.995、PSNR ≥ 45 dB（實測 91.6／0.997／47.8）；對照組把原檔裁切位置偏 4px，SSIM 要明顯掉（0.995 → 0.78），證明分得出裁錯位置。報告和頭中尾三格的並排比對圖在 `temp/video-verify/`。通過後把指紋與分數記在 `assets-src/video-manifest.json`。
+    反向驗證：CRF 26、裁切偏 4px、不是全 keyframe、改成 30fps 四種都會被擋下，`public` 和清單都不會被改。
+  - `test/hero-mob-crop.spec.ts`（不需要 ffmpeg，直接讀 mp4 結構）：兩支的指紋符合清單（整支換了沒重跑、或手動改了裁切版都會失敗）、格數／每格時長／色彩／編碼相同、全 keyframe、moov 在前、只有影像軌、檔案大小和格子一致；幾何同圖片（各種舞台下看到的範圍相同，比裁切格子寬的舞台判斷都有擋下）。
+  - 瀏覽器（Chrome）：解碼兩支逐格比可見範圍，同一格平均差最多 0.78（0～255），錯一格至少 14。
+    引擎端到端：同一個 400×860 直式舞台，分別強制用裁切版與整支，在 3-6v 的 11 個捲動位置讀 canvas 比，平均差 0～0.66（相鄰兩個位置之間約 58）；兩種設定各只請求自己的那支。
+    （Chrome 視窗在背景時 rAF 被節流，畫面要很久才追上捲動位置；要在 iframe 裡對頁面的 gsap 呼叫 `ticker.lagSmoothing(0)`，擷取結果才穩定）
+- 換新的 `3-6.mp4` 後要重跑 `pnpm assets:video`，否則測試會因指紋不符失敗。
 
 ## 交新圖的流程
 

@@ -9,6 +9,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "assets:optimize": "node scripts/assets/optimize.mjs",
+    "assets:video": "node scripts/assets/video.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
