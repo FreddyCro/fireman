@@ -1,13 +1,13 @@
 <!-- 「消防員之死」捲動動畫，原為 fire-story POC 的 C 版（paced）。分鏡與時間軸在 utils/01.hero/scene.ts。 -->
 <script setup lang="ts">
 import { deviceOfWidth, type Device } from '~/utils/get-device';
-import type { SequenceState } from '~/utils/paper-scroll/sequence';
+import { webpOf } from '~/utils/webp';
 import {
   HERO_FIRST_IMAGE,
+  HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
-  c4Done,
   c4Mid,
-  exitPresence,
+  heroMobCrop,
   heroScene,
   type HeroLocale,
   presence,
@@ -22,18 +22,29 @@ const str = useCopy().hero;
 // 設計師回饋（FEEDBACK_1 hero-1）：第一張窗戶圖 preload，免得一進站畫面全黑。場景也把它標成 priority，載到就開始畫
 const assetUrl = useAssetUrl();
 useHead({
-  link: [{ rel: 'preload', as: 'image', href: assetUrl(HERO_FIRST_IMAGE), fetchpriority: 'high', type: 'image/webp' }],
+  // 只 preload webp（type 讓不支援的瀏覽器跳過）；不支援的走 fallback，由場景自己載
+  link: [{ rel: 'preload', as: 'image', href: assetUrl(webpOf(HERO_FIRST_IMAGE)), fetchpriority: 'high', type: 'image/webp' }],
 });
 
 // C4 影片三載具各一組。hero 在首屏，不能 prerender 先掛 pc 再換（會白載 pc 素材）：
 // client 在 setup 就依寬度決定；場景只影響 canvas，不影響 DOM，hydration 不會不一致。之後跨斷點才重掛
 // 標題影片依語系選檔（沒有動態切換語系，換語系＝換頁）
-const device = ref<Device>(import.meta.client ? deviceOfWidth(document.documentElement.clientWidth) : 'pc');
+// 橫式幻燈片在直式的 mob 舞台載裁切版（heroMobCrop）；手機轉向跨過 3:4 時跟跨斷點一樣重掛
+const viewportState = () => {
+  const { clientWidth: w, clientHeight: h } = document.documentElement;
+  const d = deviceOfWidth(w);
+  return { device: d, mobCrop: heroMobCrop(d, w, h) };
+};
+const initial = import.meta.client ? viewportState() : { device: 'pc' as Device, mobCrop: false };
+const device = ref<Device>(initial.device);
+const mobCrop = ref(initial.mobCrop);
 const { locale } = useI18n();
 const heroLocale: HeroLocale = locale.value === 'en' ? 'en' : 'zh';
-const scene = computed(() => heroScene(device.value, heroLocale));
+const scene = computed(() => heroScene(device.value, heroLocale, mobCrop.value));
 const onResize = () => {
-  device.value = deviceOfWidth(document.documentElement.clientWidth);
+  const s = viewportState();
+  device.value = s.device;
+  mobCrop.value = s.mobCrop;
 };
 onMounted(() => window.addEventListener('resize', onResize));
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));
@@ -43,8 +54,6 @@ const debug = ref(false);
 onMounted(() => {
   debug.value = new URLSearchParams(location.search).has('debug');
 });
-
-type Seq = SequenceState | null;
 
 // 設計師回饋（FEEDBACK_1 hero-2）：文字動態只有兩種
 
@@ -60,20 +69,19 @@ const fadeStyle = (cue: HeroCue, p: number) => {
   return { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
 };
 
-/**
- * 教訓文字。進場不看進度：4-3 播完後由外層 .sec-hero__lesson--on 的 CSS transition 在原地淡入
- * （不靠每幀重繪，停著不捲也會出現），這裡只負責跟著捲動退場。
- */
-const lessonStyle = (p: number, seq: Seq) => {
-  const v = c4Done(seq) ? exitPresence('lesson', p) : 0;
-  return { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
-};
 
 </script>
 
 <template>
   <section id="hero" class="sec-hero">
-    <PaperStage :key="device" :scene="scene" :track-vh="HERO_TRACK_VH" :debug="debug">
+    <!-- GA：標題影片淡入完成（HERO_TITLE_SCRUB 起點）才算看到標題 -->
+    <PaperStage
+      :key="`${device}-${mobCrop}`"
+      :scene="scene"
+      :track-vh="HERO_TRACK_VH"
+      :debug="debug"
+      :ga-view="{ term: 'hero_title', at: HERO_TITLE_SCRUB[0] }"
+    >
       <template #default="{ progress, sequence }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">
           <p class="sec-hero__incident-date">{{ str.incident.date }}</p>
@@ -95,13 +103,6 @@ const lessonStyle = (p: number, seq: Seq) => {
               <span class="sec-hero__roll-date">{{ p.date }}</span>
             </li>
           </ul>
-        </div>
-        <div class="sec-hero__lesson" :class="{ 'sec-hero__lesson--on': c4Done(sequence) }">
-          <div class="sec-hero__line sec-hero__line--lesson" :style="lessonStyle(progress, sequence)">
-            <p v-for="(para, i) in str.lesson" :key="i" class="sec-hero__lesson-para">
-              <span v-for="l in para" :key="l" class="sec-hero__lesson-text">{{ l }}</span>
-            </p>
-          </div>
         </div>
         <!-- 畫面上的標題是場景裡的影片（scene.ts title），這裡只留給螢幕閱讀器與 SEO -->
         <h1 class="sec-hero__title">{{ str.pageTitle }}</h1>

@@ -4,7 +4,7 @@
   text-align: center;
 
   &--pin {
-    height: calc(var(--track) * 1vh);
+    height: stable-vh(var(--track));
   }
 
   &__stage {
@@ -47,12 +47,12 @@
     display: block;
     width: 100%;
     height: auto;
-    max-height: min(560px, 75svh);
+    max-height: min(560px, stable-svh(75));
     object-fit: contain;
     will-change: filter;
 
     @include rwd-min('tablet') {
-      max-height: min(707px, 80svh);
+      max-height: min(707px, stable-svh(80));
     }
   }
 
@@ -65,7 +65,7 @@
   &--natural &__img {
     width: auto;
     max-width: 100%;
-    max-height: min(566px, 75svh);
+    max-height: min(566px, stable-svh(75));
     margin: 0 auto;
 
     @include rwd-min('tablet') {

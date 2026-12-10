@@ -33,7 +33,8 @@ export const FIRE_COUNTS: Record<string, number> = FIRE_COUNTS_JSON;
 /**
  * 消防分隊據點：app/assets/data/manpower-stations.json，由「各縣市消防分隊分布.xlsx」
  * （屏東縣、新北市、桃園市、臺中市四個分頁）轉出：經緯度取 6 位小數，同一座標（大隊部與中隊同棟）只留一筆。
- * 共 216 筆：屏東 38、新北 82、桃園 42、台中 54。
+ * 共 215 筆：屏東 38、新北 82、桃園 42、台中 53。
+ * 設計師回饋（1203）：刪掉台中「大肚分隊02」（沙田路三段 165 號，120.543713／24.157872），那是警察局不是消防分隊；剩下的一筆改名「大肚分隊」。
  */
 export { default as FIRE_STATIONS } from '~/assets/data/manpower-stations.json';
 export type FireStation = { county: string; name: string; lon: number; lat: number };

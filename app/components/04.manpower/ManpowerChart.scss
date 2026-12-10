@@ -1,14 +1,16 @@
 // 04 各國消防員服務比（ManpowerChart.vue；圓點版面在 utils/04.manpower/chartDots.ts）
 // 設計稿：圖表 pc 720×720、pad 620×704（PC、PAD 規格相同）、mob 362 寬；圖表→註解 40
 // 字級（註記 2430:3085～2431:3094）：intro 小標 20/60、問句 30/60（pad 32、mob 25/40）、一位民眾 20/60（pad、mob 18）；
-// 標題 20/60；國家＋人 30/60、大數字 72；長條國名 20/60、數字 32/50、單位 16 50%
+// 標題見 __title；國家＋人 30（pad 32、mob 25）、大數字 72（mob 42）；長條國名 20（英文 mob 16）、數字 32、單位 16 50%
+// （1203 稿 2v2～4v2；國名、數字字級表在 ManpowerChart.vue 的 FONT）
 // 國名、數字的字級由元件依捲動內插（大字 → 長條小字），這裡只給行高與顏色。
 // chartDots.ts 的 metrics() 依這裡的行高算點的可用高度，改行高要一起改。
 @use './ManpowerTokens' as *;
 
 .mp-chart {
   &__track {
-    height: calc(100svh + var(--steps) * 80vh);
+    // 每段長度 --step-vh 由元件帶入（utils/scroll-timing.ts）
+    height: calc(stable-svh(100) + var(--steps) * stable-vh(var(--step-vh)));
   }
 
   &__stage {
@@ -27,7 +29,7 @@
     position: relative;
     width: 100%;
     max-width: 362px;
-    height: min(560px, 90svh);
+    height: min(560px, stable-svh(90));
     font-family: $mp-sans;
     color: $mp-text;
     text-align: center;
@@ -35,12 +37,12 @@
 
     @include rwd-min('tablet') {
       max-width: $mp-wide-pad;
-      height: min(704px, 92svh);
+      height: min(704px, stable-svh(92));
     }
 
     @include rwd-min('pc') {
       max-width: $mp-chart-pc;
-      height: min(720px, 92svh);
+      height: min(720px, stable-svh(92));
     }
   }
 
@@ -78,6 +80,11 @@
     @include rwd-min('tablet') {
       font-size: 20px;
     }
+
+    // 英文稿 20/30（mob 18/30）、字距 10%
+    &:lang(en) {
+      letter-spacing: 0.1em;
+    }
   }
 
   &__intro-question {
@@ -93,6 +100,14 @@
     @include rwd-min('pc') {
       font-size: 30px;
     }
+
+    // 英文稿 pc、pad 都 30/40
+    &:lang(en) {
+      @include rwd-min('tablet') {
+        font-size: 30px;
+        line-height: 40px;
+      }
+    }
   }
 
   &__person {
@@ -107,6 +122,13 @@
     @include rwd-min('pc') {
       font-size: 20px;
     }
+
+    // 英文稿 pad 也是 20
+    &:lang(en) {
+      @include rwd-min('tablet') {
+        font-size: 20px;
+      }
+    }
   }
 
   // Canvas 畫大白點，這裡只佔 54×54 的位置
@@ -116,19 +138,33 @@
   }
 
   // ── stage 1～3 ──
+  // 標題：中文 mob 25/40、pad 20/60、pc 20/50；英文 mob 18/30、pad 以上 20/30。字距都 10%
   &__title {
     position: absolute;
     top: 30px;
     right: 0;
     left: 0;
     margin: 0;
-    font-size: 18px;
-    line-height: 30px;
+    font-size: 25px;
+    line-height: 40px;
     letter-spacing: 0.1em;
 
     @include rwd-min('tablet') {
       font-size: 20px;
       line-height: 60px;
+    }
+
+    @include rwd-min('pc') {
+      line-height: 50px;
+    }
+
+    &:lang(en) {
+      font-size: 18px;
+      line-height: 30px;
+
+      @include rwd-min('tablet') {
+        font-size: 20px;
+      }
     }
   }
 
@@ -156,15 +192,22 @@
   }
 
   &__unit {
-    margin-left: 4px;
+    margin-left: 0.13em; // 約 4px，跟著單位字級縮到 0
+
+    // 數字左邊的隱形單位，讓數字本身對國名置中
+    &--ghost {
+      margin-right: 0.13em;
+      margin-left: 0;
+      visibility: hidden;
+    }
   }
 
-  // +77%：台灣橘點頂端上方
+  // +77%：台灣橘點頂端上方；mob 25/35、pad 以上 30（行高 40 讓位置不動）
   &__diff {
     position: absolute;
     margin: 0;
-    font-size: 22px;
-    line-height: 30px;
+    font-size: 25px;
+    line-height: 35px;
     color: $mp-accent;
     white-space: nowrap;
     transform: translate(-50%, calc(-100% - 8px));
@@ -175,19 +218,19 @@
     }
   }
 
-  // 長條下方靠左
+  // 長條下方：mob 靠內容欄左緣；pad 以上貼著日本長條，left／top 由元件依長條位置給
   &__unit-note {
     position: absolute;
     bottom: 12px;
     left: 0;
     margin: 0;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 16px;
+    line-height: 25px;
     color: $mp-muted;
+    white-space: nowrap;
 
     @include rwd-min('tablet') {
-      left: 30px;
-      font-size: 16px;
+      bottom: auto;
       line-height: 24px;
     }
   }
@@ -206,6 +249,7 @@
   &__note {
     box-sizing: border-box;
     width: 100%;
+    // margin-top 由元件依 usePinTail 給（圖框底 → 註解 40，收掉舞台下方空白）
     margin: $mp-gap-m auto 0;
     padding-inline: $mp-gutter;
     @include mp-note;

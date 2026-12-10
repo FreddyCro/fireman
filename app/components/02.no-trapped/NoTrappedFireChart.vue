@@ -1,35 +1,35 @@
 <!--
-  02 重大火災 vs 殉職人數：pc 版捲動動畫（設計稿 CH 2726:218165，只有 pc；平板、手機沿用 ui/PinChart）。
-  跑道 sticky 100svh，舞台是 1280×720 的設計座標，依視窗高度等比縮小。
-  舞台頭尾原地淡入、淡出（時間軸的 enter／exit 段），前後接的都是原地淡入淡出的段落（NoTrapped.scss 的 __chain-pc）。
+  02 重大火災 vs 殉職人數捲動動畫，pc／pad／mob 共用（pc 設計稿 CH 2726:218165；pad、mob 照 03 圖表的規則延伸，見 utils）。
+  跑道 sticky 100svh，舞台是該斷點的設計 frame（1280／768／414 × 720），依視窗等比縮小。
+  舞台頭尾原地淡入、淡出（時間軸的 enter／exit 段），前後接的都是原地淡入淡出的段落（NoTrapped.scss 的 __chain）。
   點、長條、折線用 Canvas 畫（3 萬多顆點），文字留在 HTML 跟著同一套座標；
   時間軸與版面在 utils/02.no-trapped/fireChart.ts。
 -->
 <script setup lang="ts">
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { gsap } from 'gsap';
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap } from "gsap";
 import {
   buildFireDots,
   CHART,
+  chartPan,
   clamp01,
-  COMPARE,
   countsAt,
   deathH,
   DEATHS,
   drawFireChart,
   FIRES,
-  FRAME,
+  LAYOUTS,
   lerp,
   PERIODS,
   snapReduced,
   stateAt,
-  TEXT_TOP,
   TRACK_VH,
   YEARS,
-} from '~/utils/02.no-trapped/fireChart';
-import type { FireDots } from '~/utils/02.no-trapped/fireChart';
-import { PC_BREAKPOINTS } from '~/utils/constants';
-import './NoTrappedFireChart.scss';
+} from "~/utils/02.no-trapped/fireChart";
+import type { FireDots, LayoutId } from "~/utils/02.no-trapped/fireChart";
+import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from "~/utils/constants";
+import { watchViewport } from "~/utils/paper-scroll/viewport";
+import "./NoTrappedFireChart.scss";
 
 const props = defineProps<{
   copy: {
@@ -48,18 +48,31 @@ const props = defineProps<{
 
 const { locale } = useI18n();
 // 中文稿數字不分位（35085件），英文用千分位
+// formatter 建一次（Intl.NumberFormat 建構成本不低，fmt 每次捲動會呼叫好幾次）
+const formatters = computed(() => {
+  const opts = { useGrouping: locale.value === "en" };
+  const tag = locale.value === "en" ? "en-US" : "zh-TW";
+  return {
+    plain: new Intl.NumberFormat(tag, opts),
+    signed: new Intl.NumberFormat(tag, { ...opts, signDisplay: "always" }),
+  };
+});
 const fmt = (n: number, sign = false) =>
-  new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'zh-TW', {
-    useGrouping: locale.value === 'en',
-    signDisplay: sign ? 'always' : 'auto',
-  }).format(n);
+  (sign ? formatters.value.signed : formatters.value.plain).format(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const progress = ref(0);
+// GA section_view：舞台被 pin，進度過 10% 才算看到圖表（見 useGaViewAt）
+useGaViewAt(progress, "no_trapped_firechart", 0.1);
 const scale = ref(1);
 const reduced = ref(false);
-const pos = computed(() => (reduced.value ? snapReduced(progress.value) : progress.value));
+// SSR 先用 pc，掛載後依視窗寬切換（斷點同 03 圖表）
+const layoutId = ref<LayoutId>("pc");
+const L = computed(() => LAYOUTS[layoutId.value]);
+const pos = computed(() =>
+  reduced.value ? snapReduced(progress.value) : progress.value,
+);
 const state = computed(() => stateAt(pos.value));
 
 // ── 點只建一次 ──
@@ -79,18 +92,28 @@ const labels = computed(() => {
   const [before, after] = PERIODS;
   return [
     {
-      id: 'fires',
+      id: "fires",
       label: props.copy.fires.label,
-      count: props.copy.fires.count.replace('{n}', fmt(counts.value.fires)),
-      diff: props.copy.diff.replace('{d}', fmt(after.fires - before.fires, true)),
-      x: lerp(COMPARE[0].fireLabelX, COMPARE[1].fireLabelX, t),
+      count: props.copy.fires.count.replace("{n}", fmt(counts.value.fires)),
+      diff: props.copy.diff.replace(
+        "{d}",
+        fmt(after.fires - before.fires, true),
+      ),
+      x: lerp(L.value.compare[0].fireLabelX, L.value.compare[1].fireLabelX, t),
     },
     {
-      id: 'deaths',
+      id: "deaths",
       label: props.copy.deaths.label,
-      count: props.copy.deaths.count.replace('{n}', fmt(counts.value.deaths)),
-      diff: props.copy.diff.replace('{d}', fmt(after.deaths - before.deaths, true)),
-      x: lerp(COMPARE[0].deathLabelX, COMPARE[1].deathLabelX, t),
+      count: props.copy.deaths.count.replace("{n}", fmt(counts.value.deaths)),
+      diff: props.copy.diff.replace(
+        "{d}",
+        fmt(after.deaths - before.deaths, true),
+      ),
+      x: lerp(
+        L.value.compare[0].deathLabelX,
+        L.value.compare[1].deathLabelX,
+        t,
+      ),
     },
   ];
 });
@@ -101,134 +124,216 @@ const ticks = Array.from({ length: 8 }, (_, k) => ({
   fires: k * 1000,
   deaths: k,
 }));
-const years = YEARS.map((y, i) => ({ y, x: CHART.yearX0 + i * CHART.yearPitch }));
+const years = YEARS.map((y, i) => ({
+  y,
+  x: CHART.yearX0 + i * CHART.yearPitch,
+}));
+// mob：長條長到內文欄右緣後，圖例、座標軸、年份跟長條一起往左平移；標題、註解不動、寬度限內文欄
+const pan = computed(() => chartPan(L.value, state.value.grow));
+const textW = computed(() =>
+  Math.min(CHART.w, L.value.frame.w - L.value.chart.x * 2),
+);
 
 // ── 量尺寸：舞台依視窗高度縮放，Canvas 依實際像素出圖 ──
 let dpr = 1;
+// 由 watchViewport 呼叫（debounce；觸控裝置上網址列伸縮這種只有高度變的 resize 不算）
 function measure() {
-  scale.value = Math.min(1, window.innerHeight / FRAME.h, window.innerWidth / FRAME.w);
+  const w = window.innerWidth;
+  layoutId.value =
+    w >= PC_BREAKPOINTS ? "pc" : w >= TABLET_BREAKPOINTS ? "pad" : "mob";
+  const { frame } = L.value;
+  scale.value = Math.min(1, window.innerHeight / frame.h, w / frame.w);
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (!canvas.value) return;
-  canvas.value.width = Math.round(FRAME.w * scale.value * dpr);
-  canvas.value.height = Math.round(FRAME.h * scale.value * dpr);
+  // 尺寸沒變就不重設（重設會重新配置、清空畫布）
+  const cw = Math.round(frame.w * scale.value * dpr);
+  const ch = Math.round(frame.h * scale.value * dpr);
+  if (canvas.value.width !== cw || canvas.value.height !== ch) {
+    canvas.value.width = cw;
+    canvas.value.height = ch;
+    drawnKey = "";
+  }
   schedule();
 }
 
 let raf = 0;
+/** 上次畫的版面與 canvas 用到的狀態；舞台淡入、停留時 pos 在變但點陣不變，不必重建 3.5 萬個點的 path */
+let drawnKey = "";
 function draw() {
   raf = 0;
-  const ctx = canvas.value?.getContext('2d');
+  const ctx = canvas.value?.getContext("2d");
   if (!ctx || !dots) return;
+  const s = state.value;
+  const key = `${layoutId.value}|${s.shrink}|${s.collapse}|${s.enlarge}|${s.align}|${s.grow}`;
+  if (key === drawnKey) return;
+  drawnKey = key;
   const k = scale.value * dpr;
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.clearRect(0, 0, FRAME.w, FRAME.h);
-  drawFireChart(ctx, dots, state.value, 1 / k);
+  ctx.clearRect(0, 0, L.value.frame.w, L.value.frame.h);
+  drawFireChart(ctx, L.value, dots, state.value, 1 / k);
 }
 function schedule() {
   if (!raf) raf = requestAnimationFrame(draw);
 }
 watch(pos, schedule);
 
-// 只有 pc 才動（平板、手機這個元件被藏起來）
-let mq: MediaQueryList | null = null;
 let st: ScrollTrigger | null = null;
-function setup() {
-  if (st || !mq?.matches) return;
-  dots ??= buildFireDots();
+let stopWatch: (() => void) | null = null;
+onMounted(() => {
+  reduced.value = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  dots = buildFireDots();
   gsap.registerPlugin(ScrollTrigger);
   st = ScrollTrigger.create({
     trigger: track.value,
-    start: 'top top',
-    end: 'bottom bottom',
+    start: "top top",
+    end: "bottom bottom",
     onUpdate: (self) => (progress.value = self.progress),
     onRefresh: (self) => (progress.value = self.progress),
   });
-  measure();
-}
-function teardown() {
-  st?.kill();
-  st = null;
-}
-const onMq = () => (mq?.matches ? setup() : teardown());
-
-onMounted(() => {
-  reduced.value = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  mq = matchMedia(`(min-width: ${PC_BREAKPOINTS}px)`);
-  mq.addEventListener('change', onMq);
-  window.addEventListener('resize', measure);
-  setup();
+  stopWatch = watchViewport(measure);
 });
 onBeforeUnmount(() => {
-  mq?.removeEventListener('change', onMq);
-  window.removeEventListener('resize', measure);
-  teardown();
+  stopWatch?.();
+  st?.kill();
+  st = null;
   cancelAnimationFrame(raf);
 });
 </script>
 
 <template>
-  <div class="no-trapped-fire-chart">
-    <div ref="track" class="no-trapped-fire-chart__track" :style="{ '--track': TRACK_VH }">
+  <div
+    class="no-trapped-fire-chart"
+    :class="`no-trapped-fire-chart--${layoutId}`"
+  >
+    <div
+      ref="track"
+      class="no-trapped-fire-chart__track"
+      :style="{ '--track': TRACK_VH }"
+    >
       <!-- 頭尾原地淡入、淡出；減少動態時不淡 -->
-      <div class="no-trapped-fire-chart__stage" :style="{ opacity: reduced ? 1 : state.stageOpacity }">
+      <div
+        class="no-trapped-fire-chart__stage"
+        :style="{ opacity: reduced ? 1 : state.stageOpacity }"
+      >
         <div
           class="no-trapped-fire-chart__frame"
-          :style="{ width: `${FRAME.w}px`, height: `${FRAME.h}px`, '--scale': scale }"
+          :style="{
+            width: `${L.frame.w}px`,
+            height: `${L.frame.h}px`,
+            '--scale': scale,
+          }"
         >
-          <canvas ref="canvas" class="no-trapped-fire-chart__canvas" aria-hidden="true" />
+          <canvas
+            ref="canvas"
+            class="no-trapped-fire-chart__canvas"
+            aria-hidden="true"
+          />
 
           <!-- 設計稿 1、2：數量對比 -->
-          <div class="no-trapped-fire-chart__compare" :style="{ opacity: state.compareOpacity }" aria-hidden="true">
-            <p class="no-trapped-fire-chart__title" :style="{ top: `${TEXT_TOP.title}px` }">{{ copy.title }}</p>
-            <p class="no-trapped-fire-chart__period" :style="{ top: `${TEXT_TOP.period}px` }">
-              <span :style="{ opacity: 1 - periodSwap }">{{ copy.periods[0] }}</span>
-              <span :style="{ opacity: periodSwap }">{{ copy.periods[1] }}</span>
+          <div
+            class="no-trapped-fire-chart__compare"
+            :style="{ opacity: state.compareOpacity }"
+            aria-hidden="true"
+          >
+            <p
+              class="no-trapped-fire-chart__title"
+              :style="{
+                left: `${L.title.x}px`,
+                width: `${L.title.w}px`,
+                bottom: `${L.frame.h - L.title.bottom}px`,
+              }"
+            >
+              {{ copy.title }}
+            </p>
+            <p
+              class="no-trapped-fire-chart__period"
+              :style="{ top: `${L.periodTop}px` }"
+            >
+              <span :style="{ opacity: 1 - periodSwap }">{{
+                copy.periods[0]
+              }}</span>
+              <span :style="{ opacity: periodSwap }">{{
+                copy.periods[1]
+              }}</span>
             </p>
             <p
               v-for="l in labels"
               :key="l.id"
               class="no-trapped-fire-chart__label"
-              :style="{ top: `${TEXT_TOP.labels}px`, left: `${l.x}px` }"
+              :style="{ top: `${L.labelsTop}px`, left: `${l.x}px` }"
             >
               {{ l.label }}<br />{{ l.count
-              }}<span class="no-trapped-fire-chart__diff" :style="{ opacity: diffOpacity, '--diff': diffOpacity }">{{
-                l.diff
-              }}</span>
+              }}<span
+                class="no-trapped-fire-chart__diff"
+                :style="{ opacity: diffOpacity, '--diff': diffOpacity }"
+                >{{ l.diff }}</span
+              >
             </p>
           </div>
 
           <!-- 設計稿 4、5：20 年圖表的框（長條、折線在 Canvas） -->
           <div
             class="no-trapped-fire-chart__chart"
-            :style="{ left: `${CHART.x}px`, top: `${CHART.y}px`, width: `${CHART.w}px`, opacity: state.chartOpacity }"
+            :style="{
+              left: `${L.chart.x}px`,
+              top: `${L.chart.y}px`,
+              width: `${CHART.w}px`,
+              opacity: state.chartOpacity,
+            }"
             aria-hidden="true"
           >
-            <p class="no-trapped-fire-chart__chart-title">{{ copy.chartTitle }}</p>
-            <p class="no-trapped-fire-chart__legend" :style="{ top: `${CHART.legendTop}px` }">
-              <span class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--line">
-                {{ copy.legend.fires }}
-              </span>
-              <span class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--bar">
-                {{ copy.legend.deaths }}
-              </span>
-            </p>
-            <template v-for="t in ticks" :key="t.deaths">
-              <span class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--left" :style="{ top: `${t.y}px` }">
-                {{ t.fires }}
-              </span>
-              <span class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--right" :style="{ top: `${t.y}px` }">
-                {{ t.deaths }}
-              </span>
-            </template>
-            <span
-              v-for="y in years"
-              :key="y.y"
-              class="no-trapped-fire-chart__year"
-              :style="{ left: `${y.x}px`, top: `${CHART.yearTop}px` }"
+            <p
+              class="no-trapped-fire-chart__chart-title"
+              :style="{ width: `${textW}px` }"
             >
-              {{ y.y }}
-            </span>
-            <p class="no-trapped-fire-chart__note" :style="{ top: `${CHART.noteTop}px` }">
+              {{ copy.chartTitle }}
+            </p>
+            <div
+              class="no-trapped-fire-chart__plot"
+              :style="{ transform: pan ? `translateX(${-pan}px)` : undefined }"
+            >
+              <p
+                class="no-trapped-fire-chart__legend"
+                :style="{ top: `${CHART.legendTop}px` }"
+              >
+                <span
+                  class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--line"
+                >
+                  {{ copy.legend.fires }}
+                </span>
+                <span
+                  class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--bar"
+                >
+                  {{ copy.legend.deaths }}
+                </span>
+              </p>
+              <template v-for="t in ticks" :key="t.deaths">
+                <span
+                  class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--left"
+                  :style="{ top: `${t.y}px` }"
+                >
+                  {{ t.fires }}
+                </span>
+                <span
+                  class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--right"
+                  :style="{ top: `${t.y}px` }"
+                >
+                  {{ t.deaths }}
+                </span>
+              </template>
+              <span
+                v-for="y in years"
+                :key="y.y"
+                class="no-trapped-fire-chart__year"
+                :style="{ left: `${y.x}px`, top: `${CHART.yearTop}px` }"
+              >
+                {{ y.y }}
+              </span>
+            </div>
+            <p
+              class="no-trapped-fire-chart__note"
+              :style="{ top: `${CHART.noteTop}px`, width: `${textW}px` }"
+            >
               {{ note }}<br />{{ source }}
             </p>
           </div>
@@ -237,17 +342,20 @@ onBeforeUnmount(() => {
           <div class="no-trapped-fire-chart__sr">
             <p>{{ alt }}</p>
             <p>
-              {{ copy.periods[0] }}: {{ copy.fires.label }} {{ fmt(PERIODS[0].fires) }}, {{ copy.deaths.label }}
+              {{ copy.periods[0] }}: {{ copy.fires.label }}
+              {{ fmt(PERIODS[0].fires) }}, {{ copy.deaths.label }}
               {{ fmt(PERIODS[0].deaths) }}
             </p>
             <p>
-              {{ copy.periods[1] }}: {{ copy.fires.label }} {{ fmt(PERIODS[1].fires) }}, {{ copy.deaths.label }}
+              {{ copy.periods[1] }}: {{ copy.fires.label }}
+              {{ fmt(PERIODS[1].fires) }}, {{ copy.deaths.label }}
               {{ fmt(PERIODS[1].deaths) }}
             </p>
             <p>{{ copy.chartTitle }}</p>
             <ul>
               <li v-for="(y, i) in YEARS" :key="y">
-                {{ y }}: {{ copy.legend.fires }} {{ FIRES[i] ?? '—' }}, {{ copy.legend.deaths }} {{ DEATHS[i] }}
+                {{ y }}: {{ copy.legend.fires }} {{ FIRES[i] ?? "—" }},
+                {{ copy.legend.deaths }} {{ DEATHS[i] }}
               </li>
             </ul>
             <p>{{ note }} {{ source }}</p>

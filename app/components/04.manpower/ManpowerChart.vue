@@ -2,7 +2,7 @@
   04 各國消防員服務比（設計稿 pc 2423:5630＋旁邊狀態 2423:6578、2423:7940、2423:10049；pad 2423:26623；mob 2426:35）。
   跑道四段、舞台 sticky 100svh。圓點用 Canvas 逐顆畫，跟著捲動在四個 stage 之間連續移動（版面計算在 utils/04.manpower/chartDots.ts）：
     0 一位民眾 → 1 日本 724（大白點縮成第一格、其餘展開到方塊各格）→ 2 日本 vs 台灣（白底複製滑開、橘點落下疊上、+77%）
-    → 3 五國長條（重排成長條，台灣保留白底＋橘頂，其他三國從底部長出）
+    → 3 五國長條（重排成長條，台灣整條轉橘，其他三國從底部長出）
   轉場一律直接位移：所有點同時出發、沿直線移動，不錯開（設計師回饋：不要扭動的感覺）。
   文字（標題、國名、數字）留在 HTML、跟著同一套座標移動；畫面是裝飾，另附一份給螢幕閱讀器的文字版。
   圖下方接註解與資料來源（不 pin）。
@@ -13,7 +13,9 @@ import { buildLayout, drawDots, lerpStage, STAGES, stagePos } from '~/utils/04.m
 import type { ChartLayout } from '~/utils/04.manpower/chartDots';
 import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
-import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
+import { gaClickButton } from '~/utils/tracking-event';
 import './ManpowerChart.scss';
 
 const props = defineProps<{
@@ -21,19 +23,26 @@ const props = defineProps<{
     intro: { label: string; question: string; person: string };
     title: string;
     countries: Record<CountryId, string>;
-    unit: string;
-    unitNote: string;
+    /** 人數樣板 "{count}人"：{count} 後面的字是單位，大數字旁用小字顯示；英文稿沒有單位，寫 "{count}" */
+    count: string;
+    /** 單位註記，每項一行；英文稿沒有，給 [] */
+    unitNote: string[];
     note: string;
     sources: { label: string; sep: string; end: string; items: Record<SourceId, string> };
   };
 }>();
 
 const track = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
 const box = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const introDot = ref<HTMLElement | null>(null);
 const titleEl = ref<HTMLElement | null>(null);
 const { progress } = useStepTrack(track, STAGES);
+// 解除鎖定後註解往上接：圖框底 → 註解 40px（設計稿 pc 2423:5630 圖 720、註解在 760；1210 設計回饋，見 usePinTail）
+const NOTE_GAP = 40; // 同 $mp-gap-m
+const { tail } = usePinTail(stage, box);
+const noteStyle = computed(() => ({ marginTop: `${NOTE_GAP - tail.value}px` }));
 
 // 系統設定減少動態：不做轉場，直接停在各 stage
 const reduced = ref(false);
@@ -45,6 +54,8 @@ const pos = computed(() => {
 // ── 版面：量容器與 stage 0 大白點佔位，算出每顆點的位置 ──
 const layout = shallowRef<ChartLayout | null>(null);
 const wide = ref(false);
+const isPc = ref(false);
+const boxW = ref(0);
 let dpr = 1;
 
 function measure() {
@@ -52,6 +63,8 @@ function measure() {
   const b = box.value.getBoundingClientRect();
   const d = introDot.value.getBoundingClientRect();
   wide.value = window.innerWidth >= TABLET_BREAKPOINTS;
+  isPc.value = window.innerWidth >= PC_BREAKPOINTS;
+  boxW.value = b.width;
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.value.width = Math.round(b.width * dpr);
   canvas.value.height = Math.round(b.height * dpr);
@@ -104,16 +117,40 @@ const diffPct = Math.round((to.perFirefighter / from.perFirefighter - 1) * 100);
 /** 各國標籤從哪個 stage 開始出現（日本 1、台灣 2、其他 3） */
 const appearAt = (id: CountryId) => (id === from.id ? 1 : id === to.id ? 2 : 3);
 
-// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字
+// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字（[大, 小]，依 1203 稿 2v2～4v2）
+// 字距跟著縮：國名 0.1em → 0、數字 0.05em → 0
+const { locale } = useI18n();
 const FONT = {
-  wide: { name: [30, 20], value: [72, 32], unit: 30 },
-  narrow: { name: [22, 15], value: [48, 22], unit: 22 },
+  pc: { name: [30, 20], value: [72, 32], unit: 30 },
+  pad: { name: [32, 20], value: [72, 32], unit: 32 },
+  mob: { name: [25, 20], value: [42, 32], unit: 25 },
 };
+// 英文 pad 國名同 pc 30、mob 長條國名 16
+const FONT_EN: Partial<Record<keyof typeof FONT, Partial<(typeof FONT)['pc']>>> = {
+  pad: { name: [30, 20] },
+  mob: { name: [25, 16] },
+};
+const MOB_BOX_W = 362;
+const NAME_LS = 0.1;
+const VALUE_LS = 0.05;
+// 長條標籤的字級上限（× 每條寬度）：414 寬以上照稿，更窄的手機才縮，避免「1280」「Singapore」撞到隔壁或超出圖框
+const BAR_CAP = { name: { zh: 0.4, en: 0.24 }, value: 0.44 };
 
 const labels = computed(() => {
   const L = layout.value;
   if (!L) return [];
-  const f = wide.value ? FONT.wide : FONT.narrow;
+  const device = isPc.value ? 'pc' : wide.value ? 'pad' : 'mob';
+  const en = locale.value === 'en';
+  const f = { ...FONT[device], ...(en ? FONT_EN[device] : {}) };
+  // mob 大字依圖框寬等比縮（稿 362 寬）：數字對國名置中後「人」往右多伸半個字，320 寬的手機會超出畫面
+  if (device === 'mob') {
+    const k = Math.min(1, boxW.value / MOB_BOX_W);
+    f.name = [f.name[0]! * k, f.name[1]!];
+    f.value = [f.value[0]! * k, f.value[1]!];
+    f.unit *= k;
+  }
+  const barName = Math.min(f.name[1]!, L.slotW * BAR_CAP.name[en ? 'en' : 'zh']);
+  const barValue = Math.min(f.value[1]!, L.slotW * BAR_CAP.value);
   const t3 = clamp01(pos.value - 2); // 往長條縮的進度
   return COUNTRIES.map((c) => {
     const start = appearAt(c.id);
@@ -133,9 +170,10 @@ const labels = computed(() => {
         opacity,
         visibility: opacity > 0 ? ('visible' as const) : ('hidden' as const),
       },
-      nameSize: `${f.name[0]! + (f.name[1]! - f.name[0]!) * t3}px`,
-      valueSize: `${f.value[0]! + (f.value[1]! - f.value[0]!) * t3}px`,
-      unitStyle: { fontSize: `${f.unit}px`, opacity: 1 - t3 },
+      nameStyle: { fontSize: `${f.name[0]! + (barName - f.name[0]!) * t3}px`, letterSpacing: `${NAME_LS * (1 - t3)}em` },
+      valueStyle: { fontSize: `${f.value[0]! + (barValue - f.value[0]!) * t3}px`, letterSpacing: `${VALUE_LS * (1 - t3)}em` },
+      // 單位只在大數字旁出現：進長條時連字級一起縮到 0，不佔長條標籤的寬度（長條改由「單位：人」註記）
+      unitStyle: { fontSize: `${f.unit * (1 - t3)}px`, opacity: 1 - t3 },
     };
   });
 });
@@ -147,15 +185,27 @@ const diffStyle = computed(() => {
   const opacity = clamp01((pos.value - 1.7) * 4) * clamp01(1 - (pos.value - 2) * 4);
   return { left: `${L.labelX[to.id][2]}px`, top: `${L.diffY}px`, opacity };
 });
-const unitNoteOpacity = computed(() => clamp01((pos.value - 2.5) * 2));
+/** 大數字旁的小字單位：樣板 {count} 後面的字（中文「人」，英文沒有） */
+const unit = computed(() => props.data.count.split('{count}')[1] ?? '');
+/**
+ * 「單位：人」：pad 以上照稿（pc 2423:15227、pad 2423:35344）貼在長條正下方——
+ * 文字左緣比日本長條左緣再往左 6px，文字中線在長條底下 28px（行高 24 → 頂端 +16）。mob 稿靠內容欄左緣，交給 CSS
+ */
+const UNIT_NOTE = { dx: -6, dy: 28 - 24 / 2 };
+const unitNoteStyle = computed(() => {
+  const opacity = clamp01((pos.value - 2.5) * 2);
+  const L = layout.value;
+  if (!wide.value || !L) return { opacity };
+  return { opacity, left: `${L.barLeft + UNIT_NOTE.dx}px`, top: `${L.baseline + UNIT_NOTE.dy}px` };
+});
 
 const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sources.items[s.id] })));
 </script>
 
 <template>
   <div class="mp-chart">
-    <div ref="track" class="mp-chart__track" :style="{ '--steps': STAGES }">
-      <div class="mp-chart__stage">
+    <div ref="track" class="mp-chart__track" :style="{ '--steps': STAGES, '--step-vh': SCROLL_TIMING.manpower.chartStepVh }">
+      <div ref="stage" class="mp-chart__stage">
         <div ref="box" class="mp-chart__box">
           <canvas ref="canvas" class="mp-chart__canvas" aria-hidden="true" />
 
@@ -180,15 +230,17 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
               :class="{ 'mp-chart__label--accent': l.accent }"
               :style="l.style"
             >
-              <span class="mp-chart__name" :style="{ fontSize: l.nameSize }">{{ l.name }}</span>
-              <span class="mp-chart__value" :style="{ fontSize: l.valueSize }">
-                {{ l.value }}<span class="mp-chart__unit" :style="l.unitStyle">{{ data.unit }}</span>
-              </span>
+              <span class="mp-chart__name" :style="l.nameStyle">{{ l.name }}</span>
+              <!-- 數字對國名置中（設計師 1208 回饋）：左邊放一個隱形的等寬單位抵銷右邊的「人」 -->
+              <span class="mp-chart__value" :style="l.valueStyle"
+                ><span v-if="unit" class="mp-chart__unit mp-chart__unit--ghost" :style="l.unitStyle">{{ unit }}</span
+                >{{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span></span
+              >
             </div>
 
             <p class="mp-chart__diff" :style="diffStyle">+{{ diffPct }}%</p>
-            <p v-if="data.unitNote" class="mp-chart__unit-note" :style="{ opacity: unitNoteOpacity }">
-              {{ data.unitNote }}
+            <p v-if="data.unitNote.length" class="mp-chart__unit-note" :style="unitNoteStyle">
+              <template v-for="(line, i) in data.unitNote" :key="i"><br v-if="i > 0" />{{ line }}</template>
             </p>
           </div>
 
@@ -197,19 +249,25 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
             <p>{{ data.intro.label }}{{ data.intro.question }}</p>
             <p>{{ data.title }}</p>
             <ul>
-              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ c.perFirefighter }}{{ data.unit }}</li>
+              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ data.count.replace('{count}', String(c.perFirefighter)) }}</li>
             </ul>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="mp-chart__note">
+    <div class="mp-chart__note" :style="noteStyle">
       <p>{{ data.note }}</p>
       <p>
         {{ data.sources.label }}<template v-for="(s, i) in sources" :key="s.id"
           ><template v-if="i > 0">{{ data.sources.sep }}</template
-          ><a v-if="s.href" :href="s.href" target="_blank" rel="noopener noreferrer">{{ s.name }}</a
+          ><a
+            v-if="s.href"
+            :href="s.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="gaClickButton('source', s.id)"
+            >{{ s.name }}</a
           ><template v-else>{{ s.name }}</template></template
         >{{ data.sources.end }}
       </p>

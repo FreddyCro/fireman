@@ -8,6 +8,8 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
+    "assets:optimize": "node scripts/assets/optimize.mjs",
+    "assets:video": "node scripts/assets/video.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -27,6 +29,7 @@
     "@types/topojson-client": "^3.1.5",
     "sass": "^1.100.0",
     "sass-embedded": "^1.100.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.2",
     "vitest": "^4.1.10"
   }

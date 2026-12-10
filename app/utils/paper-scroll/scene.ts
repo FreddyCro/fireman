@@ -6,7 +6,8 @@ import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward } from
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
 import type { ClipConfig, ElementConfig, SceneConfig, SpriteConfig } from './types';
-import { applySequenceEvent, syncVideo, videoEnded } from './video';
+import { applySequenceEvent, releaseVideo, syncVideo, videoEnded } from './video';
+import type { ComposeLayer } from './compose';
 import { fitTransform, type CoverTransform } from './viewport';
 
 export type ModeOverride = 'config' | 'time' | 'scroll';
@@ -112,15 +113,19 @@ export function nextFrame(rt: ElementRuntime, cfg: ElementConfig, input: TickInp
 }
 
 export function drawStateOf(cfg: ElementConfig, p: number): DrawState {
+  return drawStateInto(cfg, p, { x: 0, y: 0, scale: 1, rot: 0, opacity: 1, layer: 0 });
+}
+
+/** 同 drawStateOf，寫進既有物件（場景每幀重複使用，不配置新物件） */
+export function drawStateInto(cfg: ElementConfig, p: number, out: DrawState): DrawState {
   const k = cfg.keyframes;
-  return {
-    x: sampleNumber(k, 'x', p, 0.5),
-    y: sampleNumber(k, 'y', p, 0.5),
-    scale: sampleNumber(k, 'scale', p, 1),
-    rot: sampleNumber(k, 'rot', p, 0),
-    opacity: sampleNumber(k, 'opacity', p, 1),
-    layer: sampleStep(k, 'layer', p, 0),
-  };
+  out.x = sampleNumber(k, 'x', p, 0.5);
+  out.y = sampleNumber(k, 'y', p, 0.5);
+  out.scale = sampleNumber(k, 'scale', p, 1);
+  out.rot = sampleNumber(k, 'rot', p, 0);
+  out.opacity = sampleNumber(k, 'opacity', p, 1);
+  out.layer = sampleStep(k, 'layer', p, 0);
+  return out;
 }
 
 /** null = 不裁切；數字 = 裁切矩形的放大倍率（fade 段由 1 平滑到 4） */
@@ -142,9 +147,14 @@ export function cellRect(sprite: SpriteConfig, state: DrawState, design: { w: nu
   return { x: state.x * design.w - ax * w, y: state.y * design.h - ay * h, w, h };
 }
 
-/** cover: 'stage' 元素的縮放：格子蓋滿舞台（CSS px） */
-export function stageCoverScale(sprite: SpriteConfig, stage: { w: number; h: number }): number {
-  return Math.max(stage.w / sprite.cellW, stage.h / sprite.cellH);
+/** cover: 'stage' 元素的縮放：格子蓋滿舞台；'stage-contain' 整格放進舞台（CSS px） */
+export function stageCoverScale(
+  sprite: SpriteConfig,
+  stage: { w: number; h: number },
+  mode: NonNullable<ElementConfig['cover']> = 'stage',
+): number {
+  const fit = mode === 'stage-contain' ? Math.min : Math.max;
+  return fit(stage.w / sprite.cellW, stage.h / sprite.cellH);
 }
 
 export function clipRect(clip: ClipConfig, ref: Rect, expand: number): Rect {
@@ -165,6 +175,26 @@ interface Resolved {
   state: DrawState;
 }
 
+/** 繪製順序（場景內重複使用、原地排序）；i 是設定裡的順序，同圖層時照設定順序，跟 sortByLayer 一樣 */
+interface OrderEntry {
+  rt: ElementRuntime;
+  layer: number;
+  i: number;
+}
+const byLayer = (a: OrderEntry, b: OrderEntry) => a.layer - b.layer || a.i - b.i;
+
+const blankLayer = (): ComposeLayer => ({ source: null as unknown as CanvasImageSource, sx: 0, sy: 0, sw: 0, sh: 0, weight: 0 });
+
+function setLayer(out: ComposeLayer, strip: LoadedStrip, frame: number, cellW: number, cellH: number, weight: number) {
+  const s = frameSource(strip, frame, cellW);
+  out.source = s.source;
+  out.sx = s.sx;
+  out.sy = 0;
+  out.sw = cellW * s.pr;
+  out.sh = cellH * s.pr;
+  out.weight = weight;
+}
+
 export class PaperScene {
   override: ModeOverride = 'config';
   reduceMotion = false;
@@ -176,13 +206,26 @@ export class PaperScene {
   readonly pending = new Set<string>();
   private resolved = new Map<string, Resolved>();
   private srcOf: Map<string, string>;
+  /** trigger 影片的 push 終點：捲過就當播完 */
+  private pushEndOf: Map<string, number>;
   private composer = new Composer();
+  /** 以下都是每幀重複使用的容器，免得每幀配置新物件 */
+  private seqOpacity = new Map<string, number>();
+  private order: OrderEntry[];
+  private one: ComposeLayer[] = [blankLayer()];
+  private two: ComposeLayer[] = [blankLayer(), blankLayer()];
+  /** 上次 draw 時的畫面參數（見 needsDraw）；空陣列＝一定要重畫 */
+  private drawnSig: number[] = [];
+  private nextSig: number[] = [];
 
   constructor(
     readonly config: SceneConfig,
     private strips: Map<string, LoadedStrip>,
   ) {
     this.srcOf = new Map(config.elements.map((e) => [e.id, e.sprite.src]));
+    this.pushEndOf = new Map(
+      config.elements.flatMap((e) => (e.playback?.mode === 'trigger' && e.playback.push ? [[e.id, e.playback.push[1]]] : [])),
+    );
     this.runtimes = config.elements.map((e) => ({
       config: e,
       acc: 0,
@@ -193,6 +236,7 @@ export class PaperScene {
       jitterX: 0,
       jitterY: 0,
     }));
+    this.order = this.runtimes.map((rt, i) => ({ rt, layer: 0, i }));
   }
 
   update(input: TickInput) {
@@ -208,14 +252,26 @@ export class PaperScene {
         rt.jitterX = (Math.random() * 2 - 1) * (j?.px ?? 0);
         rt.jitterY = (Math.random() * 2 - 1) * (j?.px ?? 0);
       }
-      const state = drawStateOf(cfg, input.progress);
+      // 每個元素的 Resolved 物件建一次、之後每幀覆寫內容
+      let r = this.resolved.get(rt.config.id);
+      if (!r) this.resolved.set(rt.config.id, (r = { cfg, state: drawStateOf(cfg, input.progress) }));
+      else drawStateInto((r.cfg = cfg), input.progress, r.state);
+      const state = r.state;
       const o = overrides?.get(rt.config.id);
       if (o !== undefined) state.opacity = o;
-      if (cfg.afterSequence && !this.sequenceDone()) state.opacity = 0;
-      this.resolved.set(rt.config.id, { cfg, state });
+      if (cfg.afterSequence) state.opacity *= this.afterSequenceOpacity(cfg, input.nowMs ?? 0);
       const video = this.strips.get(cfg.sprite.src)?.video;
       if (video && cfg.playback) syncVideo(video, cfg.playback, input.progress, state.opacity > 0.001, this.reduceMotion);
     }
+  }
+
+  /** afterSequence 元素的透明度係數：播完前 0；有 afterSequenceFade 時從播完那一刻起依時間 0 → 1 */
+  private afterSequenceOpacity(cfg: ElementConfig, now: number): number {
+    if (!this.sequenceDone()) return 0;
+    const f = cfg.afterSequenceFade;
+    if (!f) return 1;
+    const t = (now - this.sequence.since - f.delayMs) / f.durationMs;
+    return Math.min(Math.max(t, 0), 1);
   }
 
   /** sequence 已到最後一段且播完（沒有 sequence 視為已完成） */
@@ -240,6 +296,8 @@ export class PaperScene {
       now,
       // 找不到影片（載入失敗）就當播完；有影片則連同「進區後經過的時間」一起判斷，play() 被拒絕也不會卡在 playing
       ended: (id) => {
+        // 捲過 push 終點：影片已被快轉到結尾（還在載入的也一樣跳過），序列往下走
+        if (input.progress >= (this.pushEndOf.get(id) ?? Infinity)) return true;
         const src = this.srcOf.get(id);
         if (src && this.pending.has(src)) return false;
         const v = this.videoOf(id);
@@ -252,7 +310,7 @@ export class PaperScene {
       const v = this.videoOf(ev.id);
       if (v) applySequenceEvent(v, ev.type);
     }
-    return sequenceOpacities(cfg, state, now);
+    return sequenceOpacities(cfg, state, now, this.seqOpacity);
   }
 
   /** 給測試與除錯 */
@@ -266,9 +324,52 @@ export class PaperScene {
     return fitTransform(design, stage, fit, anchor, maxCrop, maxScale);
   }
 
-  /** 卸載時停掉影片 */
+  /**
+   * 舞台離開畫面時呼叫：之後 update 不會再跑，syncVideo 沒機會暫停 loop 影片，這裡先停掉。
+   * 回到畫面後 syncVideo 會照常 play。trigger 影片不碰（不循環，播完自己停；暫停反而會讓序列卡住）。
+   */
+  pauseLoops() {
+    for (const rt of this.runtimes) {
+      if (rt.config.playback?.mode !== 'loop') continue;
+      const v = this.strips.get(rt.config.sprite.src)?.video;
+      if (v && !v.paused) v.pause();
+    }
+  }
+
+  /** 卸載時釋放影片（停止播放與背景緩衝） */
   dispose() {
-    for (const s of this.strips.values()) s.video?.pause();
+    for (const s of this.strips.values()) if (s.video) releaseVideo(s.video);
+  }
+
+  /** 下次 needsDraw 一定回 true（canvas 被重設尺寸、內容已清空時用） */
+  invalidate() {
+    this.drawnSig.length = 0;
+  }
+
+  /**
+   * update 之後呼叫：畫面跟上次 draw 的一樣就回 false，呼叫端可以跳過 draw。
+   * 比對的是決定畫面的所有參數：進度（背景色、clip、trigger 都是進度的函數）、舞台尺寸、
+   * 每個元素的格數／交叉淡化／抖動／繪製狀態、影片目前時間（播放中或 seek 完成都會變），以及已載入的素材數。
+   */
+  needsDraw(stage: { w: number; h: number }, clips = false): boolean {
+    const s = this.nextSig;
+    s.length = 0;
+    s.push(this.progress, stage.w, stage.h, clips ? 1 : 0, this.strips.size);
+    for (const rt of this.runtimes) {
+      const st = this.resolved.get(rt.config.id)?.state;
+      s.push(rt.frame, rt.next ?? -1, rt.mix ?? 0, rt.jitterX, rt.jitterY, rt.jitterRot);
+      if (st) s.push(st.x, st.y, st.scale, st.rot, st.opacity, st.layer);
+      else s.push(NaN); // 還沒 update 過：NaN 不等於自己，一定重畫
+    }
+    for (const strip of this.strips.values()) if (strip.video) s.push(strip.video.currentTime, strip.video.readyState);
+    const prev = this.drawnSig;
+    let same = prev.length === s.length;
+    for (let i = 0; same && i < s.length; i++) same = prev[i] === s[i];
+    if (same) return false;
+    // 回 true 就當呼叫端會畫：這組參數成為「上次畫的」
+    this.drawnSig = s;
+    this.nextSig = prev;
+    return true;
   }
 
   private clipFor(clip: ClipConfig): Rect | null {
@@ -295,10 +396,10 @@ export class PaperScene {
       ctx.clip();
     };
 
-    const order = sortByLayer(
-      this.runtimes.map((rt) => ({ rt, layer: this.resolved.get(rt.config.id)?.state.layer ?? 0 })),
-    );
-    for (const { rt } of order) {
+    // 繪製順序：原地更新圖層、原地排序（同圖層照設定順序）
+    for (const o of this.order) o.layer = this.resolved.get(o.rt.config.id)?.state.layer ?? 0;
+    this.order.sort(byLayer);
+    for (const { rt } of this.order) {
       const r = this.resolved.get(rt.config.id);
       if (!r || r.state.opacity <= 0.001) continue;
       const strip = this.strips.get(r.cfg.sprite.src);
@@ -306,14 +407,31 @@ export class PaperScene {
       const { cellW, cellH, anchor = [0.5, 1] } = r.cfg.sprite;
       const clip = r.cfg.clip ? this.clipFor(r.cfg.clip) : null;
 
+      const mix = rt.mix ?? 0;
+      // 影片每幀內容都不同，不能快取合成結果
+      const cacheKey = strip.video ? undefined : rt.config.id;
+
       ctx.save();
-      if (r.cfg.cover === 'stage') {
-        const s = stageCoverScale(r.cfg.sprite, stage) * r.state.scale;
+      if (r.cfg.cover) {
+        const s = stageCoverScale(r.cfg.sprite, stage, r.cfg.cover) * r.state.scale;
         ctx.globalAlpha = r.state.opacity;
         ctx.translate(stage.w / 2, stage.h / 2);
         ctx.scale(s, s);
-        const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-        ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+        const drawFrame = (frame: number) => {
+          const { source, pr, sx } = frameSource(strip, frame, cellW);
+          ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+        };
+        if (mix > 0 && r.state.opacity < 0.999) {
+          this.composer.draw(ctx, this.blendLayers(strip, rt, cellW, cellH), -cellW / 2, -cellH / 2, cellW, cellH, undefined, cacheKey);
+        } else {
+          drawFrame(rt.frame);
+          // 交叉淡化（元素不透明時）：來源不透明（cover 元素的規定），直接畫 A 再以 mix 疊 B 就是兩格的線性內插，
+          // 不必經過暫存 canvas（滿版元素的暫存是整個舞台的裝置像素，每幀權重都變、快取不會命中）
+          if (mix > 0) {
+            ctx.globalAlpha = mix;
+            drawFrame(rt.next ?? rt.frame);
+          }
+        }
         ctx.restore();
         continue;
       }
@@ -329,19 +447,14 @@ export class PaperScene {
         ctx.clip();
       }
       ctx.globalAlpha = r.state.opacity;
+      if (r.cfg.matte) this.drawMatte(ctx, cellRect(r.cfg.sprite, r.state, design), sampleColor(this.config.background, p));
       ctx.translate(r.state.x * design.w + rt.jitterX, r.state.y * design.h + rt.jitterY);
       ctx.rotate(((r.state.rot + rt.jitterRot) * Math.PI) / 180);
       ctx.scale(r.state.scale, r.state.scale);
       const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-      const mix = rt.mix ?? 0;
       if (r.cfg.edgeMask || mix > 0) {
         // 交叉淡化或邊緣遮罩：先在暫存 canvas 合成（見 compose.ts）
-        const layer = (f: number, weight: number) => {
-          const s = frameSource(strip, f, cellW);
-          return { source: s.source, sx: s.sx, sy: 0, sw: cellW * s.pr, sh: cellH * s.pr, weight };
-        };
-        const layers = mix > 0 ? [layer(rt.frame, 1 - mix), layer(rt.next ?? rt.frame, mix)] : [layer(rt.frame, 1)];
-        this.composer.draw(ctx, layers, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH, r.cfg.edgeMask);
+        this.composer.draw(ctx, this.blendLayers(strip, rt, cellW, cellH), -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH, r.cfg.edgeMask, cacheKey);
       } else {
         ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH);
       }
@@ -349,6 +462,34 @@ export class PaperScene {
       if (r.cfg.designFade) this.drawDesignFade(ctx, r.cfg.designFade, r.state.opacity, sampleColor(this.config.background, p), t);
     }
     ctx.restore();
+    this.composer.sweep();
+  }
+
+  /** 交叉淡化的一或兩層（見 compose.ts）；寫進重複使用的陣列 */
+  private blendLayers(strip: LoadedStrip, rt: ElementRuntime, cellW: number, cellH: number): ComposeLayer[] {
+    const mix = rt.mix ?? 0;
+    if (mix <= 0) {
+      setLayer(this.one[0]!, strip, rt.frame, cellW, cellH, 1);
+      return this.one;
+    }
+    setLayer(this.two[0]!, strip, rt.frame, cellW, cellH, 1 - mix);
+    setLayer(this.two[1]!, strip, rt.next ?? rt.frame, cellW, cellH, mix);
+    return this.two;
+  }
+
+  /**
+   * 設計畫布上、格子以外的部分塗成底色（ElementConfig.matte），透明度跟元素一樣（呼叫端已設 globalAlpha）。
+   * 洞往內縮 1px：格子邊常落在半個像素上，圖和底色各只畫到一半覆蓋率會透出下面的圖；
+   * 用 matte 的元素（效果框）邊緣本來就是不透明的底色，蓋到 1px 看不出來。
+   */
+  private drawMatte(ctx: CanvasRenderingContext2D, cell: Rect, bg: string) {
+    const { w, h } = this.config.design;
+    const inset = 1;
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.rect(cell.x + inset, cell.y + inset, cell.w - inset * 2, cell.h - inset * 2);
+    ctx.fillStyle = bg;
+    ctx.fill('evenodd');
   }
 
   /**

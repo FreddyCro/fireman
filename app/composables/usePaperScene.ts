@@ -6,8 +6,11 @@ import type { Ref } from 'vue';
 import { loadFrames, loadStrip, loadVideo } from '~/utils/paper-scroll/assets';
 import { PaperScene, type LoadedStrip, type ModeOverride } from '~/utils/paper-scroll/scene';
 import type { SequenceState } from '~/utils/paper-scroll/sequence';
-import type { SceneConfig } from '~/utils/paper-scroll/types';
+import type { SceneConfig, SpriteConfig } from '~/utils/paper-scroll/types';
+import { supportsWebp, webpOf } from '~/utils/webp';
+import { releaseVideo } from '~/utils/paper-scroll/video';
 import { fitCanvas, visibleDesignRect, watchViewport, type ViewportInfo } from '~/utils/paper-scroll/viewport';
+import { whenNear } from '~/utils/whenNear';
 
 export interface UsePaperSceneOptions {
   track: Ref<HTMLElement | null>;
@@ -19,21 +22,26 @@ export interface UsePaperSceneOptions {
   lazy?: boolean;
 }
 
-const LAZY_MARGIN = '150% 0px';
 
-/** 元素進入（含 margin）畫面時 resolve */
-function whenNear(el: Element): Promise<void> {
-  return new Promise((resolve) => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        io.disconnect();
-        resolve();
-      },
-      { rootMargin: LAZY_MARGIN },
-    );
-    io.observe(el);
-  });
+/** priority 以外的素材同時最多載幾個 */
+const MAX_PARALLEL = 4;
+
+/**
+ * 依序處理 items，最多 limit 個同時進行；回傳所有工作的結果（任一失敗就 reject，同 Promise.all）。
+ * stop() 為真時不再開始新的工作（元件卸載）。
+ */
+async function runQueue<T>(items: T[], limit: number, run: (item: T) => Promise<void>, stop: () => boolean) {
+  const started: Promise<void>[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && !stop()) {
+      const job = run(items[next++]!);
+      started.push(job);
+      await job.catch(() => {});
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  await Promise.all(started);
 }
 
 /** 平滑時間常數（ms）：越小追得越快 */
@@ -56,6 +64,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
   let trigger: ScrollTrigger | null = null;
   let io: IntersectionObserver | null = null;
   let stopWatch: (() => void) | null = null;
+  const stopDeferred: (() => void)[] = [];
   let visible = false;
   let disposed = false;
   let fpsAcc = 0;
@@ -79,8 +88,10 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     scene.update({ progress: progress.value, scrollPx: progress.value * distance, dtMs, nowMs: performance.now() });
     // 狀態物件只在區或子狀態改變時換新，比對 identity 就不會每幀觸發重繪
     if (scene.sequence !== sequence.value) sequence.value = scene.sequence;
+    // 畫面跟上一幀一樣（停著不捲、time 模式還沒換格、影片沒在播）就不重畫
+    const size = { w: stage.clientWidth, h: stage.clientHeight };
     const ctx = canvas.getContext('2d');
-    if (ctx) scene.draw(ctx, { w: stage.clientWidth, h: stage.clientHeight }, { clips: showClips.value });
+    if (ctx && scene.needsDraw(size, showClips.value)) scene.draw(ctx, size, { clips: showClips.value });
 
     fpsAcc += dtMs;
     fpsCount++;
@@ -100,34 +111,57 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     if (opts.lazy) await whenNear(track);
     if (disposed) return;
 
-    // 所有素材同時開始載；有 priority 素材時只等它們（首屏）就開始畫，其餘載到才補進 strips（場景與這裡共用同一個 Map）
+    // 場景設定寫的是 fallback 檔名（jpg / png）；支援 webp 就換成同名 .webp（見 utils/webp.ts）
+    const webp = await supportsWebp();
+    if (disposed) return;
+    const toUrl = (path: string) => opts.assetUrl(webp ? webpOf(path) : path);
+
+    // 載入順序（設計師回饋：第一次進站要載很久）：
+    // 1. 先只載 priority 素材（首屏），讓它獨占頻寬，載完就開始畫；
+    // 2. 其餘素材等 priority 載完才開始，依場景設定的順序（≈ 時間軸順序）、最多 MAX_PARALLEL 個同時載，
+    //    讀者最先捲到的先到。載到才補進 strips（場景與這裡共用同一個 Map）。
+    // 場景沒有 priority 時維持舊行為：全部載完才開始畫（仍照順序、限同時數）。
     const strips = new Map<string, LoadedStrip>();
-    const pending = new Set<string>();
     const sprites = [...new Map(opts.scene.elements.map((e) => [e.sprite.src, e.sprite])).values()];
-    const loads = sprites.map(async (s) => {
-      pending.add(s.src);
-      const url = opts.assetUrl(s.src);
+    // 排隊中的也算 pending：場景靠它判斷「還在載」，不然影片序列會把還沒輪到的當成載入失敗跳過
+    const pending = new Set(sprites.map((s) => s.src));
+    const loadOne = async (s: SpriteConfig) => {
+      const url = toUrl(s.src);
       try {
         const strip = s.srcs
-          ? await loadFrames(s.srcs.map(opts.assetUrl), s.cellW)
+          ? await loadFrames(s.srcs.map(toUrl), s.cellW, s.priority)
           : s.kind === 'video'
             ? await loadVideo(url, s.cellW)
-            : await loadStrip(url, s.cellW, s.frames);
-        // 已卸載才載到的影片要停掉，免得在背景播
-        if (disposed) strip.video?.pause();
+            : await loadStrip(url, s.cellW, s.frames, s.priority);
+        // 已卸載才載到的影片要釋放，免得在背景播、繼續緩衝
+        if (disposed) {
+          if (strip.video) releaseVideo(strip.video);
+        }
         else strips.set(s.src, strip);
+      } catch (e) {
+        // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
+        console.warn(`[paper-scene] 無法載入 ${s.src}`, e);
+        throw e;
       } finally {
         pending.delete(s.src);
         scene?.pending.delete(s.src);
       }
-    });
-    // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
-    for (const [i, l] of loads.entries()) l.catch((e) => console.warn(`[paper-scene] 無法載入 ${sprites[i]!.src}`, e));
-    const first = sprites.map((s, i) => (s.priority ? loads[i] : null)).filter((l) => l !== null);
-    await Promise.all(first.length ? first : loads);
+    };
+    const first = sprites.filter((s) => s.priority).map(loadOne);
+    const deferred = sprites.filter((s) => !s.priority && s.loadFrom !== undefined);
+    const rest = Promise.allSettled(first).then(() =>
+      runQueue(
+        sprites.filter((s) => !s.priority && s.loadFrom === undefined),
+        MAX_PARALLEL,
+        loadOne,
+        () => disposed,
+      ),
+    );
+    rest.catch(() => {});
+    await (first.length ? Promise.all(first) : rest);
     // 載入期間元件可能已卸載（快速返回）：此時 onBeforeUnmount 已跑過，不能再掛任何東西
     if (disposed) {
-      for (const s of strips.values()) s.video?.pause();
+      for (const s of strips.values()) if (s.video) releaseVideo(s.video);
       return;
     }
 
@@ -139,7 +173,9 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       viewport.value = vp;
       const stageSize = { w: vp.width, h: vp.stageHeight };
       if (scene) designRect.value = visibleDesignRect(scene.transform(stageSize), opts.scene.design, stageSize);
-      if (fitCanvas(canvas, vp)) ScrollTrigger.refresh();
+      // canvas 在固定 100lvh 的 sticky 舞台裡，尺寸不影響跑道版面，不必 ScrollTrigger.refresh
+      // （跑道高度變了由 stable-vh plugin 統一 refresh）；重設尺寸會清空畫布，下一幀要重畫
+      if (fitCanvas(canvas, vp)) scene?.invalidate();
     });
 
     trigger = ScrollTrigger.create({
@@ -154,9 +190,26 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     target.value = trigger.progress;
     progress.value = target.value;
 
+    // 延後載入（SpriteConfig.loadFrom）：捲到該進度才開始；重新整理時已經捲過頭就直接載
+    for (const s of deferred) {
+      const from = s.loadFrom!;
+      const start = () => void loadOne(s).catch(() => {});
+      if (target.value >= from) start();
+      else {
+        const stop = watch(target, (p) => {
+          if (p < from) return;
+          stop();
+          start();
+        });
+        stopDeferred.push(stop);
+      }
+    }
+
     io = new IntersectionObserver(
       ([entry]) => {
         visible = !!entry?.isIntersecting;
+        // 看不到之後 tick 不再跑，loop 影片要在這裡停（回到畫面由 syncVideo 照常 play）
+        if (!visible) scene?.pauseLoops();
       },
       { rootMargin: '100px 0px' },
     );
@@ -172,6 +225,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     trigger?.kill();
     io?.disconnect();
     stopWatch?.();
+    for (const stop of stopDeferred) stop();
     scene?.dispose();
   });
 

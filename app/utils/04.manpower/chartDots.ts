@@ -3,12 +3,13 @@
 //   0 一位民眾：日本第 0 顆是大白點，其餘點藏在它身上
 //   1 日本：大白點縮成日本方塊第一格，其餘 723 顆從它身上展開到方塊各格（一列 30 點）
 //   2 日本 vs 台灣：日本方塊左移；台灣前 724 顆（白）從日本方塊複製滑到右邊，556 顆橘點從上方落下疊上去
-//   3 五國長條：全部重排成一列 10 點的長條、點變小；台灣保留白底＋橘頂；南韓、美國、新加坡從底部往上長出。
+//   3 五國長條：全部重排成一列 10 點的長條、點變小；台灣整條轉成橘色（1210 設計回饋）；南韓、美國、新加坡從底部往上長出。
 //     長條點數四捨五入到整列（barCount），頂端是平的矩形：多的點在轉場中縮小消失、不夠的補點從底部一起長出（數字標籤仍顯示實際值）
 // 設計師回饋：轉場不要扭動的感覺，直接位移——所有點同時出發、沿直線移到下一個位置（不錯開起跑時間）。
 import { COUNTRIES, COMPARE } from './staffing';
 import type { CountryId } from './staffing';
 import { ORANGE } from '../constants';
+import { SCROLL_TIMING } from '../scroll-timing';
 
 export const STAGES = 4;
 
@@ -42,6 +43,10 @@ export interface ChartLayout {
   /** stage 2 台灣橘點頂端（+77% 放在它上方） */
   diffY: number;
   baseline: number;
+  /** stage 3 每條長條佔的寬度（長條標籤字級依它封頂） */
+  slotW: number;
+  /** stage 3 第一條長條（日本）最左一欄點的左緣；「單位：人」註記靠它對齊 */
+  barLeft: number;
 }
 
 const BLOCK_COLS = 30;
@@ -52,7 +57,7 @@ const INTRO_R = 27; // 設計稿 54×54
 /** 版面常數：mob ／ tablet 以上（對應 ManpowerChart.scss 的字級與行高） */
 const metrics = (wide: boolean) => ({
   bigLabel: wide ? 60 + 80 : 40 + 56, // 國名＋大數字
-  barLabel: wide ? 60 + 50 + 12 : 30 + 30 + 12, // 國名＋數字＋間距
+  barLabel: wide ? 60 + 50 + 12 : 32 + 37 + 12, // 國名＋數字＋間距（mob 長條字 20／32）
   diff: wide ? 60 : 36, // +77%
   bottom: wide ? 56 : 48, // 長條下方留給「單位：人」
   maxPitch: wide ? 7 : 5,
@@ -148,14 +153,15 @@ export function buildLayout(g: ChartGeom): ChartLayout {
     const s3r = extra ? 0 : r3;
     const s3a = extra ? 0 : 1;
     const isTwTop = id === tw.id && i >= jpCount && i < count; // 台灣多出來的橘點
-    const s3c = isTwTop ? 1 : 0;
+    // stage 3 台灣整條橘色（白底在重排成長條的同時轉橘），其他國家白色
+    const s3c = id === tw.id ? 1 : 0;
 
     if (i >= count) {
       // 長條補點：stage 3 才從長條底部長出
       set(stages[0]!, k, bx, baseline, 0, 0, 0);
       set(stages[1]!, k, bx, baseline, 0, 0, 0);
       set(stages[2]!, k, bx, baseline, 0, 0, 0);
-      set(stages[3]!, k, bx, by, r3, 1, 0);
+      set(stages[3]!, k, bx, by, r3, 1, s3c);
     } else if (id === jp.id || (id === tw.id && i < jpCount)) {
       // 日本，以及台灣的白底（stage 0、1 與日本同位置，stage 2 才滑開）
       const [x1, y1] = blockPos(g.w / 2, i, jpCount, BLOCK_COLS, pitch);
@@ -183,7 +189,8 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   });
 
   const twTopRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
-  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline };
+  const barLeft = slotX(COUNTRIES[0]!.id) - ((BAR_COLS - 1) / 2) * barPitch - r3;
+  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW, barLeft };
 }
 
 /** 捲動進度 → 連續的 stage 位置（0～3）：每段前 55% 是轉場、後面停住 */
@@ -191,7 +198,7 @@ export function stagePos(progress: number): number {
   const seg = Math.min(Math.floor(progress * STAGES), STAGES - 1);
   if (seg === 0) return 0;
   const local = progress * STAGES - seg;
-  return seg - 1 + Math.min(local / 0.55, 1);
+  return seg - 1 + Math.min(local / SCROLL_TIMING.manpower.chartMoveRatio, 1);
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);

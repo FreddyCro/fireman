@@ -1,0 +1,10 @@
+// <picture> 只是 webp 的外殼，不產生盒子：<img> 照樣是原本父層的直接排版子元素
+.u-img {
+  display: contents;
+
+  // <source> 預設不是 display: none；外殼 contents 之後它會變成父層 grid / flex 的一格
+  // （美福相簿 pc 兩欄：左欄排到空的 source、照片全擠到右欄）
+  > source {
+    display: none;
+  }
+}

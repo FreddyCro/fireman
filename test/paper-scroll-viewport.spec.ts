@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverTransform, fitCanvas, needsRelayout, type ViewportInfo } from '../app/utils/paper-scroll/viewport';
+import { coverTransform, fitCanvas, needsRelayout, stableUnit, stableVhUnit, type ViewportInfo } from '../app/utils/paper-scroll/viewport';
 
 const base: ViewportInfo = { width: 390, stageHeight: 844, safeHeight: 740, dpr: 2 };
 
@@ -15,6 +15,16 @@ describe('needsRelayout', () => {
     const next = { ...base, stageHeight: 780, safeHeight: 700 };
     expect(needsRelayout(base, next, true)).toBe(false);
     expect(needsRelayout(base, next, false)).toBe(true);
+  });
+});
+
+describe('stableVhUnit', () => {
+  it('lvh 的 1/100，單位 px', () => {
+    expect(stableVhUnit({ ...base, stageHeight: 844 })).toBe('8.44px');
+    expect(stableVhUnit({ ...base, stageHeight: 664 })).toBe('6.64px');
+  });
+  it('svh 也用同一個換算（stable-svh）', () => {
+    expect(stableUnit(640)).toBe('6.4px');
   });
 });
 

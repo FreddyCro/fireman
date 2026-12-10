@@ -12,11 +12,14 @@ import { townsBbox, useTaiwanTowns } from '~/composables/04.manpower/useTaiwanTo
 import { fitBox, project, viewBoxStr } from '~/utils/04.manpower/geo';
 import { FIRE_COUNTS, FIRE_STATIONS, MAP_ARROW, REGION_START, REGIONS, fireColor } from '~/utils/04.manpower/maps';
 import type { FireStation, RegionId } from '~/utils/04.manpower/maps';
+import { gaClickMap, toTerm, type GAMapArea } from '~/utils/tracking-event';
 import './ManpowerMaps.scss';
 
 const props = defineProps<{
   data: {
     regions: Record<RegionId, { name: string; caption: string }>;
+    /** 說明與圖例之間的導言（1203 設計師回饋新增） */
+    intro: string;
     legend: { min: string; max: string; stations: string };
     popupCount: string;
     prev: string;
@@ -34,7 +37,11 @@ const active = computed(() => mod(pos.value));
 /** 前後各畫幾張：±2 在 pc 1990px 以下的寬度都在畫面外，多一張給更寬的螢幕 */
 const SPAN = 3;
 
-const towns = useTaiwanTowns(REGIONS.map((r) => r.county));
+// strip 在下面才宣告：用 getter，掛載時才讀
+const towns = useTaiwanTowns(
+  REGIONS.map((r) => r.county),
+  () => strip.value,
+);
 
 const regions = computed(() =>
   REGIONS.map((r) => {
@@ -71,11 +78,27 @@ const slots = computed(() =>
   }),
 );
 
-/** 往前／往後走 step 張（循環） */
-const go = (step: number) => {
+/** GA 的縣市 term：'newTaipei' → 'new_taipei' */
+const regionTerm = (i: number) => toTerm(REGIONS[mod(i)]!.id);
+
+/** 往前／往後走 step 張（循環）；area 是 GA 記錄的切換方式 */
+const go = (step: number, area: Exclude<GAMapArea, 'town'>) => {
   pos.value += step;
   popup.value = null;
+  gaClickMap(area, regionTerm(pos.value));
 };
+
+/**
+ * 點鄉鎮：只有中間那張會彈出人數，並擋住冒泡（不然 li 會當成點地圖）。
+ * 旁邊的圖不擋，讓 click 冒泡到 li 去切換 —— 原本寫成 @click.stop 會無條件擋掉，
+ * 點在縣市形狀上（旁邊的圖大部分面積）就切不過去。
+ */
+function onTownClick(e: MouseEvent, offset: number, t: { code: string; name: string; count?: number }) {
+  if (offset !== 0) return;
+  e.stopPropagation();
+  showPopup(e as PointerEvent, t);
+  gaClickMap('town', regionTerm(pos.value));
+}
 
 // ── 彈出視窗：hover（滑鼠）或點擊（觸控）鄉鎮時出現在指標旁 ──
 const strip = ref<HTMLElement | null>(null);
@@ -91,6 +114,26 @@ function showPopup(e: PointerEvent, t: { code: string; name: string; count?: num
 function hidePopup(e: PointerEvent) {
   if (e.pointerType === 'mouse') popup.value = null;
 }
+
+// 地圖帶是 overflow: hidden，彈出視窗不能超出：左右夾在帶內（留 8px），上方放不下就改放指標下方。
+// 寬高要等畫出來才量得到，先隱藏、量完再顯示（flush: post）
+const popupEl = ref<HTMLElement | null>(null);
+const POPUP_GAP = 12;
+const POPUP_EDGE = 8;
+const popupPos = ref<{ left: number; top: number; below: boolean } | null>(null);
+watch(
+  popup,
+  (p) => {
+    const el = popupEl.value;
+    const w = strip.value?.clientWidth ?? 0;
+    if (!p || !el) return (popupPos.value = null);
+    const half = el.offsetWidth / 2;
+    const left = Math.min(Math.max(p.x, half + POPUP_EDGE), Math.max(half + POPUP_EDGE, w - half - POPUP_EDGE));
+    const below = p.y - el.offsetHeight - POPUP_GAP < POPUP_EDGE;
+    popupPos.value = { left, top: p.y, below };
+  },
+  { flush: 'post' },
+);
 </script>
 
 <template>
@@ -108,6 +151,7 @@ function hidePopup(e: PointerEvent) {
           {{ r.name }}<template v-if="r.caption">｜{{ r.caption }}</template>
         </p>
       </div>
+      <p class="mp-maps__intro">{{ data.intro }}</p>
       <p class="mp-maps__legend">
         <span class="mp-maps__legend-scale">
           <span>{{ data.legend.min }}</span>
@@ -130,7 +174,7 @@ function hidePopup(e: PointerEvent) {
           :class="{ 'mp-maps__item--active': offset === 0 }"
           :style="{ '--o': offset }"
           :aria-hidden="offset !== 0"
-          @click="offset !== 0 && go(offset)"
+          @click="offset !== 0 && go(offset, 'side')"
         >
           <svg
             v-if="r.viewBox"
@@ -150,7 +194,7 @@ function hidePopup(e: PointerEvent) {
               @pointerenter="offset === 0 && showPopup($event, t)"
               @pointermove="offset === 0 && showPopup($event, t)"
               @pointerleave="hidePopup"
-              @click.stop="offset === 0 && showPopup($event as PointerEvent, t)"
+              @click="onTownClick($event, offset, t)"
             />
             <!-- 據點：白邊＋灰點（同圖例） -->
             <path class="mp-maps__pin mp-maps__pin--ring" :d="r.pins" />
@@ -159,13 +203,21 @@ function hidePopup(e: PointerEvent) {
         </li>
       </ul>
 
-      <p v-if="popup" class="mp-maps__popup" :style="{ left: `${popup.x}px`, top: `${popup.y}px` }">{{ popup.text }}</p>
+      <p
+        v-if="popup"
+        ref="popupEl"
+        class="mp-maps__popup"
+        :class="{ 'mp-maps__popup--below': popupPos?.below }"
+        :style="{ left: `${popupPos?.left ?? popup.x}px`, top: `${popup.y}px`, visibility: popupPos ? undefined : 'hidden' }"
+      >
+        {{ popup.text }}
+      </p>
 
       <button
         type="button"
         class="mp-maps__arrow mp-maps__arrow--prev"
         :aria-label="data.prev"
-        @click="go(-1)"
+        @click="go(-1, 'arrow')"
       >
         <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
       </button>
@@ -173,7 +225,7 @@ function hidePopup(e: PointerEvent) {
         type="button"
         class="mp-maps__arrow mp-maps__arrow--next"
         :aria-label="data.next"
-        @click="go(1)"
+        @click="go(1, 'arrow')"
       >
         <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
       </button>

@@ -39,3 +39,21 @@ $breakpoints: (
     @content;
   }
 }
+
+// ── 固定高度單位 ────────────────────────────────────────────────────
+// App 內建瀏覽器（LINE 等 WebView）收合工具列時會改 WebView 高度，vh／lvh／svh 一起變，
+// 寫成 vh 的跑道會讓整頁變長、閱讀位置跳動。--stable-vh 由 plugins/stable-vh.client.ts 寫入，
+// 觸控裝置上只有寬度或 DPR 變才更新；JS 執行前退回原生單位。
+// 規則：除了 sticky 舞台的 height: 100vh／100svh／100lvh 與 sticky 的 top，其他 vh 一律用固定單位
+// （test/stable-vh-usage.spec.ts 檢查）。見 architecture/2026-12-09-inapp-webview-vh-design.md
+// 基準要對：原本寫 vh 的用 stable-vh（lvh 基準），原本寫 svh 的用 stable-svh（svh 基準）。
+// Safari／Chrome 上 lvh 比 svh 多一條工具列高，換錯基準會讓段落接續重疊、小螢幕舞台內容超出。
+//   height: stable-vh(var(--track));   // = calc(var(--track) * var(--stable-vh, 1vh))
+//   margin-top: stable-svh(-100);      // = calc(-100 * var(--stable-svh, 1svh))
+@function stable-vh($n) {
+  @return calc(#{$n} * var(--stable-vh, 1vh));
+}
+
+@function stable-svh($n) {
+  @return calc(#{$n} * var(--stable-svh, 1svh));
+}

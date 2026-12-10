@@ -4,7 +4,7 @@ import { ULTRA_BREAKPOINTS } from '~/utils/constants';
 /** 縮小後的位置是各斷點 stack 裡的 'hero' */
 export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519 };
 
-/** 導購動態火：24fps，播完從第 31 格重播 */
+/** 導購動態火：24fps、共 108 格（4.5 秒）；從頭播一次，之後在第 31 格（1 秒 07 格）～片尾（4 秒 12 格）循環 */
 export const FIRE_LOOP = { src: '/img/ending/fire-loop', w: 302, h: 406, loopFrom: 31 / 24 };
 
 export interface CollagePhoto {

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { forLocale, isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './CaseStory.scss';
 
 interface ItemCopy {
@@ -13,6 +14,8 @@ interface ItemCopy {
   lines?: string[];
   alt?: string;
   overlay?: string;
+  /** photo：圖說，疊在照片底部（同翻譯框，active 時才淡入）；同時當 img 的 alt */
+  caption?: string;
   /** doc：英文版報紙翻譯 */
   translation?: string;
   steps?: Record<string, { title?: string; label?: string }>;
@@ -23,7 +26,7 @@ interface CaseCopy {
   title: string[];
   /** **…** 包起來的字＝重點（粗體白字） */
   body: string;
-  /** 殉職人數 SVG 檔名主幹，補 _pc／_pad／_mob.svg */
+  /** 殉職人數圖檔名主幹：pad／mob 補 _pad／_mob.svg，pc 補 _pc.png（1210 交件 2 倍圖） */
   countSvg: string;
   countAlt: string;
   items: Record<string, ItemCopy>;
@@ -55,6 +58,16 @@ const items = computed(() =>
   }),
 );
 
+/**
+ * 英文翻譯框位置。有投影的 PNG 貼齊紙面後再往投影多蓋 1px：縮放後框邊落在小數像素，紙面邊緣的反鋸齒會透出一條亮線；
+ * 投影在黑底上，灰底 multiply 蓋上去看不出來。
+ */
+function translationStyle(t?: Extract<CaseItem, { kind: 'doc' }>['translation']) {
+  if (t?.paper) return { '--tr-x': `calc(${t.paper.x}% - 1px)`, '--tr-bottom': `calc(${t.paper.bottom}% - 1px)` };
+  if (t?.bottom) return { '--tr-bottom': `${t.bottom}%` };
+  return undefined;
+}
+
 /** steps item 目前這一步的標題與溫度計文字 */
 const stepCopy = (it: CaseItem & { copy: ItemCopy }, i: number) => it.copy.steps?.[STEP_KEYS[i]!] ?? {};
 
@@ -70,8 +83,8 @@ const textEl = ref<HTMLElement | null>(null);
 const countEl = ref<HTMLElement | null>(null);
 const itemEls = ref<HTMLElement[]>([]);
 
-const textShown = useReveal(textEl, { threshold: 0.3 });
-const countShown = useReveal(countEl, { threshold: 0.3 });
+const textShown = useReveal(textEl, { threshold: SCROLL_TIMING.reveal.caseText });
+const countShown = useReveal(countEl, { threshold: SCROLL_TIMING.reveal.caseText });
 
 /** 目前 active 的 item index（null＝還沒捲到第一個素材） */
 const active = ref<number | null>(null);
@@ -94,7 +107,8 @@ const update = () => {
   // 不在畫面附近就不算
   if (rect.bottom < -vh || rect.top > vh * 2) return;
 
-  const mid = vh / 2;
+  // 觸發線（預設視窗中線）：素材跨過就 active；最後一張過線後，再捲 mid 的距離淡出完
+  const mid = vh * SCROLL_TIMING.focusLine;
   const media = itemEls.value
     .map((node) => ({ node, i: Number(node.dataset.index), it: props.layout.items[Number(node.dataset.index)]! }))
     .filter(({ it }) => isMedia(it));
@@ -144,7 +158,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <article ref="root" class="case-story" :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }">
+  <article
+    ref="root"
+    class="case-story"
+    :class="`case-story--${layout.id}`"
+    :style="{ '--intro-h': `${introH}px`, '--lead-h': `${leadH}px` }"
+  >
     <div class="case-story__aside">
       <div class="case-story__intro">
         <div ref="introBox" class="case-story__intro-box">
@@ -163,7 +182,13 @@ onBeforeUnmount(() => {
           <picture ref="countEl" class="case-story__count" :class="{ 'case-story__count--shown': countShown[0] }">
             <source :media="MQ_MOB" :srcset="assetUrl(`${copy.countSvg}_mob.svg`)" />
             <source :media="MQ_PAD" :srcset="assetUrl(`${copy.countSvg}_pad.svg`)" />
-            <img class="case-story__count-img" :src="assetUrl(`${copy.countSvg}_pc.svg`)" :alt="copy.countAlt" />
+            <!-- pc 是 2 倍 PNG（1210 交件，SVG 文字在 pc 渲染不理想），用 2x 描述讓顯示尺寸＝原稿 -->
+            <img
+              class="case-story__count-img"
+              :src="assetUrl(`${copy.countSvg}_pc.png`)"
+              :srcset="`${assetUrl(`${copy.countSvg}_pc.png`)} 2x`"
+              :alt="copy.countAlt"
+            />
           </picture>
         </div>
       </div>
@@ -186,23 +211,27 @@ onBeforeUnmount(() => {
         <p v-else-if="it.kind === 'quote'" class="case-story__quote">{{ it.copy.text }}</p>
 
         <div v-else-if="it.kind === 'doc'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
-          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? ''" loading="lazy" />
-          <img
+          <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? ''" loading="lazy" />
+          <UImg
             class="case-story__img case-story__img--focus"
             :class="{ 'case-story__img--pcpad': it.focusPcPadOnly }"
-            :src="assetUrl(it.focus)"
+            :src="it.focus"
             alt=""
             aria-hidden="true"
             loading="lazy"
           />
-          <!-- 英文版報紙翻譯：疊在剪報底部，active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
-          <div v-if="it.copy.translation" class="case-story__translation">
+          <!-- 英文版報紙翻譯：疊在剪報上（預設滿版貼底，位置見 layout 的 translation），active（放大、換焦點圖）時才淡入；中文版 translation 留空不出 -->
+          <div
+            v-if="it.copy.translation"
+            class="case-story__translation"
+            :style="translationStyle(it.translation)"
+          >
             <p class="case-story__translation-text">{{ it.copy.translation }}</p>
           </div>
         </div>
 
         <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
-          <img class="case-story__img" :src="assetUrl(it.src)" :alt="it.copy.alt ?? ''" loading="lazy" />
+          <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? it.copy.caption ?? ''" loading="lazy" />
           <img
             v-for="a in it.arrows"
             :key="a.src"
@@ -228,18 +257,22 @@ onBeforeUnmount(() => {
           >
             {{ it.copy.overlay }}
           </p>
+          <!-- 圖說：疊在照片底部，active（放大）時才淡入；文字已當 img 的 alt，這裡不重複念 -->
+          <div v-if="it.copy.caption" class="case-story__caption" aria-hidden="true">
+            <p class="case-story__caption-text">{{ it.copy.caption }}</p>
+          </div>
         </div>
 
         <figure v-else-if="it.kind === 'steps'" class="case-story__steps">
           <figcaption class="case-story__steps-title">{{ stepCopy(it, steps[it.id] ?? 0).title }}</figcaption>
           <div class="case-story__steps-row">
             <div class="case-story__steps-pic" :style="{ aspectRatio: it.ratio }">
-              <img
+              <UImg
                 v-for="(src, si) in it.srcs"
                 :key="src"
                 class="case-story__img case-story__img--step"
                 :class="{ 'case-story__img--step-on': si === (steps[it.id] ?? 0) }"
-                :src="assetUrl(src)"
+                :src="src"
                 :alt="si === 0 ? (it.copy.alt ?? '') : ''"
                 :aria-hidden="si === 0 ? undefined : 'true'"
                 loading="lazy"

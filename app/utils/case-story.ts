@@ -49,6 +49,12 @@ export type CaseItem =
       focus: string;
       /** 焦點圖只有 pc／pad 版（檔名 _pcpad）：mob 不換圖、只放大 */
       focusPcPadOnly?: boolean;
+      /**
+       * 英文翻譯框的位置（% ，相對圖框），預設左右滿版、貼底（EN 稿 pc 版）。
+       * paper：PNG 外圈有投影時，紙面的左右、底部內縮；框會再往投影多蓋 1px（見 CaseStory.vue）。
+       * bottom：框底離圖框底，底部有重點句時往上避開（框往上長）。
+       */
+      translation?: { paper?: { x: number; bottom: number }; bottom?: number };
     }
   | {
       kind: 'photo';
@@ -67,7 +73,7 @@ export type CaseItem =
       ratio: string;
       /**
        * 溫度計（屏東）：每一步的漸層 [白色停在 %, 橘色停在 %]，
-       * 設計稿 P01 白 64% / 橘 100%、P02 白 0% / 橘 64%、P03 白 0% / 橘 19%
+       * 設計稿 P01 白 64% / 橘 100%、P02 白 0% / 橘 64%（1209 起兩段；原 P03 白 0% / 橘 19% 已不用）
        */
       thermometer?: [number, number][];
     };

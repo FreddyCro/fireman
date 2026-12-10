@@ -39,13 +39,23 @@ export interface SpriteConfig {
    * 場景裡沒有任何 priority 時維持舊行為（全部載完才開始）。
    */
   priority?: boolean;
+  /**
+   * 捲到這個進度（p）才開始載：給很大、離首屏很遠的素材（例：hero 3-6v 影片），不跟前面的素材搶頻寬。
+   * 不進 priority 以外的依序佇列；還沒載到時跟其他載入中的素材一樣先不畫
+   */
+  loadFrom?: number;
 }
 
 /**
  * 影片播放方式：scroll 依進度區間 scrub（素材需逐格 keyframe）；loop 依時鐘循環播放，看不到時暫停；
- * trigger 由場景的 sequence 控制播放與重置（見 sequence.ts）
+ * trigger 由場景的 sequence 控制播放與重置（見 sequence.ts）。
+ * trigger 的 push：播放中捲得比影片快時，依捲動在區間內的位置往前快轉（只往前），捲到區間終點必定播完——
+ * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過
  */
-export type PlaybackConfig = { mode: 'scroll'; range: [number, number] } | { mode: 'loop' } | { mode: 'trigger' };
+export type PlaybackConfig =
+  | { mode: 'scroll'; range: [number, number] }
+  | { mode: 'loop' }
+  | { mode: 'trigger'; push?: [number, number] };
 
 /** 序列的一段：捲動進度正向越過 trigger 時從頭播放 play，播完接 then（通常是 loop 影片）；沒有 then 就淡到背景 */
 export interface SequenceStep {
@@ -103,13 +113,22 @@ export interface ElementConfig {
   playback?: PlaybackConfig;
   /**
    * stage：不跟場景的 fit，格子自己 cover 整個舞台、置中裁切（例：桌機直式窄欄中間插一支橫式滿版影片）。
-   * x、y 不作用，scale、opacity 照常；不受設計畫布的裁切範圍限制
+   * stage-contain：同樣不跟場景的 fit，但整格放進舞台、不裁切（例：黑底標題影片，字不能超出視窗）。
+   * x、y 不作用，scale、opacity 照常；不受設計畫布的裁切範圍限制。
+   * 來源必須不透明（jpg、影片）：交叉淡化時直接把下一格疊在上面（見 scene.ts draw），透明圖會殘留前一格
    */
-  cover?: 'stage';
+  cover?: 'stage' | 'stage-contain';
   /** 場景 sequence 最後一段播完前一律不顯示（opacity 0）；例：等收尾影片播完才出現的標題 */
   afterSequence?: boolean;
+  /** afterSequence 的元素在序列播完後依時間淡入（序列自然播完才淡；捲回、跳轉造成的「已播完」直接顯示） */
+  afterSequenceFade?: { delayMs: number; durationMs: number };
   /** 四邊淡出成透明（見 edge-mask.ts）；cover: 'stage' 的元素不支援 */
   edgeMask?: EdgeMaskConfig;
+  /**
+   * 設計畫布上、這個元素格子以外的部分塗成底色，透明度跟元素一樣。
+   * 用在效果框：比框高的長圖（樓梯）疊在下面時，框外露出的部分一起蓋掉。cover: 'stage' 的元素不支援
+   */
+  matte?: boolean;
   /**
    * 設計畫布上下緣淡入底色，值是淡出帶佔設計畫布高的比例（只在 fit: contain 時有意義）。
    * contain 會把元素裁在設計畫布裡：比畫布高的長圖（例：超哥樓梯往下看）在舞台比設計比例高時，

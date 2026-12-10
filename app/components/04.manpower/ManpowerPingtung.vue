@@ -1,6 +1,6 @@
 <!--
   04 屏東地圖 scrollytelling（設計稿 pc 2423:5543 → 2423:6234 → 2423:6247）。
-  跑道每格 100vh，舞台 sticky 100svh；分鏡見 stations.ts 的 PINGTUNG_BEATS（文字段落與動畫分開，換段先換字、再捲一格才動）。
+  跑道每格 SCROLL_TIMING.manpower.pingtungStepVh（vh），舞台 sticky 100svh；分鏡見 stations.ts 的 PINGTUNG_BEATS（文字段落與動畫分開，換段先換字、再捲一格才動）。
   地圖用鄉鎮界圖資畫屏東縣（useTaiwanTowns）：第一格看全縣、屏東市標橘；之後 viewBox 補間 zoom in 到屏東市，
   其他鄉鎮淡出、分隊點與人數淡入。動畫格：小圓點沿弧線在屏東／公館與建國之間移動，人數同步跳動並標增減，
   人數字級固定。往回捲反向播放。
@@ -24,8 +24,10 @@ import {
   STATION_BASE,
   STATION_COORDS,
   STATION_IDS,
+  STATION_LABEL_DY,
 } from '~/utils/04.manpower/stations';
 import type { StationId } from '~/utils/04.manpower/stations';
+import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './ManpowerPingtung.scss';
 
 const props = defineProps<{
@@ -33,7 +35,8 @@ const props = defineProps<{
     steps: string[];
     place: string[];
     stations: Record<StationId, string>;
-    unit: string;
+    /** 分隊人數樣板，{count} 換成數字（中文帶「人」，英文稿沒有單位） */
+    count: string;
   };
 }>();
 
@@ -41,11 +44,9 @@ const track = ref<HTMLElement | null>(null);
 const { active } = useStepTrack(track, PINGTUNG_BEATS.length);
 const beat = computed(() => PINGTUNG_BEATS[active.value]!);
 const zoomed = computed(() => beat.value.counts != null);
-// TODO 暫時：地圖上方顯示分鏡編號，與設計溝通用，定稿後移除（連同 scss 的 &__debug）
-const DEBUG_BEAT_LABELS = ['0 全縣', 'A｜01', 'B｜02 連續動作', 'C｜02 換文字', 'D｜03 連續動作'];
 
 // ── 地圖 ──
-const towns = useTaiwanTowns([PINGTUNG_COUNTY]);
+const towns = useTaiwanTowns([PINGTUNG_COUNTY], track);
 const city = computed(() => towns.value.find((t) => t.code === PINGTUNG_CITY));
 const others = computed(() => towns.value.filter((t) => t.code !== PINGTUNG_CITY));
 
@@ -89,8 +90,6 @@ const placeStyle = computed(() => {
 const counts = reactive<Record<StationId, number>>({ ...STATION_BASE });
 const flow = reactive({ p: 0 });
 let beatTl: gsap.core.Timeline | null = null;
-// 增減標註只在小圓點停下時顯示（移動中隱藏，結束才出現）
-const settled = ref(true);
 
 watch(beat, (b) => {
   if (!b.counts) return;
@@ -99,17 +98,13 @@ watch(beat, (b) => {
   if (reduced.value) {
     Object.assign(counts, b.counts);
     flow.p = p;
-    settled.value = true;
     return;
   }
-  if (flow.p !== p) settled.value = false;
   beatTl = gsap
-    .timeline({ onComplete: () => (settled.value = true) })
+    .timeline()
     .to(counts, { ...b.counts, duration: FLOW_DURATION, ease: 'power2.inOut' }, 0)
     .to(flow, { p, duration: FLOW_DURATION, ease: 'power1.inOut' }, 0);
 });
-
-const fmtDelta = (d: number) => `(${d > 0 ? '+' : ''}${d})`;
 
 const stations = computed(() =>
   STATION_IDS.map((id) => {
@@ -117,11 +112,12 @@ const stations = computed(() =>
     return {
       id,
       name: props.data.stations[id],
-      delta: settled.value ? beat.value.deltas[id] : undefined,
       count: Math.round(counts[id]),
       cx: pt[0],
       cy: pt[1],
-      style: cityView.value ? toPct(cityView.value, pt) : undefined,
+      style: cityView.value
+        ? { ...toPct(cityView.value, pt), '--label-dy': `${((STATION_LABEL_DY[id] ?? 0) / 317) * 100}cqw` }
+        : undefined,
     };
   }),
 );
@@ -154,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="track" class="mp-pingtung" :style="{ '--steps': PINGTUNG_BEATS.length }">
+  <div ref="track" class="mp-pingtung" :style="{ '--steps': PINGTUNG_BEATS.length, '--step-vh': SCROLL_TIMING.manpower.pingtungStepVh }">
     <div class="mp-pingtung__stage">
       <div class="mp-pingtung__inner">
         <div class="mp-pingtung__texts">
@@ -191,21 +187,18 @@ onBeforeUnmount(() => {
             />
           </svg>
 
-          <!-- TODO 暫時：分鏡編號 -->
-          <p class="mp-pingtung__debug">{{ DEBUG_BEAT_LABELS[active] }}</p>
-
           <!-- 第一段：縣市標籤 -->
           <p v-if="placeStyle" class="mp-pingtung__place" :style="placeStyle">
             <span v-for="p in data.place" :key="p">{{ p }}</span>
           </p>
 
-          <!-- 第二段起：分隊名稱＋人數 -->
+          <!-- 第二段起：分隊名稱＋人數，與白點水平置中（1210 設計回饋） -->
           <p v-for="s in stations" :key="s.id" class="mp-pingtung__station" :style="s.style">
             <span class="mp-pingtung__station-name">
-              {{ s.name }}<span v-if="s.delta != null" class="mp-pingtung__station-delta">{{ fmtDelta(s.delta) }}</span>
+              {{ s.name }}
             </span>
             <span class="mp-pingtung__station-count">
-              {{ s.count }}{{ data.unit }}
+              {{ data.count.replace('{count}', String(s.count)) }}
             </span>
           </p>
         </div>

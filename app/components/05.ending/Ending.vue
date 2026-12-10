@@ -7,6 +7,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { lineRootMargin, SCROLL_TIMING } from '~/utils/scroll-timing';
+import { webpOf } from '~/utils/webp';
+import { gaClickButton, gaSectionViewOnce } from '~/utils/tracking-event';
 import './Ending.scss';
 
 const str = useCopy().ending;
@@ -64,18 +67,36 @@ const collage = ref<HTMLElement | null>(null);
 const hero = ref<HTMLElement | null>(null);
 const heroImg = ref<HTMLElement | null>(null);
 const photoEls = ref<HTMLElement[]>([]);
-// 上緣過視窗中線才淡入
-const shown = useReveal(photoEls, { rootMargin: '0px 0px -50% 0px', threshold: 0 });
+// 上緣過觸發線（預設視窗中線）才淡入
+const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.focusLine), threshold: 0 });
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
+watch(finaleSupport, (v) => {
+  if (v) gaSectionViewOnce('ending_support');
+  playFire(v);
+});
 let finaleSt: ScrollTrigger | null = null;
 
 let ctx: gsap.Context | null = null;
 
-// 動態火：進入視窗才播，播完跳回 loop 起點
+// 動態火（1210 交件：從點火開始播一次，之後在 1 秒 07 格～4 秒 12 格＝片尾循環）：
+// 導購淡入（finaleSupport）時才從頭播；導購淡出就停下並倒回開頭，下次出現再看一次點火。
+// 影片元素在導購淡入前就進到視窗了（透明），所以不能用「進入視窗」當開播時機；IntersectionObserver 只負責離開視窗時暫停。
 const fireVideo = ref<HTMLVideoElement | null>(null);
 let fireIo: IntersectionObserver | null = null;
+let fireMotion = false;
+function playFire(show: boolean) {
+  const v = fireVideo.value;
+  if (!v || !fireMotion) return;
+  if (show) {
+    v.currentTime = 0;
+    void v.play().catch(() => {});
+  } else {
+    v.pause();
+    v.currentTime = 0;
+  }
+}
 const onFireEnded = () => {
   const v = fireVideo.value;
   if (!v) return;
@@ -147,11 +168,16 @@ onMounted(() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const v = fireVideo.value;
   if (v) {
+    fireMotion = true;
     fireIo = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) void v.play().catch(() => {});
-      else v.pause();
+      // 回到視窗：導購還在就接著播（不重頭，避免捲一下就重點一次火）
+      if (e?.isIntersecting) {
+        if (finaleSupport.value) void v.play().catch(() => {});
+      } else v.pause();
     });
     fireIo.observe(v);
+    // 重新整理時可能已經停在導購（finaleSupport 在這之前就成立了）
+    if (finaleSupport.value) playFire(true);
   }
   ctx = gsap.context(() => {
     // 以空位當 trigger，不受縮小定位的 transform 影響
@@ -184,15 +210,19 @@ onBeforeUnmount(() => {
     <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport }" :style="trackStyle">
       <div ref="collage" class="sec-ending__collage">
         <figure ref="hero" class="sec-ending__photo sec-ending__photo--hero" :style="heroStyle">
-          <img
-            ref="heroImg"
-            class="sec-ending__photo-img sec-ending__hero-img"
-            :src="assetUrl(HERO.src)"
-            :alt="str.hero.alt"
-            :width="HERO.w"
-            :height="HERO.h"
-            loading="lazy"
-          />
+          <!-- heroImg 要拿 <img> 做 GSAP，所以手寫 <picture>（同 UImg：webp 優先，原格式 fallback） -->
+          <picture class="sec-ending__picture">
+            <source :srcset="assetUrl(webpOf(HERO.src))" type="image/webp" />
+            <img
+              ref="heroImg"
+              class="sec-ending__photo-img sec-ending__hero-img"
+              :src="assetUrl(HERO.src)"
+              :alt="str.hero.alt"
+              :width="HERO.w"
+              :height="HERO.h"
+              loading="lazy"
+            />
+          </picture>
         </figure>
         <figure
           v-for="(p, i) in photos"
@@ -204,7 +234,11 @@ onBeforeUnmount(() => {
           :data-finale="p.id === FINALE.id ? '' : undefined"
         >
           <picture>
-            <source v-if="p.srcMob" :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
+            <template v-if="p.srcMob">
+              <source :media="MQ_MOB" :srcset="assetUrl(webpOf(p.srcMob))" type="image/webp" />
+              <source :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
+            </template>
+            <source :srcset="assetUrl(webpOf(p.src))" type="image/webp" />
             <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
           </picture>
         </figure>
@@ -226,7 +260,13 @@ onBeforeUnmount(() => {
           />
           <h2 class="sec-ending__title">{{ str.support.title }}</h2>
           <p class="sec-ending__body">{{ str.support.body }}</p>
-          <a class="sec-ending__cta" :href="str.support.href" target="_blank" rel="noopener noreferrer">
+          <a
+            class="sec-ending__cta"
+            :href="str.support.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="gaClickButton('button', 'subscribe_support')"
+          >
             {{ str.support.cta }}
             <svg class="sec-ending__cta-icon" viewBox="0 0 5 9" aria-hidden="true">
               <path d="M.5.25 4.75 4.5.5 8.75" fill="none" stroke="currentColor" stroke-width="1" />

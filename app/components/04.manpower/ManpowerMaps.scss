@@ -1,5 +1,5 @@
 // 04 四縣市地圖（ManpowerMaps.vue）
-// 設計稿：說明 25/48＋圖例 15/20（間距 20），文字欄寬；地圖帶滿版 pc 1280×500、pad 768×500、mob 414×325，
+// 設計稿：說明 25/48 → 導言 18/36 → 圖例 15/20（間距都 20），文字欄寬；地圖帶滿版 pc 1280×500、pad 768×500、mob 414×325，
 // 單張地圖寬 620（pc），旁邊兩張 opacity 30%；箭頭 16×16 在中間那張左右
 @use './ManpowerTokens' as *;
 
@@ -27,9 +27,22 @@
     color: $mp-text;
     visibility: hidden;
 
+    // 英文 pc 稿 25/40
+    &:lang(en) {
+      @include rwd-min('pc') {
+        line-height: 40px;
+      }
+    }
+
     &--active {
       visibility: visible;
     }
+  }
+
+  // 導言（四縣市共用，不跟著切換）
+  &__intro {
+    margin: 0;
+    @include mp-body;
   }
 
   &__legend {
@@ -42,6 +55,8 @@
     font-size: 15px;
     line-height: 20px;
     color: $mp-text;
+    // 窄手機放不下時，只在「（2024年資料）」前換行，不從括號中間切斷
+    word-break: keep-all;
   }
 
   &__legend-scale,
@@ -173,7 +188,10 @@
     font-weight: 500;
     line-height: 30px;
     color: $mp-bg;
-    white-space: nowrap;
+    // 寬度隨文字，比地圖帶還寬（窄手機＋英文長鄉鎮名）才折行
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 16px);
     background: $mp-white;
     transform: translate(-50%, calc(-100% - 12px));
     pointer-events: none;
@@ -182,6 +200,11 @@
       font-size: 20px;
       line-height: 40px;
     }
+  }
+
+  // 指標上方放不下（地圖帶頂端）時改放下方；左右位置由元件夾在地圖帶內
+  &__popup--below {
+    transform: translate(-50%, 12px);
   }
 
   &__arrow {

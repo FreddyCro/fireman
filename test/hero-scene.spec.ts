@@ -9,7 +9,6 @@ import {
   HERO_SEQUENCE,
   HERO_TEXT,
   HERO_TRACK_VH,
-  exitPresence,
   heroScene,
   scrollT,
 } from '../app/utils/01.hero/scene';
@@ -75,6 +74,13 @@ describe('hero 觸發點落在沒有文字的空檔', () => {
   it('說明文字（名單開頭）在 4-1 開始播後至少 80vh 才進場', () => {
     expect(vh(HERO_SCROLL.roll[0]) - vh(t1)).toBeGreaterThanOrEqual(80);
   });
+
+  it('捲得快時 4-1 被快轉，說明文字進場前一定播完（文字等 4-1 播完才顯示，不會晚出現在畫面中間）', () => {
+    const el = scene.elements.find((e) => e.id === '4-1')!;
+    const push = el.playback?.mode === 'trigger' ? el.playback.push : undefined;
+    expect(push?.[0]).toBeCloseTo(t1);
+    expect(push?.[1]).toBeLessThanOrEqual(HERO_SCROLL.roll[0]);
+  });
 });
 
 describe('hero 區段比影片長', () => {
@@ -86,8 +92,9 @@ describe('hero 區段比影片長', () => {
     expect(HERO_SCROLL.roll[1]).toBe(t3);
   });
 
-  it('4-3 觸發後至少 200vh 教訓文字才開始退場（4-3 播 3 秒 + 原地淡入 + 閱讀）', () => {
-    expect(vh(HERO_TEXT.lesson.out[0]) - vh(t3)).toBeGreaterThanOrEqual(200);
+  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面
+  it('4-3 觸發後至少 40vh 標題才淡入', () => {
+    expect(vh(HERO_TEXT.title.in[0]) - vh(t3)).toBeGreaterThanOrEqual(40);
   });
 
   it('標題在跑道結束前退場完畢', () => {
@@ -107,12 +114,6 @@ describe('hero 序列', () => {
   it('4-1 淡入完成處就是第一個觸發點', () => {
     const el = scene.elements.find((e) => e.id === '4-1')!;
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(t1);
-  });
-
-  it('exitPresence 在退場區間頭尾是 1 → 0', () => {
-    const [c, d] = HERO_TEXT.lesson.out;
-    expect(exitPresence('lesson', c)).toBe(1);
-    expect(exitPresence('lesson', d)).toBe(0);
   });
 });
 
@@ -189,15 +190,50 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     const el = heroScene(d, l).elements.find((e) => e.id === 'title')!;
     expect(el.sprite.src).toBe(files[d][l]);
     expect(existsSync(resolve(__dirname, '../public', `.${el.sprite.src}`))).toBe(true);
-    // Mob「頂裝置寬」：放進設計畫布、寬度等於畫布寬；PC／Pad 蓋滿舞台
-    expect(el.cover).toBe(d === 'mob' ? undefined : 'stage');
+    // Mob「頂裝置寬」：放進設計畫布、寬度等於畫布寬；PC／Pad 整支放進舞台（不裁切，字不會超出視窗）
+    expect(el.cover).toBe(d === 'mob' ? undefined : 'stage-contain');
     if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
   });
 
-  it('淡入完成後綁捲動播放到原本標題退場結束，且等 4-3 播完才出現', () => {
+  // 火完全熄滅（4-3 播完）標題才出現；捲得快時 4-3 被捲動往前快轉，捲到標題淡入起點一定已播完，順滑回滑都會播
+  it('淡入完成後綁捲動播放到原本標題退場結束；等 4-3 播完才出現，4-3 最晚在標題淡入起點播完', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
+    expect(el.afterSequenceFade?.delayMs).toBe(0);
+    const c43 = scene.elements.find((e) => e.id === '4-3')!;
+    expect(c43.playback).toEqual({ mode: 'trigger', push: [t3, HERO_TEXT.title.in[0]] });
     expect(el.playback).toEqual({ mode: 'scroll', range: [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]] });
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(HERO_TEXT.title.in[1]);
+  });
+});
+
+describe('hero 素材載入', () => {
+  // 2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
+  it.each([false, true])('mobCrop=%s：橫式幻燈片都 cover 舞台、檔案存在', (mobCrop) => {
+    for (const id of ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
+      const el = heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!;
+      expect(el.cover).toBe('stage');
+      expect(el.sprite.src).toBe(`/img/hero/${id}${mobCrop ? '_mob' : ''}.jpg`);
+      expect(existsSync(resolve(__dirname, '../public', `.${el.sprite.src}`))).toBe(true);
+    }
+  });
+
+  it.each(devices)('%s：沒給 mobCrop 時一律用整張', (d) => {
+    expect(heroScene(d).elements.find((e) => e.id === '3-1')!.sprite.src).toBe('/img/hero/3-1.jpg');
+  });
+
+  it('3-6v 影片（整頁最大的素材）延後到捲近才載：在 2-2 之後、出現前至少 500vh', () => {
+    const el = scene.elements.find((e) => e.id === '3-6v')!;
+    const shown = el.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(el.sprite.loadFrom).toBeDefined();
+    expect(vh(shown) - vh(el.sprite.loadFrom!)).toBeGreaterThanOrEqual(500);
+    const twoTwo = scene.elements.find((e) => e.id === '2-2')!;
+    expect(el.sprite.loadFrom!).toBeGreaterThan(twoTwo.keyframes.find((k) => k.opacity === 1)!.p);
+  });
+
+  // cover 元素交叉淡化時直接把下一格疊上去（scene.ts draw），來源必須不透明
+  it.each(devices.flatMap((d) => [[d, false], [d, true]] as const))('%s（mobCrop=%s）：cover 元素的來源都不透明（jpg／mp4）', (d, mobCrop) => {
+    for (const el of heroScene(d, 'zh', mobCrop).elements.filter((e) => e.cover))
+      for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
   });
 });

@@ -17,7 +17,14 @@ export function syncVideo(
   visible: boolean,
   reduceMotion: boolean,
 ) {
-  if (playback.mode === 'trigger') return; // 由場景的 sequence 控制播放與重置（見 sequence.ts）
+  if (playback.mode === 'trigger') {
+    // 播放與重置由場景的 sequence 控制（見 sequence.ts）；這裡只處理 push：播放中才快轉，已播完停住或被 reset 的不碰
+    const push = playback.push;
+    if (!push || video.paused || video.seeking || !Number.isFinite(video.duration)) return;
+    const t = scrubTime(push, p, video.duration);
+    if (t > video.currentTime + 1 / 60) video.currentTime = t;
+    return;
+  }
   if (playback.mode === 'loop') {
     if (visible && !reduceMotion) {
       if (video.paused) void video.play().catch(() => {});
@@ -29,6 +36,16 @@ export function syncVideo(
   if (video.seeking || !Number.isFinite(video.duration)) return;
   const t = scrubTime(playback.range, p, video.duration);
   if (Math.abs(video.currentTime - t) > 1 / 120) video.currentTime = t;
+}
+
+/**
+ * 卸載時釋放影片：只 pause 的話 preload=auto 的影片還會在背景繼續緩衝。
+ * 拿掉 src 再 load() 會中止下載、丟掉已解碼的畫面。
+ */
+export function releaseVideo(video: HTMLVideoElement) {
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
 }
 
 /**

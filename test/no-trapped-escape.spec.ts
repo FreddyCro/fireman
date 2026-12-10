@@ -18,6 +18,12 @@ const devices: EscapeDevice[] = ['pc', 'pad', 'mob'];
 describe.each(devices)('escape 場景（%s）', (d) => {
   const scene = escapeScene(d);
 
+  // cover 元素交叉淡化時直接把下一格疊上去（paper-scroll/scene.ts draw），來源必須不透明
+  it('cover 元素的來源都不透明（jpg／mp4）', () => {
+    for (const el of scene.elements.filter((e) => e.cover))
+      for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
+  });
+
   // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
   it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
@@ -39,7 +45,7 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     const walk = scene.elements.find((e) => e.id === 'walk')!;
     const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
     const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
-    for (const id of ['stair', 'feet']) {
+    for (const id of ['stair', 'feet', ...(d === 'mob' ? [] : ['frame'])]) {
       const el = scene.elements.find((e) => e.id === id)!;
       const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
       const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
@@ -49,9 +55,10 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     }
   });
 
-  // 設計師回饋：腳接走廊時走廊看起來變小——樓梯與腳原本放大過，改成跟其他插畫同寬
+  // 設計師回饋：腳接走廊時走廊看起來變小——樓梯與腳原本放大過，改成跟其他插畫同寬（滿版的逃跑段不算）
   it('每張插畫同寬、不另外放大', () => {
-    const widths = new Set(scene.elements.map((e) => e.sprite.cellW * (e.keyframes[0]!.scale ?? 1)));
+    const framed = scene.elements.filter((e) => !e.cover);
+    const widths = new Set(framed.map((e) => e.sprite.cellW * (e.keyframes[0]!.scale ?? 1)));
     expect([...widths]).toHaveLength(1);
     for (const e of scene.elements) for (const k of e.keyframes) expect(k.scale ?? 1, e.id).toBe(1);
   });
@@ -80,10 +87,11 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(oneAt - zeroAt).toBeGreaterThan(0.001);
   });
 
-  // 設計師回饋（FEEDBACK_1 超哥-3）：最後兩個人不用 zoom，直接切黑底
-  it('6-2（兩個人）播完的同一點背景硬切成黑，沒有 6-3 放大特寫', () => {
-    expect(scene.elements.some((e) => e.sprite.srcs?.some((s) => s.includes('story6-3')))).toBe(false);
+  // 1209 交件：白色爆炸 3 張都滿版（Figma「All_story6-1～3」）；FEEDBACK_1 超哥-3 不用 zoom
+  it('逃跑 6-1 → 6-2 → 6-3 滿版、不放大，6-3 播完的同一點背景硬切成黑', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
+    expect(run.cover).toBe('stage');
+    expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '2', '3']);
     for (const k of run.keyframes) if (k.scale !== undefined) expect(k.scale).toBe(1);
     const gone = run.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
     const black = scene.background!.find((b) => b.p >= gone && b.color === '#000000');
@@ -105,6 +113,24 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(last.p - prev.p).toBeGreaterThan(0.01);
     // 字幕的退場區間＝火的淡出區間
     expect(ESCAPE_TEXT.burn.out).toEqual([prev.p, last.p]);
+  });
+
+  // 1209 交件：樓梯從腳的框上下露出來 → PC／Pad 疊效果框、框外塗黑；Mob 滿版不用
+  it('效果框跟腳同尺寸、疊在腳上，和腳一起淡入淡出（只有 PC／Pad）', () => {
+    const frame = scene.elements.find((e) => e.id === 'frame');
+    if (d === 'mob') {
+      expect(frame).toBeUndefined();
+      return;
+    }
+    const feet = scene.elements.find((e) => e.id === 'feet')!;
+    expect(frame!.matte).toBe(true);
+    expect([frame!.sprite.cellW, frame!.sprite.cellH]).toEqual([feet.sprite.cellW, feet.sprite.cellH]);
+    const layer = (e: typeof feet) => e.keyframes[0]!.layer!;
+    const walk = scene.elements.find((e) => e.id === 'walk')!;
+    expect(layer(frame!)).toBeGreaterThan(layer(feet));
+    expect(layer(frame!)).toBeLessThan(layer(walk));
+    const fades = (e: typeof feet) => e.keyframes.filter((k) => k.opacity !== undefined).map((k) => [k.p, k.opacity]);
+    expect(fades(frame!)).toEqual(fades(feet));
   });
 
   it('腳踩水依 3-1 → 3-3 → 3-2 播放', () => {
@@ -134,6 +160,14 @@ describe.each(devices)('escape 場景（%s）', (d) => {
 describe('escape 字幕', () => {
   it('每個 cue 都有中文字幕', () => {
     for (const c of ESCAPE_CUES) expect(zh.escape[c], c).toBeTruthy();
+  });
+
+  // Figma：6-3 沒有字幕
+  it('逃跑字幕在 6-2 → 6-3 交叉淡化開始前淡完', () => {
+    const run = escapeScene('pc').elements.find((e) => e.id === 'run')!;
+    const [a, b] = run.range!;
+    const toThird = a + ((b - a) * 2) / 3;
+    expect(ESCAPE_TEXT.run.out[1]).toBeLessThanOrEqual(toThird - run.crossfade! / 2 + 1e-9);
   });
 
   it('字幕依序出現、不重疊', () => {

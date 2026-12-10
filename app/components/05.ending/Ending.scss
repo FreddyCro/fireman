@@ -27,8 +27,7 @@ $red: #ca2528;
     --finale-in: 0;
     margin-top: calc(min(100%, var(--max-mob)) * var(--overlap-mob) * -1);
     // 拼貼鬆開後，導購（以最後一張照片中心置中）下方至少留半個畫面
-    margin-bottom: max(0px, 50vh - var(--gear-below));
-    margin-bottom: max(0px, 50svh - var(--gear-below));
+    margin-bottom: max(0px, stable-svh(50) - var(--gear-below));
 
     @include rwd-min('tablet') {
       margin-top: calc(min(100%, var(--max-pad)) * var(--overlap-pad) * -1);
@@ -41,8 +40,7 @@ $red: #ca2528;
     &::after {
       content: '';
       display: block;
-      height: calc(var(--run) * 1vh);
-      height: calc(var(--run) * 1svh);
+      height: stable-svh(var(--run));
     }
   }
 
@@ -116,6 +114,16 @@ $red: #ca2528;
   // 照片疊在導購上面，淡出後不能擋住按鈕
   &__track--support &__photo {
     pointer-events: none;
+  }
+
+  // hero 的 webp 外殼（<picture>），不產生盒子，<img> 照舊是 figure 的直接子元素
+  &__picture {
+    display: contents;
+
+    // 同 ui/UImg.scss：<source> 不是 display: none，外殼 contents 後會變成 figure 的排版子元素
+    > source {
+      display: none;
+    }
   }
 
   &__photo-img {

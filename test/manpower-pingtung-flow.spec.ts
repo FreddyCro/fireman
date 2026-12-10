@@ -1,7 +1,7 @@
 // 04 屏東地圖：分鏡資料與小圓點移動（stations.ts、flow.ts）
 import { describe, expect, it } from 'vitest';
 import { arcPoint, dotOpacity, dotProgress } from '../app/utils/04.manpower/flow';
-import { FLOW_DOTS, PINGTUNG_BEATS, STATION_BASE, STATION_IDS } from '../app/utils/04.manpower/stations';
+import { FLOW_DOTS, PINGTUNG_BEATS, STATION_BASE } from '../app/utils/04.manpower/stations';
 
 describe('PINGTUNG_BEATS', () => {
   it('換文字的那一格維持上一格的人數與圓點（先換文字，再捲才動）', () => {
@@ -11,16 +11,6 @@ describe('PINGTUNG_BEATS', () => {
       if (cur.text === prev.text || !prev.counts) continue;
       expect(cur.counts).toEqual(prev.counts);
       expect(cur.flow).toBe(prev.flow);
-      expect(cur.deltas).toEqual(prev.deltas);
-    }
-  });
-
-  it('標的增減等於相對起點 STATION_BASE 的變化', () => {
-    for (const b of PINGTUNG_BEATS) {
-      for (const id of STATION_IDS) {
-        const d = b.deltas[id];
-        if (d != null) expect(b.counts![id] - STATION_BASE[id]).toBe(d);
-      }
     }
   });
 

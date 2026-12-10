@@ -7,6 +7,8 @@
     它對 NmdMenuItem 是原樣放進 <ul>，所以這裡自己輸出 <li>。升級 common-components 時要確認這個判斷沒變。
 -->
 <script setup lang="ts">
+import { gaClickMenu } from '~/utils/tracking-event';
+
 defineOptions({ name: 'NmdMenuItem' });
 
 const { locale } = useI18n();
@@ -33,6 +35,7 @@ const langs = computed(() =>
         :hreflang="l.lang"
         :lang="l.lang"
         :aria-current="l.current ? 'page' : undefined"
+        @click="gaClickMenu(`lang_${l.code}`)"
       >
         {{ l.label }}
       </a>

@@ -19,22 +19,24 @@
       "pingtung": "Pingtung",
       "gongguan": "Gongguan",
       "jianguo": "Jianguo"
-    }
+    },
+    "_count": "分隊人數，{count} 換成數字；英文稿數字後沒有單位（2464:3593），英文寫 \"{count}\"",
+    "count": "{count}"
   },
   "quote": {
     "body": "“Fire stations are not convenience stores. Opening more stations without providing enough personnel only weakens teamwork. When small crews scattered across different locations come together to respond to a fire, a lack of coordination can cost them their lives.”",
     "by": "— Ray Hsienho Chang, Ph.D., U.S.-based disaster response expert"
   },
   "illustration": {
-    "_illustration": "8 人小分隊插畫，隨捲動切換；設計稿在第三、四句之間註記互動：[Interactive sequence: An incoming call reports a medical emergency or fire.]",
+    "_illustration": "1209 版分鏡七句的英譯（暫譯，待英文稿確認）；舊版 8 人小分隊的英文稿已不適用",
     "lines": [
-      "A Day at a Small Suburban Fire Station with Eight Firefighters",
-      "Three firefighters are on a scheduled rest break in the station’s sleeping quarters, leaving five on duty.",
-      "Two leave for a nighttime patrol.",
-      "One remains at the watch desk.",
-      "The remaining two take an ambulance out on a call.",
-      "Another fire is reported. No crew is immediately available to respond.",
-      "Firefighters must interrupt their rest to provide backup, compromising their recovery and physical and mental health."
+      "Take Taoyuan, where a fire station has an average of 27 firefighters. After those on leave are counted out, only nine are available for dispatch on a given day.",
+      "Outside of midday hours, one officer may be away at a meeting.",
+      "Two drive a fire engine to a distant maintenance depot for repairs.",
+      "One goes door to door promoting smoke alarms.",
+      "Two respond to a non-emergency ambulance call.",
+      "With one firefighter tied to the watch desk, as few as two may be left at the station to handle a fire.",
+      "Firefighters out in the field still count as available, but they can rarely reach a fire in the critical first minutes."
     ]
   },
   "deploy": {
@@ -45,14 +47,15 @@
       "An additional station can help share the demand for emergency medical services, Chang said. But effective fire response ultimately depends on training and coordination with neighboring crews.",
       "He favors concentrating more personnel at larger stations. Beyond staff assigned to ambulance services, safety inspections, and other regular duties, this arrangement allows more firefighters to be deployed at any given time. Building a cohesive response team should come first. Temporary mobile posts can then be established for major events, such as New Year’s celebrations, large concerts, or parades, according to the expected crowds.",
       "Chang explained that locating fire stations requires a different approach from defining police jurisdictions. Geographic information systems (GIS) should be used to identify densely populated areas and calculate the coverage reachable within an eight-minute drive of each station, compared with five minutes for urban fire departments in the United States.",
-      "Putting too many stations in the same administrative district can leave each with too few personnel to conduct full-team emergency response training."
+      "Putting too many stations in the same administrative district can leave each with too few personnel to conduct full-team emergency response training.",
+      "NAFR vice chair Cheng Shao-shu said each new fire station creates additional administrative duties, including management and financial tasks. Some stations even require frontline firefighters to take on administrative work. Expanding staffing at existing stations would therefore be a more effective way to ease personnel shortages."
     ],
     "maps": {
-      "_maps": "四張地圖（屏東、新北、桃園、台中）用地圖 JSON 灌資料；caption 空字串＝該縣市沒有說明（設計稿只有新北有）",
+      "_maps": "四張地圖（屏東、新北、桃園、台中）用地圖 JSON 灌資料；caption 空字串＝該縣市沒有說明。屏東、桃園、台中的英文說明是 1203 回饋後暫譯（設計師沒給英文），待編輯確認；分隊名 Dali、Guoguang 依臺中市政府英文網，Zhongli、Xingguo 依漢語拼音（查無消防局官方英文名）",
       "regions": {
         "pingtung": {
           "name": "Pingtung County",
-          "caption": ""
+          "caption": "Fire stations are evenly distributed across the county, but staffing remains tight: at newly established stations, some firefighters must also take on administrative work."
         },
         "newTaipei": {
           "name": "New Taipei City",
@@ -60,18 +63,23 @@
         },
         "taoyuan": {
           "name": "Taoyuan City",
-          "caption": ""
+          "caption": "The Zhongli and Xingguo fire stations are the closest pair in the city, just 1.2 kilometers apart."
         },
         "taichung": {
           "name": "Taichung City",
-          "caption": ""
+          "caption": "Within the same district, the Dali and Guoguang fire stations are the closest pair in the city, just 1.3 kilometers apart."
         }
       },
+      "intro": "All four cities and counties below have experienced firefighter deaths in the line of duty. We examine the density of fire stations and the geographic distribution of reported fires in these areas.",
       "legend": {
         "min": "0",
-        "max": "160 Reported Fires",
+        "max": "160 Reported Fires (2024)",
         "stations": "Fire Station Locations"
-      }
+      },
+      "_popupCount": "popupCount、prev、next 英文稿都沒有，自譯（見 architecture/fire-station-names-en.md）。popupCount 用語對齊圖例 160 Reported Fires，通報數最少 4 件，一律複數；prev／next 是箭頭的 aria-label，四張圖有縣也有市，寫 county/city",
+      "popupCount": "{count} reported fires",
+      "prev": "Previous county/city",
+      "next": "Next county/city"
     }
   },
   "staffing": {
@@ -82,7 +90,7 @@
       "NAFR vice chair Cheng Shao-shu urged the government to close this gap by working toward a ratio of one firefighter per 1,000 residents."
     ],
     "chart": {
-      "_chart": "捲動切換四個狀態：intro（一位民眾）→ 日本 → 日本 vs 台灣 → 五國長條；人數放 utils/04.manpower/staffing.ts，以 id 對應 countries。英文稿各狀態的標題都用 label 那句；英文稿數字後沒有單位、也沒有「單位」註記，unit / unitNote 先不填（顯示中文），待確認",
+      "_chart": "捲動切換四個狀態：intro（一位民眾）→ 日本 → 日本 vs 台灣 → 五國長條；人數放 utils/04.manpower/staffing.ts，以 id 對應 countries。英文稿各狀態的標題都用 label 那句；英文稿（pc 2464:3900、2464:5262、2464:7372，mob 2464:15064）數字後沒有單位、也沒有「單位」註記，所以 count 只放數字、unitNote 給 []",
       "intro": {
         "label": "Comparing Firefighter Numbers with National Populations",
         "question": "How Many People Does Each Firefighter Serve on Average?",
@@ -96,6 +104,8 @@
         "sg": "Singapore",
         "tw": "Taiwan"
       },
+      "count": "{count}",
+      "unitNote": [],
       "note": "Notes: 1.Firefighter-to-population ratios are calculated using publicly available data on firefighter numbers and national populations as of July this year. 2.Singapore's figures include Singapore Civil Defence Force (SCDF) firefighters and full-time National Servicemen (NSFs), based on SCDF staffing data and figures disclosed by the Ministry of Home Affairs (MHA). The ratio is calculated against Singapore's citizen population.",
       "sources": {
         "_sources": "連結放 utils/04.manpower/staffing.ts 的 SOURCES，以 id 對應（英文稿沒有加連結，先沿用中文的）",

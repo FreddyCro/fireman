@@ -1,6 +1,6 @@
 // 02 重大火災 vs 殉職 pc 動畫：點數要和設計稿的數字一致
 import { describe, expect, it } from 'vitest';
-import { buildFireDots, DEATHS, FIRES, PERIODS, stateAt, YEARS } from '../app/utils/02.no-trapped/fireChart';
+import { barX, buildFireDots, CHART, chartPan, DEATHS, FIRES, LAYOUTS, PERIODS, stateAt, YEARS } from '../app/utils/02.no-trapped/fireChart';
 
 describe('fireChart', () => {
   const dots = buildFireDots();
@@ -66,5 +66,51 @@ describe('fireChart', () => {
     while (stateAt(firstOpaque).stageOpacity < 1) firstOpaque += 0.001;
     expect(stateAt(firstOpaque).shrink).toBe(0);
     expect(stateAt(0.5).stageOpacity).toBe(1);
+  });
+});
+
+// pad、mob 沒有稿，照 03 的規則延伸（2026-12-08）
+describe('fireChart LAYOUTS', () => {
+  const dots = buildFireDots();
+  /** 某一幕點陣（火災＋殉職）在 layout 的左右範圍 */
+  const extent = (id: keyof typeof LAYOUTS, scene: 0 | 1) => {
+    const L = LAYOUTS[id];
+    const c = L.compare[scene];
+    let maxX = 0;
+    for (let i = 0; i < dots.x.length; i++) if (scene === 0 || dots.shrinkRank[i]! < 0) maxX = Math.max(maxX, dots.x[i]!);
+    return { left: c.fireX, fireRight: c.fireX + maxX * L.dots.scale, deathRight: c.deathX + (25 + 140) * L.dots.scale };
+  };
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：兩幕的點陣都在 frame 內、火災組與殉職組不重疊', (id) => {
+    const L = LAYOUTS[id];
+    for (const scene of [0, 1] as const) {
+      const e = extent(id, scene);
+      expect(e.left).toBeGreaterThanOrEqual(0);
+      expect(e.deathRight).toBeLessThanOrEqual(L.frame.w);
+      expect(e.fireRight).toBeLessThan(L.compare[scene].deathX + 25 * L.dots.scale);
+    }
+  });
+
+  it('mob 點陣在內文欄（26–388）內', () => {
+    const e = extent('mob', 0);
+    expect(e.left).toBeGreaterThanOrEqual(25);
+    expect(e.deathRight).toBeLessThanOrEqual(389);
+  });
+
+  it('pc、pad 圖表放得下，不平移', () => {
+    expect(chartPan(LAYOUTS.pc, YEARS.length)).toBe(0);
+    expect(chartPan(LAYOUTS.pad, YEARS.length)).toBe(0);
+  });
+
+  it('mob 長條長滿時圖表右緣貼齊內文欄右緣，之前不超過', () => {
+    const L = LAYOUTS.mob;
+    const end = chartPan(L, YEARS.length);
+    // 圖表右緣（含右軸）貼齊內文欄右緣
+    expect(L.chart.x + CHART.w - end).toBeCloseTo(L.frame.w - L.chart.x);
+    expect(chartPan(L, 1)).toBe(0);
+    for (let g = 1; g <= YEARS.length; g += 0.5) {
+      const front = L.chart.x + barX(0) + CHART.barW + (Math.min(g, YEARS.length) - 1) * CHART.barPitch - chartPan(L, g);
+      expect(front).toBeLessThanOrEqual(L.frame.w - L.chart.x + 0.001);
+    }
   });
 });

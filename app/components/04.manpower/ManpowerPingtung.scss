@@ -4,8 +4,8 @@
 @use './ManpowerTokens' as *;
 
 .mp-pingtung {
-  // 跑道：一屏舞台＋每段 100vh
-  height: calc(100svh + var(--steps) * 100vh);
+  // 跑道：一屏舞台（stable-svh，與舞台 100svh 同基準）＋每段 --step-vh（stable-vh，由元件帶入，見 utils/scroll-timing.ts）
+  height: calc(stable-svh(100) + var(--steps) * stable-vh(var(--step-vh)));
 
   &__stage {
     position: sticky;
@@ -61,7 +61,7 @@
   &__map {
     position: relative;
     flex: none;
-    width: min(317px, 100%, calc((100svh - 300px) * 317 / 353));
+    width: min(317px, 100%, calc((stable-svh(100) - 300px) * 317 / 353));
     aspect-ratio: 317 / 353;
     // 分隊標籤的字級用 cqw 跟著地圖寬度等比縮放（設計稿以 317 寬為準），mob 地圖縮小時文字也不超出
     container-type: inline-size;
@@ -115,20 +115,6 @@
     transition-delay: 0.8s;
   }
 
-  // TODO 暫時：分鏡編號（溝通用，定稿後移除）
-  &__debug {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    z-index: 1;
-    margin: 0 0 8px;
-    padding: 2px 8px;
-    font: 700 14px/20px monospace;
-    color: #000;
-    background: #ff0;
-    white-space: nowrap;
-  }
-
   // 分隊之間移動的小圓點（opacity 由 JS 依位置給，停在端點時為 0）
   &__flow-dot {
     fill: #ececec;
@@ -160,18 +146,18 @@
   }
 
   // 分隊標籤（設計稿 2423:6251，以 317 寬為準換算 cqw）：名稱 18/40、人數 Bold 35/40 橘色，底緣貼在點上方
-  // 左緣固定在點往左 38.5（設計稿 77 寬標籤置中時的左緣），不用 -50%，避免增減標註、位數變化改變寬度時整塊位移
   &__station {
     position: absolute;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     margin: 0;
     font-family: $mp-sans;
     white-space: nowrap;
     opacity: 0;
-    // 底緣往上 10.5（依設計稿截圖：人數字底在點中心上方約 16）
-    transform: translate(-12.15cqw, calc(-100% - 3.3cqw));
+    // 與白點水平置中（1210 設計回饋）；行框底緣在點中心上方 11.5（實測對齊設計稿 2423:6236 的字形位置）
+    // --label-dy：個別分隊的額外位移（stations.ts 的 STATION_LABEL_DY）
+    transform: translate(-50%, calc(-100% - 3.63cqw + var(--label-dy, 0px)));
     transition: opacity $mp-fade-slow;
     pointer-events: none;
   }
@@ -182,20 +168,17 @@
   }
 
   &__station-name {
-    font-size: 6.62cqw; // 約 21 / 317
+    font-size: 5.68cqw; // 18 / 317（1203 稿中英文都 18/40）
     line-height: 12.62cqw; // 40 / 317
     color: $mp-text;
   }
 
-  // 人數增減標註，如 (+18)、(-9)；英文名稱後空一格
-  &__station-delta {
-    &:lang(en) {
-      margin-left: 0.25em;
-    }
-  }
-
   // 人數字級固定 35（不隨數字變化）
+  // 瀏覽器排 Bold 35/40 的字形比 Figma 低：往上移 8（只移字、不改行框），
+  // 與 __station 的底緣位移一起對齊設計稿 2423:6236 的字形間距：名稱底 → 人數頂 10、人數底 → 白點頂 16
   &__station-count {
+    position: relative;
+    top: -2.52cqw; // -8 / 317
     font-size: 11.04cqw; // 35 / 317
     font-weight: 700;
     line-height: 12.62cqw; // 40 / 317

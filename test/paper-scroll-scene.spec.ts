@@ -178,6 +178,51 @@ describe('PaperScene + sequence', () => {
     expect(s.sequenceDone()).toBe(true);
     expect(s.stateOf('t')?.opacity).toBe(1);
   });
+
+  it('afterSequenceFade：播完後等 delay 再依時間淡入', () => {
+    const gated: ElementConfig = {
+      ...vid('t'),
+      playback: undefined,
+      afterSequence: true,
+      afterSequenceFade: { delayMs: 400, durationMs: 600 },
+      keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }],
+    };
+    const cfg: SceneConfig = { ...base, elements: [vid('a'), gated], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } };
+    const s = new PaperScene(cfg, new Map());
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 0 }); // 進區，playing
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 100 }); // 無影片 → ended（since = 100）
+    expect(s.sequenceDone()).toBe(true);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 400 });
+    expect(s.stateOf('t')?.opacity).toBe(0);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 800 });
+    expect(s.stateOf('t')?.opacity).toBeCloseTo(0.5);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 1200 });
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
+});
+
+describe('PaperScene + sequence push', () => {
+  it('捲過 push 終點，序列就把該段當播完（即使影片還在載入），afterSequence 元素才出現', () => {
+    const a: ElementConfig = {
+      id: 'a',
+      sprite: { src: 'a.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+      frameMode: 'hold',
+      holdFrame: 0,
+      playback: { mode: 'trigger', push: [0.5, 0.7] },
+      keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 0 }],
+    };
+    const t: ElementConfig = { ...a, id: 't', sprite: { ...a.sprite, src: 't.mp4' }, playback: undefined, afterSequence: true, keyframes: [{ p: 0, opacity: 1 }] };
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [a, t], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } }, new Map());
+    s.pending.add('a.mp4');
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16, nowMs: 0 });
+    s.update({ progress: 0.65, scrollPx: 0, dtMs: 16, nowMs: 16 });
+    expect(s.sequenceDone()).toBe(false);
+    expect(s.stateOf('t')?.opacity).toBe(0);
+    s.update({ progress: 0.7, scrollPx: 0, dtMs: 16, nowMs: 32 });
+    s.update({ progress: 0.7, scrollPx: 0, dtMs: 16, nowMs: 48 });
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
 });
 
 describe('stageCoverScale', () => {
@@ -191,5 +236,108 @@ describe('stageCoverScale', () => {
     const s = stageCoverScale(landscape, { w: 390, h: 844 });
     expect(s).toBeCloseTo(844 / 1080);
     expect(1920 * s).toBeGreaterThan(390);
+  });
+
+  it('stage-contain：整格放進舞台，橫式視窗放直式影片時高度頂滿、不超出', () => {
+    const portrait = { src: 't.mp4', kind: 'video' as const, frames: 1, cellW: 1024, cellH: 1364 };
+    const s = stageCoverScale(portrait, { w: 1172, h: 768 }, 'stage-contain');
+    expect(s).toBeCloseTo(768 / 1364);
+    expect(1024 * s).toBeLessThanOrEqual(1172);
+  });
+});
+
+describe('PaperScene.needsDraw（靜止時不重畫）', () => {
+  const timed: ElementConfig = {
+    id: 'fire',
+    sprite: { src: 'f.png', frames: 4, cellW: 10, cellH: 10 },
+    frameMode: 'time',
+    fps: 10,
+    keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }, { p: 1, x: 0.5, y: 0.5, opacity: 0 }],
+  };
+  const make = () =>
+    new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [timed] }, new Map());
+  const stage = { w: 100, h: 100 };
+
+  it('第一次一定畫；之後進度、格數都沒變就不畫', () => {
+    const s = make();
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    expect(s.needsDraw(stage)).toBe(true);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 }); // 10fps：16ms 還沒換格
+    expect(s.needsDraw(stage)).toBe(false);
+  });
+
+  it('time 模式換格、進度改變、舞台尺寸改變、invalidate 都要重畫', () => {
+    const s = make();
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 100 }); // 換到下一格
+    expect(s.needsDraw(stage)).toBe(true);
+    s.update({ progress: 0.3, scrollPx: 0, dtMs: 0 });
+    expect(s.needsDraw(stage)).toBe(true);
+    expect(s.needsDraw({ w: 200, h: 100 })).toBe(true);
+    expect(s.needsDraw({ w: 200, h: 100 })).toBe(false);
+    s.invalidate();
+    expect(s.needsDraw({ w: 200, h: 100 })).toBe(true);
+  });
+
+  it('素材晚到（漸進載入）要重畫', () => {
+    const strips = new Map();
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [timed] }, strips);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    strips.set('f.png', { source: {} as CanvasImageSource, pixelRatio: 1 });
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+
+  it('影片時間在走（播放中或 seek 完成）要重畫', () => {
+    const video = { currentTime: 0, readyState: 4, paused: false } as unknown as HTMLVideoElement;
+    const strips = new Map([['f.png', { source: video, pixelRatio: 1, video }]]);
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [{ ...timed, frameMode: 'hold' }] }, strips);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    expect(s.needsDraw(stage)).toBe(false);
+    (video as { currentTime: number }).currentTime = 0.033;
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+});
+
+describe('PaperScene 影片生命週期', () => {
+  const fakeVideo = () => {
+    const v = {
+      paused: false,
+      src: 'x.mp4',
+      pause: () => (v.paused = true),
+      removeAttribute: (name: string) => name === 'src' && (v.src = ''),
+      load: () => {},
+    };
+    return v;
+  };
+  const el = (id: string, mode: 'loop' | 'trigger'): ElementConfig => ({
+    id,
+    sprite: { src: `${id}.mp4`, kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+    frameMode: 'hold',
+    playback: mode === 'loop' ? { mode: 'loop' } : { mode: 'trigger' },
+    keyframes: [{ p: 0, opacity: 1 }],
+  });
+
+  it('pauseLoops 只停 loop 影片（離開畫面時 tick 不跑，syncVideo 停不到它），trigger 影片不碰', () => {
+    const loop = fakeVideo();
+    const trig = fakeVideo();
+    const strips = new Map([
+      ['loop.mp4', { source: loop as unknown as HTMLVideoElement, pixelRatio: 1, video: loop as unknown as HTMLVideoElement }],
+      ['trig.mp4', { source: trig as unknown as HTMLVideoElement, pixelRatio: 1, video: trig as unknown as HTMLVideoElement }],
+    ]);
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [el('loop', 'loop'), el('trig', 'trigger')] }, strips);
+    s.pauseLoops();
+    expect(loop.paused).toBe(true);
+    expect(trig.paused).toBe(false);
+  });
+
+  it('dispose 停掉並拿掉 src，不再背景緩衝', () => {
+    const v = fakeVideo();
+    const strips = new Map([['loop.mp4', { source: v as unknown as HTMLVideoElement, pixelRatio: 1, video: v as unknown as HTMLVideoElement }]]);
+    new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [el('loop', 'loop')] }, strips).dispose();
+    expect(v.paused).toBe(true);
+    expect(v.src).toBe('');
   });
 });
