@@ -64,6 +64,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
   let trigger: ScrollTrigger | null = null;
   let io: IntersectionObserver | null = null;
   let stopWatch: (() => void) | null = null;
+  const stopDeferred: (() => void)[] = [];
   let visible = false;
   let disposed = false;
   let fpsAcc = 0;
@@ -147,9 +148,10 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       }
     };
     const first = sprites.filter((s) => s.priority).map(loadOne);
+    const deferred = sprites.filter((s) => !s.priority && s.loadFrom !== undefined);
     const rest = Promise.allSettled(first).then(() =>
       runQueue(
-        sprites.filter((s) => !s.priority),
+        sprites.filter((s) => !s.priority && s.loadFrom === undefined),
         MAX_PARALLEL,
         loadOne,
         () => disposed,
@@ -188,6 +190,21 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     target.value = trigger.progress;
     progress.value = target.value;
 
+    // 延後載入（SpriteConfig.loadFrom）：捲到該進度才開始；重新整理時已經捲過頭就直接載
+    for (const s of deferred) {
+      const from = s.loadFrom!;
+      const start = () => void loadOne(s).catch(() => {});
+      if (target.value >= from) start();
+      else {
+        const stop = watch(target, (p) => {
+          if (p < from) return;
+          stop();
+          start();
+        });
+        stopDeferred.push(stop);
+      }
+    }
+
     io = new IntersectionObserver(
       ([entry]) => {
         visible = !!entry?.isIntersecting;
@@ -208,6 +225,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     trigger?.kill();
     io?.disconnect();
     stopWatch?.();
+    for (const stop of stopDeferred) stop();
     scene?.dispose();
   });
 

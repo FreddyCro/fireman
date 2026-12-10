@@ -417,11 +417,20 @@ export class PaperScene {
         ctx.globalAlpha = r.state.opacity;
         ctx.translate(stage.w / 2, stage.h / 2);
         ctx.scale(s, s);
-        if (mix > 0) {
+        const drawFrame = (frame: number) => {
+          const { source, pr, sx } = frameSource(strip, frame, cellW);
+          ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+        };
+        if (mix > 0 && r.state.opacity < 0.999) {
           this.composer.draw(ctx, this.blendLayers(strip, rt, cellW, cellH), -cellW / 2, -cellH / 2, cellW, cellH, undefined, cacheKey);
         } else {
-          const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-          ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
+          drawFrame(rt.frame);
+          // 交叉淡化（元素不透明時）：來源不透明（cover 元素的規定），直接畫 A 再以 mix 疊 B 就是兩格的線性內插，
+          // 不必經過暫存 canvas（滿版元素的暫存是整個舞台的裝置像素，每幀權重都變、快取不會命中）
+          if (mix > 0) {
+            ctx.globalAlpha = mix;
+            drawFrame(rt.next ?? rt.frame);
+          }
         }
         ctx.restore();
         continue;

@@ -5,13 +5,17 @@
 
 ## 結果
 
-| 項目 | 改動前 | 改動後 |
-| --- | --- | --- |
-| 超哥 pc 下載量 | 16.1MB，**全部載完才開始畫** | 2.9MB，第一段 3 張到了就開始畫 |
-| 超哥 pad | 10.9MB | 2.3MB |
-| 超哥 mob | 8.6MB | 1.5MB |
-| hero 靜態圖（webp） | 4.5MB，全部同時發請求 | 4.2MB，首屏先載、其餘依序載 |
-| `public/img` | 135MB | 55MB（webp ＋ fallback 兩份都算） |
+| 項目 | 改動前 | 0.3.1 壓縮後 | 1209 換圖後 | 12/10 調整後 |
+| --- | --- | --- | --- | --- |
+| 超哥 pc 下載量（webp） | 16.1MB，**全部載完才開始畫** | 2.9MB，第一段 3 張到了就開始畫 | 5.0MB | 3.8MB |
+| 超哥 pad | 10.9MB | 2.3MB | 4.5MB | 3.2MB |
+| 超哥 mob | 8.6MB | 1.5MB | 2.3MB | 1.8MB |
+| hero 靜態圖（webp） | 4.5MB，全部同時發請求 | 4.2MB，首屏先載、其餘依序載 | 3.3MB | pc／pad 2.2MB、mob 1.2MB |
+| hero `3-6.mp4` | 5.3MB | 5.3MB | 6.9MB，跟其他素材一起排隊 | 6.9MB，捲到 575vh 才開始載 |
+| `public/img` | 135MB | 55MB（webp ＋ fallback 兩份都算） | 59MB | 52MB |
+
+1209 換圖讓超哥的逃跑 6-1～6-3 變成滿版、多了腳踩水的暗角框，hero 2-2、3-1～3-6 換成 16:9 橫式，下載量回升；
+12/10 依 code review 調整，見「12/10 調整」。
 
 只算檔案大小，還沒在真實網路下量載入時間，見「驗證」。
 
@@ -34,9 +38,9 @@
 用 `sharp`（devDependency）。
 
 - **原始檔放 `assets-src/img/`**：目錄結構同 `public/img/`，不會被部署，之後要重壓從這裡來。
-- **收件**：`public/img` 裡沒有對應 webp 的 jpg／png，視為 `normalize.mjs` 剛搬進來的新交件，自動移到 `assets-src/`。
+- **收件**：`public/img` 裡沒有對應 webp 的 jpg／png，視為 `normalize.mjs` 剛搬進來的新交件，自動移到 `assets-src/`（12/10 起也認得直接覆蓋的舊圖，見「12/10 調整」）。
 - **每張圖輸出兩份到 `public/img/`**：
-  - `<name>.webp`：q90、`alphaQuality: 100`、`effort: 6`、`smartSubsample`（橘紅火焰邊緣不糊）。
+  - `<name>.webp`：q90、`alphaQuality: 100`、`effort: 6`、`smartSubsample`（橘紅火焰邊緣不糊）；12/10 起比 fallback 大就降畫質重壓。
   - fallback：jpg 原檔 → mozjpeg q90；png 原檔 → 縮尺寸後無損 png；webp 原檔（hero）→ 有透明出 png，沒有出 jpg。
   - 重壓沒變小又沒縮圖時，照原檔複製（避免越壓越大，例如 hero `3-6`）。
 - **縮圖**：寬度上限 2000；張博士照片 800（顯示最寬 362）、美福照片 1000（顯示最寬 402）。
@@ -84,7 +88,7 @@ hero 首屏的 `<link rel="preload">` 只 preload webp（帶 `type="image/webp"`
 
 ### 沒做的
 
-- **`3-6.mp4` 不重壓**：已約等於 CRF 20（CRF 16／18／20 實測 6.6／5.8／5.3MB），要明顯變小得降到 CRF 26（3.6MB），畫質會變差。它排在載入順序後面，不跟首屏搶頻寬。
+- **`3-6.mp4` 不重壓**：已約等於 CRF 20（CRF 16／18／20 實測 6.6／5.8／5.3MB），要明顯變小得降到 CRF 26（3.6MB），畫質會變差。它排在載入順序後面，不跟首屏搶頻寬。（1209 換成 6.9MB 的新版，12/10 改成捲近才載，見「12/10 調整」）
 - **超哥的 `LAZY_MARGIN`（150%）沒放寬**：第一段改成 3 張就開始畫後，先量再決定。
 
 ## 驗證
@@ -103,6 +107,26 @@ hero 首屏的 `<link rel="preload">` 只 preload webp（帶 `type="image/webp"`
 2. **畫質**：給設計師看 hero、超哥、透明圖的邊緣。
 3. **fallback**：設計師的舊裝置；桌機可用 DevTools 的 Rendering →「Disable WebP image format」模擬。
 4. **裝置**：iOS Safari（webp＋canvas、`createImageBitmap`）、Android Chrome、桌機 Chrome／Safari。
+
+## 12/10 調整（code review）
+
+- **webp 不比 fallback 小就降畫質重壓**：這批插畫顆粒多，webp q90 常比 jpg q90 大（hero 3-1：584KB 對 421KB），共 80 多張、約多 2.3MB。
+  現在從 q90 開始、每次降 5 直到比 fallback 小（最低 q75）；還是比較大（純色文字圖）就出無損 webp。`test/webp-assets.spec.ts` 檢查每張 webp 都不比 fallback 大。
+- **alphaQuality 維持 100**：實測 90 反而比 100 大一點，80 才變小但柔邊會出色階。只有腳踩水的暗角框（整片雜訊顆粒的透明度）用 60，pc 390KB → 130KB，並排看顆粒幾乎一樣。
+- **超哥逃跑 6-1～6-3 從 q80 起壓**（q75 顆粒開始糊）：pc／pad／mob 三張合計少約 220／300／125KB。
+- **hero 橫式圖在直式 mob 舞台改載裁切版**：直式手機高度頂滿、只看得到中間約 26%。`optimize.mjs` 的 `DERIVED` 從同一張原始檔置中裁成剛好 3:4 的 `<name>_mob`（843×1124；845×1126 差一點的比例會讓引擎取用的來源高度超出檔案、底部少畫一條縫），七張 1.8MB → 0.8MB。
+  只在 mob 且舞台寬/高 ≤ 3:4 時用（`heroMobCrop()`）：mob 只看寬度，橫拿的手機（例 667×375）也算 mob，這時用裁切版會整個放大，所以載整張。
+  `test/hero-mob-crop.spec.ts` 驗證：判斷規則、各種舞台下兩種設定看到的範圍相同（幾何）、實際檔案逐像素比對（jpg 與 webp，含剛好 3:4 的邊界）、引擎取用的來源範圍不超出檔案。故意改錯裁切比例或換錯檔，測試都會失敗。
+- **`3-6.mp4` 延後載入**：新的 firewave 6.9MB（還沒重壓，見下）。`SpriteConfig.loadFrom` 讓它捲到 575vh（3-6v 出現前 700vh）才開始載，不進依序佇列、不跟前面的幻燈片和 C4 影片搶頻寬。
+- **收件改看內容**：`assets-src/optimize-manifest.json` 記每個輸出的指紋（原始檔與輸出的 sha1）。要不要重轉看指紋、不看 mtime；直接覆蓋 `public/img` 裡的舊圖會被認出來當成新交件（同名但副檔名不同的舊原始檔一併移除）。webp 被刪掉、但 fallback 還是上次的輸出時只重轉，不收件（否則會拿壓過的圖蓋掉原始檔）。底線開頭的資料夾（`_review/`）跳過。
+- **滿版元素的交叉淡化不經過暫存 canvas**：`cover` 元素的來源規定不透明，直接畫 A 再以 mix 疊 B；原本每幀要合成一張整個舞台裝置像素大小的暫存 canvas。
+- **清掉沒用到的素材**（約 5.5MB）：`manpower/pic04xx`、`manpower/map-*`、`ending/fire`、`ending/fire0101`、`violation/pic0205_en_mob`、`violation/pic0206a/b.svg`、`hero/pic0101a～c.svg`、`no-trapped/diagram.svg`，以及 PC 改用 PNG 後沒人用的 `number*_pc.svg`。點陣圖原始檔移到 `assets-src/img/_unused/`（optimize 不轉）。
+
+還沒做：
+
+- **`3-6.mp4` 重壓**：樣片在 `temp/3-6-samples/`（ffmpeg 用 `Downloads/ffmpeg-master-latest-win64-gpl-shared`，不在 PATH；原始交件檔已不在，從現有的 CRF 24 版重壓）。
+  建議 pc／pad 用 1080 CRF 26（5.6MB，SSIM 0.985）、mob 用置中裁切 832×1080 CRF 26（2.45MB）；CRF 28 顆粒變平、720p 放大後顆粒變粗，不採用。待設計確認。
+- **超哥 `LAZY_MARGIN`**：逃跑段在跑道 1700vh 之後，第一段 3 張到了就開始畫，暫時不放寬。
 
 ## 交新圖的流程
 

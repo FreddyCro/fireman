@@ -18,6 +18,12 @@ const devices: EscapeDevice[] = ['pc', 'pad', 'mob'];
 describe.each(devices)('escape 場景（%s）', (d) => {
   const scene = escapeScene(d);
 
+  // cover 元素交叉淡化時直接把下一格疊上去（paper-scroll/scene.ts draw），來源必須不透明
+  it('cover 元素的來源都不透明（jpg／mp4）', () => {
+    for (const el of scene.elements.filter((e) => e.cover))
+      for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
+  });
+
   // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
   it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);

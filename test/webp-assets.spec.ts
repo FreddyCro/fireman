@@ -1,6 +1,6 @@
 // webp ＋ fallback 成對（設計見 architecture/2026-12-08-image-optimization-design.md）。
 // 程式寫 fallback 檔名（jpg / png），webp 路徑由 webpOf() 推；兩邊缺一個，對應的瀏覽器就會破圖。
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { webpOf } from '../app/utils/webp';
@@ -25,6 +25,14 @@ describe('public/img 的 webp 與 fallback', () => {
   it.each(files.filter((f) => f.endsWith('.webp')))('%s 有對應的 jpg 或 png', (f) => {
     const stem = f.replace(/\.webp$/, '');
     expect(has(`${stem}.jpg`) || has(`${stem}.png`)).toBe(true);
+  });
+
+  // 幾乎所有讀者拿的是 webp：比 fallback 大就是白白多下載（optimize.mjs 會降畫質重壓直到比較小）
+  it.each(files.filter((f) => f.endsWith('.webp')))('%s 不比 fallback 大', (f) => {
+    const stem = f.replace(/\.webp$/, '');
+    const fb = has(`${stem}.jpg`) ? `${stem}.jpg` : `${stem}.png`;
+    if (!has(fb)) return;
+    expect(statSync(join(ROOT, f)).size).toBeLessThanOrEqual(statSync(join(ROOT, fb)).size);
   });
 });
 
