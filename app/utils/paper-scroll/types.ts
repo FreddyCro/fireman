@@ -39,6 +39,11 @@ export interface SpriteConfig {
    * 場景裡沒有任何 priority 時維持舊行為（全部載完才開始）。
    */
   priority?: boolean;
+  /**
+   * 捲到這個進度（p）才開始載：給很大、離首屏很遠的素材（例：hero 3-6v 影片），不跟前面的素材搶頻寬。
+   * 不進 priority 以外的依序佇列；還沒載到時跟其他載入中的素材一樣先不畫
+   */
+  loadFrom?: number;
 }
 
 /**
@@ -109,7 +114,8 @@ export interface ElementConfig {
   /**
    * stage：不跟場景的 fit，格子自己 cover 整個舞台、置中裁切（例：桌機直式窄欄中間插一支橫式滿版影片）。
    * stage-contain：同樣不跟場景的 fit，但整格放進舞台、不裁切（例：黑底標題影片，字不能超出視窗）。
-   * x、y 不作用，scale、opacity 照常；不受設計畫布的裁切範圍限制
+   * x、y 不作用，scale、opacity 照常；不受設計畫布的裁切範圍限制。
+   * 來源必須不透明（jpg、影片）：交叉淡化時直接把下一格疊在上面（見 scene.ts draw），透明圖會殘留前一格
    */
   cover?: 'stage' | 'stage-contain';
   /** 場景 sequence 最後一段播完前一律不顯示（opacity 0）；例：等收尾影片播完才出現的標題 */

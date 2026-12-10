@@ -7,6 +7,7 @@ import {
   HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
   c4Mid,
+  heroMobCrop,
   heroScene,
   type HeroLocale,
   presence,
@@ -28,12 +29,22 @@ useHead({
 // C4 影片三載具各一組。hero 在首屏，不能 prerender 先掛 pc 再換（會白載 pc 素材）：
 // client 在 setup 就依寬度決定；場景只影響 canvas，不影響 DOM，hydration 不會不一致。之後跨斷點才重掛
 // 標題影片依語系選檔（沒有動態切換語系，換語系＝換頁）
-const device = ref<Device>(import.meta.client ? deviceOfWidth(document.documentElement.clientWidth) : 'pc');
+// 橫式幻燈片在直式的 mob 舞台載裁切版（heroMobCrop）；手機轉向跨過 3:4 時跟跨斷點一樣重掛
+const viewportState = () => {
+  const { clientWidth: w, clientHeight: h } = document.documentElement;
+  const d = deviceOfWidth(w);
+  return { device: d, mobCrop: heroMobCrop(d, w, h) };
+};
+const initial = import.meta.client ? viewportState() : { device: 'pc' as Device, mobCrop: false };
+const device = ref<Device>(initial.device);
+const mobCrop = ref(initial.mobCrop);
 const { locale } = useI18n();
 const heroLocale: HeroLocale = locale.value === 'en' ? 'en' : 'zh';
-const scene = computed(() => heroScene(device.value, heroLocale));
+const scene = computed(() => heroScene(device.value, heroLocale, mobCrop.value));
 const onResize = () => {
-  device.value = deviceOfWidth(document.documentElement.clientWidth);
+  const s = viewportState();
+  device.value = s.device;
+  mobCrop.value = s.mobCrop;
 };
 onMounted(() => window.addEventListener('resize', onResize));
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));
@@ -65,7 +76,7 @@ const fadeStyle = (cue: HeroCue, p: number) => {
   <section id="hero" class="sec-hero">
     <!-- GA：標題影片淡入完成（HERO_TITLE_SCRUB 起點）才算看到標題 -->
     <PaperStage
-      :key="device"
+      :key="`${device}-${mobCrop}`"
       :scene="scene"
       :track-vh="HERO_TRACK_VH"
       :debug="debug"

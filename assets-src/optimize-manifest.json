@@ -1,0 +1,896 @@
+{
+  "ending/fire-loop": {
+    "src": "d9dd15a184638bc1",
+    "webp": "4607f444dce33997",
+    "fallback": "d9dd15a184638bc1",
+    "ext": ".jpg"
+  },
+  "ending/hero": {
+    "src": "ce11df7445cd4da5",
+    "webp": "6804d187a22c0690",
+    "fallback": "21f7bfb0ddc405a4",
+    "ext": ".png"
+  },
+  "ending/photo-chengzhong-search": {
+    "src": "48c1ab12e6f99663",
+    "webp": "d9734dfa1b5d3c54",
+    "fallback": "01fb2d43c2ca4f4a",
+    "ext": ".jpg"
+  },
+  "ending/photo-chengzhong-search2": {
+    "src": "bf4d3cd4626bacdc",
+    "webp": "f46e0746b4b7e8cf",
+    "fallback": "17c238e224b90f86",
+    "ext": ".jpg"
+  },
+  "ending/photo-chengzhong-sleep": {
+    "src": "fa37f9e56a36b173",
+    "webp": "41f3329cf6379cc1",
+    "fallback": "fd2741eb53196962",
+    "ext": ".jpg"
+  },
+  "ending/photo-chengzhong-sleep2": {
+    "src": "2c84191b5c9f87ea",
+    "webp": "5785a6edc54951a1",
+    "fallback": "8cb40ae7f8159d11",
+    "ext": ".jpg"
+  },
+  "ending/photo-feili": {
+    "src": "a341405c8a2d85a0",
+    "webp": "173d42d49dfed1f5",
+    "fallback": "ce4ecb24ec3e8ead",
+    "ext": ".jpg"
+  },
+  "ending/photo-jingpeng-gear": {
+    "src": "f237f6406eb7e466",
+    "webp": "4be000ec68b5b6f8",
+    "fallback": "2b1d778252946026",
+    "ext": ".jpg"
+  },
+  "ending/photo-jingpeng-rest": {
+    "src": "02bdb51c8feab246",
+    "webp": "ca0a41f535b21ee5",
+    "fallback": "07c222e376e9b680",
+    "ext": ".jpg"
+  },
+  "ending/photo-luzhou": {
+    "src": "4d7bc4c52c8c2c86",
+    "webp": "c1ce6702b5a11281",
+    "fallback": "077a4f767bf64d14",
+    "ext": ".jpg"
+  },
+  "ending/photo-luzhou-mob": {
+    "src": "3cff97b29aa0407d",
+    "webp": "c9df847a16b03097",
+    "fallback": "f25f28078313d815",
+    "ext": ".jpg"
+  },
+  "ending/photo-meifu": {
+    "src": "937806ba4fb7ce1c",
+    "webp": "f00ac6e40c2f196e",
+    "fallback": "56d3757d3fd2916b",
+    "ext": ".jpg"
+  },
+  "ending/photo-quanzhou": {
+    "src": "4941f6df34deacfe",
+    "webp": "929c1996ad5ed17c",
+    "fallback": "b713605c25b9e7cf",
+    "ext": ".jpg"
+  },
+  "ending/photo-taichung-funeral": {
+    "src": "15c217e73b227231",
+    "webp": "d8c0dcdce1d11a0c",
+    "fallback": "059213d0c0733d06",
+    "ext": ".jpg"
+  },
+  "hero/1-1": {
+    "src": "da5d86c739b4b530",
+    "webp": "892478e5489ec48f",
+    "fallback": "82e84d386d0b4d2a",
+    "ext": ".jpg"
+  },
+  "hero/1-2": {
+    "src": "cd106ae860fda376",
+    "webp": "854dcf00f0ac338e",
+    "fallback": "457820b8b046d6c5",
+    "ext": ".jpg"
+  },
+  "hero/1-3": {
+    "src": "6d05dc79f441fe6e",
+    "webp": "dbdaab0dfec8548f",
+    "fallback": "46d5a89d89a93105",
+    "ext": ".jpg"
+  },
+  "hero/2-1": {
+    "src": "76c078f50029c5cb",
+    "webp": "6c77869bbc92d4a0",
+    "fallback": "d0ac6d6e5ade01ae",
+    "ext": ".jpg"
+  },
+  "hero/2-2": {
+    "src": "a53e7da540fffaf0",
+    "webp": "010eaf0abc5bec64",
+    "fallback": "801a6467b1784b98",
+    "ext": ".jpg"
+  },
+  "hero/2-2_mob": {
+    "src": "a53e7da540fffaf0|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "88ba7c32f3c63a90",
+    "fallback": "9c9b148ef521be63",
+    "ext": ".jpg"
+  },
+  "hero/3-1": {
+    "src": "20603b3871d854dd",
+    "webp": "cb404dc3b4d6887e",
+    "fallback": "00ff36062360faa9",
+    "ext": ".jpg"
+  },
+  "hero/3-1_mob": {
+    "src": "20603b3871d854dd|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "3df7b697f6d1177b",
+    "fallback": "b7d328fab4441d64",
+    "ext": ".jpg"
+  },
+  "hero/3-2": {
+    "src": "a480a5010947d539",
+    "webp": "81a086a381a43956",
+    "fallback": "2a9caaadfd825cff",
+    "ext": ".jpg"
+  },
+  "hero/3-2_mob": {
+    "src": "a480a5010947d539|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "c7bf6183618af8d3",
+    "fallback": "85a5af0af130c512",
+    "ext": ".jpg"
+  },
+  "hero/3-3": {
+    "src": "25ef21e94f58209d",
+    "webp": "f03cc2227ed8585b",
+    "fallback": "ecb3c5643c76c8f9",
+    "ext": ".jpg"
+  },
+  "hero/3-3_mob": {
+    "src": "25ef21e94f58209d|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "afdd2b3370b4f866",
+    "fallback": "46aec8b621fedb36",
+    "ext": ".jpg"
+  },
+  "hero/3-4": {
+    "src": "2d09465652e86920",
+    "webp": "2bdd3cf0de77d5b9",
+    "fallback": "2261af3800809b66",
+    "ext": ".jpg"
+  },
+  "hero/3-4_mob": {
+    "src": "2d09465652e86920|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "4efc96fbd355fa67",
+    "fallback": "e57bb2e0a56d7e08",
+    "ext": ".jpg"
+  },
+  "hero/3-5": {
+    "src": "9112fd179055c828",
+    "webp": "6de3129efa79110f",
+    "fallback": "ca797d934496ceda",
+    "ext": ".jpg"
+  },
+  "hero/3-5_mob": {
+    "src": "9112fd179055c828|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "0f4e63e4c0ea356f",
+    "fallback": "db63f305379ae84a",
+    "ext": ".jpg"
+  },
+  "hero/3-6": {
+    "src": "3dddfff9c5cf655a",
+    "webp": "8fdb7916979a0281",
+    "fallback": "45eece6b96f6570e",
+    "ext": ".jpg"
+  },
+  "hero/3-6_mob": {
+    "src": "3dddfff9c5cf655a|{\"aspect\":0.75,\"height\":1124}",
+    "webp": "df37f9d3ac7fdc96",
+    "fallback": "8f537b696f4ec8a8",
+    "ext": ".jpg"
+  },
+  "manpower/pic0301": {
+    "src": "dac6be73237da11c",
+    "webp": "c38e3262fe9aa940",
+    "fallback": "5d87349f89878a56",
+    "ext": ".jpg"
+  },
+  "manpower/pic0302": {
+    "src": "71e3685f2815ca70",
+    "webp": "73c739a125843cd7",
+    "fallback": "ec281ef379f7be5f",
+    "ext": ".jpg"
+  },
+  "manpower/pic0303": {
+    "src": "0e97851c4b797438",
+    "webp": "c7b9feb39381edc6",
+    "fallback": "4018122028743572",
+    "ext": ".jpg"
+  },
+  "manpower/pic0304": {
+    "src": "b0f9f466d6f8bd34",
+    "webp": "dd9607b76d39ed18",
+    "fallback": "7b66dffb83535af7",
+    "ext": ".jpg"
+  },
+  "manpower/pic030402": {
+    "src": "053addcff561d8fd",
+    "webp": "193208a6ad3ebf9f",
+    "fallback": "769e113b8d2db1bd",
+    "ext": ".jpg"
+  },
+  "manpower/pic0305": {
+    "src": "67f12fc0a99e7ee0",
+    "webp": "5b0c1e29965066c5",
+    "fallback": "31ec868dfb06f071",
+    "ext": ".jpg"
+  },
+  "manpower/pic030502": {
+    "src": "bb85cebd10f29b61",
+    "webp": "d96b87a8b85c5dbd",
+    "fallback": "d149a5d50f2c7bd0",
+    "ext": ".jpg"
+  },
+  "manpower/pic0306": {
+    "src": "0906ec6ba55fcc1f",
+    "webp": "8238276bc3fec285",
+    "fallback": "9d9a00ee66b89b2f",
+    "ext": ".jpg"
+  },
+  "manpower/pic0307": {
+    "src": "1b3ee0daf86f5ca7",
+    "webp": "762087a78857a13d",
+    "fallback": "7d99e5335080f796",
+    "ext": ".jpg"
+  },
+  "manpower/pic030702": {
+    "src": "ff3446ef4de97803",
+    "webp": "cec23dd2c51bab38",
+    "fallback": "7cf0342fef690663",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/frame_pad": {
+    "src": "c391a25ccb308e23",
+    "webp": "0627934273c362e4",
+    "fallback": "670ef1842353c627",
+    "ext": ".png"
+  },
+  "no-trapped/escape/frame_pc": {
+    "src": "704166014d631831",
+    "webp": "1756bb7959a58fd8",
+    "fallback": "e57abbec896b5fb0",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story1-1_loop_mob": {
+    "src": "4a043491c08533a9",
+    "webp": "dc73ef313071378a",
+    "fallback": "fcffe6eb4982ed22",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-1_loop_pad": {
+    "src": "ef4a21e15c2f3a61",
+    "webp": "7dc3113f27dfb799",
+    "fallback": "731bd578ae54f3aa",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-1_loop_pc": {
+    "src": "c69fc80ad8b125ae",
+    "webp": "ea678878b73d419f",
+    "fallback": "c83cfd5db24b5b1d",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-2_loop_mob": {
+    "src": "35d2342327f2887d",
+    "webp": "465adf3ff7c9f753",
+    "fallback": "f1f33230dbbde4a4",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-2_loop_pad": {
+    "src": "e503aa9c95d7180f",
+    "webp": "c1345ff1b250e096",
+    "fallback": "fd89353e03307ef7",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-2_loop_pc": {
+    "src": "de46d9c178fe3105",
+    "webp": "28be6d1ff4ed446b",
+    "fallback": "e24b90127b387d66",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-3_loop_mob": {
+    "src": "2c20f4a942017516",
+    "webp": "a207a1fd232bd9fd",
+    "fallback": "d42087968834527f",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-3_loop_pad": {
+    "src": "eaf9602c12e6a4b4",
+    "webp": "9765b053ff8f6761",
+    "fallback": "155374e433339ade",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story1-3_loop_pc": {
+    "src": "046415fb0508b0d0",
+    "webp": "8feedd6a30b290de",
+    "fallback": "4c3aa5d055c71d92",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-1_stairbackground_mob": {
+    "src": "92c3a6fccc9f05fb",
+    "webp": "27f125201b1a1005",
+    "fallback": "7dd9ca4d6f15797c",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-1_stairbackground_pad": {
+    "src": "ce8f26faa5a6bb23",
+    "webp": "a698dfe9cebcac8f",
+    "fallback": "0009af3bef3db681",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-1_stairbackground_pc": {
+    "src": "d1f7eb9cb0adba5d",
+    "webp": "0399b99dfdebf526",
+    "fallback": "8f72d7ef61b86686",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-2_stairbackground_mob": {
+    "src": "d857761d9e3fe700",
+    "webp": "925a7a08726b55f0",
+    "fallback": "5d655c9981985b7a",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-2_stairbackground_pad": {
+    "src": "324e368e43048a60",
+    "webp": "d4352cb6971a1e27",
+    "fallback": "14a14182f3b22c61",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-2_stairbackground_pc": {
+    "src": "ba8ba77ce774dab9",
+    "webp": "f3a439c1037c6770",
+    "fallback": "edeecd71bb1c3c52",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-3_stairbackground_mob": {
+    "src": "44b5e8391f50bad8",
+    "webp": "171b7744e243b71e",
+    "fallback": "b3025b7cb3df6018",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-3_stairbackground_pad": {
+    "src": "8a836be25e124fda",
+    "webp": "14d07c2886a34297",
+    "fallback": "5e8b180d96adeaba",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story2-3_stairbackground_pc": {
+    "src": "af0c5647b2aa983f",
+    "webp": "761ecdf3492d9114",
+    "fallback": "c32dcb016271e98d",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story3-1_foot_mob": {
+    "src": "5d946cf2a5689c31",
+    "webp": "170ca2f988700956",
+    "fallback": "9ede2d3d0ca81745",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-1_foot_pad": {
+    "src": "45b23db660a54fff",
+    "webp": "c0667d7abbdb868f",
+    "fallback": "995bd74f87f0441b",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-1_foot_pc": {
+    "src": "7c7a4754778adf27",
+    "webp": "93c7925c4e599804",
+    "fallback": "cf334bc48a32227a",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-2_foot_mob": {
+    "src": "b49c5541add82801",
+    "webp": "1f781d3ed240a68e",
+    "fallback": "107ed20aee5b5644",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-2_foot_pad": {
+    "src": "56a0991c3a9f3e52",
+    "webp": "28286b410e28d3c0",
+    "fallback": "1e399327a43ed1cc",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-2_foot_pc": {
+    "src": "0f526bda82048834",
+    "webp": "3dd8ba3a0e1ee594",
+    "fallback": "3b101962010c3f5d",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-3_foot_mob": {
+    "src": "1b6ddd179787ec63",
+    "webp": "0fd3501637a89287",
+    "fallback": "6497b3c99ca7b65e",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-3_foot_pad": {
+    "src": "ad9991219744db12",
+    "webp": "5ddf02327beca0b0",
+    "fallback": "a160247bd8ce4d1e",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story3-3_foot_pc": {
+    "src": "50c1e6fe3d8a23e0",
+    "webp": "8f6c260f459ef1d7",
+    "fallback": "82bdf81378c0a8f8",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story4-1_walk_mob": {
+    "src": "8c777f886e3e0edd",
+    "webp": "6d7420495090e828",
+    "fallback": "b5391c904c562f1f",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-1_walk_pad": {
+    "src": "fadc0757cff33e3d",
+    "webp": "23c28476528c382f",
+    "fallback": "cd56bae9af967c94",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-1_walk_pc": {
+    "src": "b95542d07a8f866a",
+    "webp": "9abb9b47fb4f3277",
+    "fallback": "19f1622c379cfec0",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-2_walk_mob": {
+    "src": "428eba61044ce964",
+    "webp": "af70cb046363bb66",
+    "fallback": "abd07cf9ffefd3c7",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story4-2_walk_pad": {
+    "src": "48b3dbf46f097ab2",
+    "webp": "a929a0b6db4f4ad0",
+    "fallback": "f221a26e2d626230",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-2_walk_pc": {
+    "src": "ccf053521dde32bd",
+    "webp": "cc195010b30143bb",
+    "fallback": "d39d15de37f366f3",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-3_walk_mob": {
+    "src": "0ce552877368b244",
+    "webp": "c303f79e449330e9",
+    "fallback": "7c0f9e91780a695b",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-3_walk_pad": {
+    "src": "2346c0e49b737725",
+    "webp": "55c62fa87f8dcb97",
+    "fallback": "276e20b2f7dffca6",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story4-3_walk_pc": {
+    "src": "27946ed54b0b489b",
+    "webp": "af0738ceaf4f890a",
+    "fallback": "9ecb7eb7752233e5",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-1_opendoor_mob": {
+    "src": "c648597f9722ae96",
+    "webp": "169ef085a12a3a9e",
+    "fallback": "f1b5da13cce26692",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-1_opendoor_pad": {
+    "src": "376fd04942102d9b",
+    "webp": "aab3e026290db2fe",
+    "fallback": "b034baa336ab0e99",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-1_opendoor_pc": {
+    "src": "6dd1ce02b9dac6bb",
+    "webp": "ec6127d6aa2e31e0",
+    "fallback": "21d5b18b38118fee",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-2_opendoor_mob": {
+    "src": "6fee7e891a2cbf63",
+    "webp": "a05a518a6a52b2af",
+    "fallback": "c22c9c8a9b8d22db",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-2_opendoor_pad": {
+    "src": "f9adcaccce41e23d",
+    "webp": "7e54ba327506214d",
+    "fallback": "33b80f9564fcde2d",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-2_opendoor_pc": {
+    "src": "05afae6ab3f284a8",
+    "webp": "91f09c93a6914165",
+    "fallback": "3faa1fd9595208a0",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-3_opendoor_mob": {
+    "src": "1ad9d7594170e761",
+    "webp": "d2194bc33e4dc22d",
+    "fallback": "5a88bf10e0d0765a",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-3_opendoor_pad": {
+    "src": "42341c6d0135556e",
+    "webp": "952f0aba75b358d1",
+    "fallback": "8d559eb57cad4ee0",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-3_opendoor_pc": {
+    "src": "83ba0fefed53e7bd",
+    "webp": "33d6a77b5516415a",
+    "fallback": "2b31abe63cce9f39",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-4_opendoor_mob": {
+    "src": "6fee7e891a2cbf63",
+    "webp": "a05a518a6a52b2af",
+    "fallback": "c22c9c8a9b8d22db",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-4_opendoor_pad": {
+    "src": "f9adcaccce41e23d",
+    "webp": "7e54ba327506214d",
+    "fallback": "33b80f9564fcde2d",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-4_opendoor_pc": {
+    "src": "05afae6ab3f284a8",
+    "webp": "91f09c93a6914165",
+    "fallback": "3faa1fd9595208a0",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-5_opendoor_mob": {
+    "src": "c648597f9722ae96",
+    "webp": "169ef085a12a3a9e",
+    "fallback": "f1b5da13cce26692",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-5_opendoor_pad": {
+    "src": "376fd04942102d9b",
+    "webp": "aab3e026290db2fe",
+    "fallback": "b034baa336ab0e99",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-5_opendoor_pc": {
+    "src": "6dd1ce02b9dac6bb",
+    "webp": "ec6127d6aa2e31e0",
+    "fallback": "21d5b18b38118fee",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-6_opendoor_mob": {
+    "src": "67f63e1af379e88f",
+    "webp": "57bd49c402762cab",
+    "fallback": "b8e03c808dcb2d27",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story5-6_opendoor_pad": {
+    "src": "f732d1e2e37f3cab",
+    "webp": "157cf4b5231b4186",
+    "fallback": "1a7e1978db2d4935",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-1_run_mob": {
+    "src": "c0ebe5866953625c",
+    "webp": "4f9d91bcbd3e043b",
+    "fallback": "03eaa261947fb64d",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-1_run_pad": {
+    "src": "f53ee0822254e2ba",
+    "webp": "59b90896aeaa6301",
+    "fallback": "be6ccd5e48d39576",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-1_run_pc": {
+    "src": "3fad9ef326a4667e",
+    "webp": "698791982865b6a1",
+    "fallback": "1d5d035f3bf0a192",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-2_run_mob": {
+    "src": "8d3763d4ef9c52b0",
+    "webp": "14d694d906ebe841",
+    "fallback": "5d7dbb897d1ac3e8",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-2_run_pad": {
+    "src": "53dd48e98e7bc208",
+    "webp": "ca97bffd70f43ab3",
+    "fallback": "41b6b11235538ce4",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-2_run_pc": {
+    "src": "e61b04244876933d",
+    "webp": "3716e276a56059dd",
+    "fallback": "4b8a40b2f09e77c0",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-3_run_mob": {
+    "src": "8b115b5dd967c80d",
+    "webp": "9de366f7ce5e08af",
+    "fallback": "ae83e033c40d79cf",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-3_run_pad": {
+    "src": "bb5f5578fa6869fd",
+    "webp": "d4f081f8f50e043f",
+    "fallback": "375dbcc9e44f8037",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story6-3_run_pc": {
+    "src": "e2ac971e094c5ed7",
+    "webp": "ac65d3fa8c27b9a0",
+    "fallback": "b806dc4433990e03",
+    "ext": ".jpg"
+  },
+  "no-trapped/escape/story7-1_fireloop_mob": {
+    "src": "56abe400b81a3140",
+    "webp": "b31a1592e6615273",
+    "fallback": "f26327c026ba6a38",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-1_fireloop_pad": {
+    "src": "e35224ded7f0b1a4",
+    "webp": "d14ad0c810b26e9b",
+    "fallback": "30c290d38d142d8f",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-1_fireloop_pc": {
+    "src": "02540c6585e5da93",
+    "webp": "0dae8d28ff3d1e88",
+    "fallback": "dadab233f95e4e6f",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-2_fireloop_mob": {
+    "src": "a8ebf35d69ee6fbc",
+    "webp": "3da29554bc872ea7",
+    "fallback": "97e00691a77ec369",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-2_fireloop_pad": {
+    "src": "05d5af1f2fead1fd",
+    "webp": "44e668480104d604",
+    "fallback": "1e813b69b8067c35",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-2_fireloop_pc": {
+    "src": "ed3c34497b24b782",
+    "webp": "309f9e6769eb371b",
+    "fallback": "12c0102657504c3f",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-3_fireloop_mob": {
+    "src": "e6e84fe4e3f12bef",
+    "webp": "6eceb6bd9b12aea1",
+    "fallback": "50ab51db4bad264e",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-3_fireloop_pad": {
+    "src": "6c96ac3f8cbc7439",
+    "webp": "cc6e614ded9763eb",
+    "fallback": "7b8d616362c65101",
+    "ext": ".png"
+  },
+  "no-trapped/escape/story7-3_fireloop_pc": {
+    "src": "1ac8c60034f36448",
+    "webp": "b90796eb613b0969",
+    "fallback": "1aed193be3ef1c53",
+    "ext": ".png"
+  },
+  "no-trapped/meifu-1": {
+    "src": "b13cc97b24694cd7",
+    "webp": "e39df701521dbae7",
+    "fallback": "b5ed65205cf3d9f9",
+    "ext": ".jpg"
+  },
+  "no-trapped/meifu-2": {
+    "src": "b8c088d5b6f8326e",
+    "webp": "8e87867cbf998412",
+    "fallback": "83e74e9dc622bcb2",
+    "ext": ".jpg"
+  },
+  "no-trapped/number0105_en_pc": {
+    "src": "6778ca248a9bbcef",
+    "webp": "215f731167bf776b",
+    "fallback": "2388656486b92107",
+    "ext": ".png"
+  },
+  "no-trapped/number0105_pc": {
+    "src": "75aa986ddef70d10",
+    "webp": "6615d889894e0690",
+    "fallback": "4746a001e21e4bf3",
+    "ext": ".png"
+  },
+  "no-trapped/pic0101": {
+    "src": "003f0c514eea2df5",
+    "webp": "e4ae114e04bdc1fe",
+    "fallback": "612126119d60281b",
+    "ext": ".png"
+  },
+  "no-trapped/pic0102": {
+    "src": "30903ee8d814a057",
+    "webp": "9259945492f0ea53",
+    "fallback": "5bd7784caf0ecce4",
+    "ext": ".png"
+  },
+  "no-trapped/pic0103": {
+    "src": "e9833ce0b33a154e",
+    "webp": "1a05091a0352ac2e",
+    "fallback": "d5fa17c284c2313d",
+    "ext": ".jpg"
+  },
+  "no-trapped/pic0104": {
+    "src": "35ed98c418ef14aa",
+    "webp": "675d04c891a9bc8a",
+    "fallback": "6f77aae998675063",
+    "ext": ".jpg"
+  },
+  "no-trapped/pic0105": {
+    "src": "71cf07ee772b3163",
+    "webp": "6b177c1a1696cd8c",
+    "fallback": "117160add967f0b4",
+    "ext": ".jpg"
+  },
+  "no-trapped/priority-1_en_pc": {
+    "src": "b83ea642f81e9e5b",
+    "webp": "4404fd640f84bf3f",
+    "fallback": "f589ae80955059b4",
+    "ext": ".png"
+  },
+  "no-trapped/priority-1_pc": {
+    "src": "9217072ad441fcbe",
+    "webp": "f73cc8f3f2a36363",
+    "fallback": "404df8e9f06133e3",
+    "ext": ".png"
+  },
+  "no-trapped/priority-2_en_pc": {
+    "src": "de0484045ad59d63",
+    "webp": "d455736688941a5f",
+    "fallback": "2f786c9fd0a23368",
+    "ext": ".png"
+  },
+  "no-trapped/priority-2_pc": {
+    "src": "b78e36f2ab8965ea",
+    "webp": "42922046356b2f9d",
+    "fallback": "b0d48549796c857e",
+    "ext": ".png"
+  },
+  "no-trapped/priority-3_en_pc": {
+    "src": "d1e54e5bdc7e00be",
+    "webp": "30c2596d45318836",
+    "fallback": "c546bea173845ff5",
+    "ext": ".png"
+  },
+  "no-trapped/priority-3_pc": {
+    "src": "28d5ae139b08e977",
+    "webp": "9bf7467e9e747419",
+    "fallback": "5b41d6fe2de75c07",
+    "ext": ".png"
+  },
+  "no-trapped/profile-chang": {
+    "src": "91bb205d1d6bd51b",
+    "webp": "26e02663a3473d94",
+    "fallback": "5e4bb66971f9c204",
+    "ext": ".jpg"
+  },
+  "violation/number0102_en_pc": {
+    "src": "bea6f109f0dad5d1",
+    "webp": "e70a2b69f451564c",
+    "fallback": "2ef1e2815ee1bf53",
+    "ext": ".png"
+  },
+  "violation/number0102_pc": {
+    "src": "1118fac3c11989bf",
+    "webp": "6056a46e7a917083",
+    "fallback": "9f87a11c26a6644a",
+    "ext": ".png"
+  },
+  "violation/number0201_en_pc": {
+    "src": "68d474df145c3a6d",
+    "webp": "6c57bd348362c842",
+    "fallback": "107cc391085cc4d5",
+    "ext": ".png"
+  },
+  "violation/number0201_pc": {
+    "src": "a75a8217bc6527ff",
+    "webp": "ea7783a93e215bc3",
+    "fallback": "70d85296896a341b",
+    "ext": ".png"
+  },
+  "violation/pic0103": {
+    "src": "3bbba1835f7bb8d1",
+    "webp": "a17dc18c7ecffb3f",
+    "fallback": "111d9716260da439",
+    "ext": ".jpg"
+  },
+  "violation/pic0103b_pcpad": {
+    "src": "099c72fc804f417f",
+    "webp": "cd18453096254a57",
+    "fallback": "73dbaf2c6b994392",
+    "ext": ".jpg"
+  },
+  "violation/pic0104a": {
+    "src": "0361fba218cf744f",
+    "webp": "3acbc316126fd8c1",
+    "fallback": "ffba4adae943afcd",
+    "ext": ".jpg"
+  },
+  "violation/pic0104b": {
+    "src": "98755dc2a25995ad",
+    "webp": "dc018344d275571c",
+    "fallback": "577846fdd8f75261",
+    "ext": ".jpg"
+  },
+  "violation/pic0105a": {
+    "src": "5034cdb89cf53ec0",
+    "webp": "5c0e0f7421a39978",
+    "fallback": "08841494669c7833",
+    "ext": ".jpg"
+  },
+  "violation/pic0105a-focus_pcpad": {
+    "src": "a21cd5448f34ad80",
+    "webp": "d5f3f8ce4c96af2b",
+    "fallback": "3d81e0cb49f257a8",
+    "ext": ".jpg"
+  },
+  "violation/pic0105b": {
+    "src": "9a13789eb39c19a8",
+    "webp": "637f809a27b23769",
+    "fallback": "d16be474de084f24",
+    "ext": ".jpg"
+  },
+  "violation/pic0106a": {
+    "src": "a233288a2b5e9c15",
+    "webp": "473e891677730738",
+    "fallback": "6b56c84098cc9c1c",
+    "ext": ".jpg"
+  },
+  "violation/pic0202a": {
+    "src": "7067e376eb1da843",
+    "webp": "8cd07783dbb4fa4c",
+    "fallback": "8f7e44e953a9e2e1",
+    "ext": ".jpg"
+  },
+  "violation/pic0202b": {
+    "src": "4a59675a5a537ad7",
+    "webp": "4f5881cdbabd8451",
+    "fallback": "5bab014b12c2496f",
+    "ext": ".jpg"
+  },
+  "violation/pic0203a": {
+    "src": "38e8080cadeb42a8",
+    "webp": "f0b96ee4210ae35b",
+    "fallback": "784088f0ae47652e",
+    "ext": ".jpg"
+  },
+  "violation/pic0203b": {
+    "src": "01559bf80c61fc33",
+    "webp": "56a933ade12cb248",
+    "fallback": "ea8fccbf7246b836",
+    "ext": ".jpg"
+  },
+  "violation/pic0204": {
+    "src": "43e53105595e2370",
+    "webp": "c913a4859fe8d483",
+    "fallback": "d07b8cf1fba76d22",
+    "ext": ".jpg"
+  },
+  "violation/pic0205": {
+    "src": "5feee822cb735f4f",
+    "webp": "4fdbaae318e62834",
+    "fallback": "5146535d82b1f471",
+    "ext": ".jpg"
+  }
+}

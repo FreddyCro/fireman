@@ -206,3 +206,34 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(HERO_TEXT.title.in[1]);
   });
 });
+
+describe('hero 素材載入', () => {
+  // 2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
+  it.each([false, true])('mobCrop=%s：橫式幻燈片都 cover 舞台、檔案存在', (mobCrop) => {
+    for (const id of ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
+      const el = heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!;
+      expect(el.cover).toBe('stage');
+      expect(el.sprite.src).toBe(`/img/hero/${id}${mobCrop ? '_mob' : ''}.jpg`);
+      expect(existsSync(resolve(__dirname, '../public', `.${el.sprite.src}`))).toBe(true);
+    }
+  });
+
+  it.each(devices)('%s：沒給 mobCrop 時一律用整張', (d) => {
+    expect(heroScene(d).elements.find((e) => e.id === '3-1')!.sprite.src).toBe('/img/hero/3-1.jpg');
+  });
+
+  it('3-6v 影片（整頁最大的素材）延後到捲近才載：在 2-2 之後、出現前至少 500vh', () => {
+    const el = scene.elements.find((e) => e.id === '3-6v')!;
+    const shown = el.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(el.sprite.loadFrom).toBeDefined();
+    expect(vh(shown) - vh(el.sprite.loadFrom!)).toBeGreaterThanOrEqual(500);
+    const twoTwo = scene.elements.find((e) => e.id === '2-2')!;
+    expect(el.sprite.loadFrom!).toBeGreaterThan(twoTwo.keyframes.find((k) => k.opacity === 1)!.p);
+  });
+
+  // cover 元素交叉淡化時直接把下一格疊上去（scene.ts draw），來源必須不透明
+  it.each(devices.flatMap((d) => [[d, false], [d, true]] as const))('%s（mobCrop=%s）：cover 元素的來源都不透明（jpg／mp4）', (d, mobCrop) => {
+    for (const el of heroScene(d, 'zh', mobCrop).elements.filter((e) => e.cover))
+      for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
+  });
+});
