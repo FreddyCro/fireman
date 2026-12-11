@@ -257,10 +257,10 @@ onBeforeUnmount(() => {
           >
             {{ it.copy.overlay }}
           </p>
-          <!-- 圖說：疊在照片底部，active（放大）時才淡入；文字已當 img 的 alt，這裡不重複念 -->
-          <div v-if="it.copy.caption" class="case-story__caption" aria-hidden="true">
-            <p class="case-story__caption-text">{{ it.copy.caption }}</p>
-          </div>
+        </div>
+        <!-- 圖說：放在照片下方（1211 設計師回饋：不壓在圖上），active（放大）時才展開、淡入；文字已當 img 的 alt，這裡不重複念 -->
+        <div v-if="it.kind === 'photo' && it.copy.caption" class="case-story__caption" aria-hidden="true">
+          <p class="case-story__caption-text">{{ it.copy.caption }}</p>
         </div>
 
         <figure v-else-if="it.kind === 'steps'" class="case-story__steps">
