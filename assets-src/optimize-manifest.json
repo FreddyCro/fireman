@@ -750,9 +750,9 @@
     "ext": ".png"
   },
   "no-trapped/priority-1_pc": {
-    "src": "9217072ad441fcbe",
-    "webp": "f73cc8f3f2a36363",
-    "fallback": "404df8e9f06133e3",
+    "src": "294cb4378b4e4f56",
+    "webp": "028f8c047c9d3e06",
+    "fallback": "da29fe30a0d216b2",
     "ext": ".png"
   },
   "no-trapped/priority-2_en_pc": {
@@ -762,9 +762,9 @@
     "ext": ".png"
   },
   "no-trapped/priority-2_pc": {
-    "src": "b78e36f2ab8965ea",
-    "webp": "42922046356b2f9d",
-    "fallback": "b0d48549796c857e",
+    "src": "ad23584c3e48244f",
+    "webp": "41955b5fd0d084ac",
+    "fallback": "dcf8e83733f89417",
     "ext": ".png"
   },
   "no-trapped/priority-3_en_pc": {
@@ -774,9 +774,9 @@
     "ext": ".png"
   },
   "no-trapped/priority-3_pc": {
-    "src": "28d5ae139b08e977",
-    "webp": "9bf7467e9e747419",
-    "fallback": "5b41d6fe2de75c07",
+    "src": "f426881accbf6a92",
+    "webp": "49c5f20d0b99ea5d",
+    "fallback": "1fc35bf9a225d71a",
     "ext": ".png"
   },
   "no-trapped/profile-chang": {
