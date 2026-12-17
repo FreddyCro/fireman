@@ -136,8 +136,11 @@ export interface ElementConfig {
    * contain 會把元素裁在設計畫布裡：比畫布高的長圖（例：超哥樓梯往下看）在舞台比設計比例高時，
    * 上下會被裁出一刀硬邊。edgeMask 跟著圖走、管不到這一刀，所以另外在畫布邊上疊一層底色漸層。
    * 漸層畫在這個元素之上、之後的元素之下，不透明度跟元素一樣。
+   * window：只露出設計畫布上的一段 [上, 下]（設計畫布高的比例），元素裁在這段裡、漸層畫在這段的上下緣，
+   * top／bottom 改成這段高度的比例；省略 = 整張畫布。
+   * 用在設計畫布比其他段落高很多的載具（例：Pad 直式畫布 1024 高，樓梯照 PC「畫布高 ÷ 插畫高」的比例只露出中間一段）
    */
-  designFade?: { top?: number; bottom?: number };
+  designFade?: { top?: number; bottom?: number; window?: [number, number] };
   keyframes: Keyframe[];
   triggers?: Trigger[];
 }

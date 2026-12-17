@@ -25,10 +25,11 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   });
 
   // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套。
-  // 1217 Mob「都是滿版、無邊框」：手機不套；只有火燒工廠（不滿高）留上下淡出、左右不淡
-  it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩（Mob 只有火燒工廠留上下）', () => {
+  // 1217 Mob「都是滿版、無邊框」：手機不套；只有火燒工廠（不滿高）留上下淡出、左右不淡。
+  // 1217 PC／Pad 效果框延伸到關門：走廊、門、暗燈關門疊在框底下，不再套
+  it('除了樓梯、白底逃跑段與效果框底下的圖，每張圖都有邊緣遮罩（Mob 只有火燒工廠留上下）', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
-    expect(masked).toEqual(d === 'mob' ? ['fire'] : ['fire', 'feet', 'walk', 'door', 'closed', 'burn']);
+    expect(masked).toEqual(d === 'mob' ? ['fire'] : ['fire', 'feet', 'burn']);
     if (d === 'mob') {
       const m = scene.elements.find((e) => e.id === 'fire')!.edgeMask!;
       expect([m.left, m.right]).toEqual([0, 0]);
@@ -54,7 +55,7 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     const walk = scene.elements.find((e) => e.id === 'walk')!;
     const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
     const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
-    for (const id of ['stair', 'feet', ...(d === 'mob' ? [] : ['frame'])]) {
+    for (const id of ['stair', 'feet']) {
       const el = scene.elements.find((e) => e.id === id)!;
       const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
       const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
@@ -125,8 +126,9 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(ESCAPE_TEXT.burn.out).toEqual([prev.p, last.p]);
   });
 
-  // 1209 交件：樓梯從腳的框上下露出來 → PC／Pad 疊效果框、框外塗黑；Mob 滿版不用
-  it('效果框跟腳同尺寸、疊在腳上，和腳一起淡入淡出（只有 PC／Pad）', () => {
+  // 1209 交件：樓梯從腳的框上下露出來 → PC／Pad 疊效果框、框外塗黑；Mob 滿版不用。
+  // 1217「只有 PAD PC 有邊框（從走路開始出現到關門）」：跟腳一起淡入，一路蓋過走廊、門，跟暗燈關門一起淡出
+  it('效果框跟腳同尺寸，腳踩水淡入、暗燈關門淡出，疊在走廊與門之上（只有 PC／Pad）', () => {
     const frame = scene.elements.find((e) => e.id === 'frame');
     if (d === 'mob') {
       expect(frame).toBeUndefined();
@@ -136,11 +138,14 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(frame!.matte).toBe(true);
     expect([frame!.sprite.cellW, frame!.sprite.cellH]).toEqual([feet.sprite.cellW, feet.sprite.cellH]);
     const layer = (e: typeof feet) => e.keyframes[0]!.layer!;
-    const walk = scene.elements.find((e) => e.id === 'walk')!;
-    expect(layer(frame!)).toBeGreaterThan(layer(feet));
-    expect(layer(frame!)).toBeLessThan(layer(walk));
+    const byId = (id: string) => scene.elements.find((e) => e.id === id)!;
+    for (const id of ['feet', 'walk', 'door', 'closed']) expect(layer(frame!), id).toBeGreaterThan(layer(byId(id)));
+    expect(layer(frame!)).toBeLessThan(layer(byId('run')));
     const fades = (e: typeof feet) => e.keyframes.filter((k) => k.opacity !== undefined).map((k) => [k.p, k.opacity]);
-    expect(fades(frame!)).toEqual(fades(feet));
+    // 淡入同腳（前三個點：0、開始、完成），淡出同暗燈關門（最後兩個點）
+    expect(fades(frame!).slice(0, 3)).toEqual(fades(feet).slice(0, 3));
+    expect(fades(frame!).slice(-2)).toEqual(fades(byId('closed')).slice(-2));
+    expect(fades(frame!)).toHaveLength(5);
   });
 
   // 1217 交件已照播放順序命名（舊交件 2、3 張順序反了，見 FEEDBACK_1 超哥-5）
@@ -254,6 +259,32 @@ describe('escape 載具與縮放', () => {
     // PC／Pad 不變
     expect(escapeScene('pc').fit).toBe('contain');
     expect(escapeScene('pad').fit).toBe('contain');
+  });
+
+  // 設計師回饋（1217）Pad 滴水長圖：同 PC 露出範圍、腳要踩在水面上、高度和其他步驟一樣（邏輯參考 PC）
+  it('Pad 樓梯照 PC 比例：露出段高 = 插畫格 × 720/550，長圖取素材同比例，在露出段裡往下看到底', () => {
+    const pc = escapeScene('pc');
+    const pad = escapeScene('pad');
+    const pcStair = pc.elements.find((e) => e.id === 'stair')!;
+    const stair = pad.elements.find((e) => e.id === 'stair')!;
+    const feet = pad.elements.find((e) => e.id === 'feet')!;
+    const H = pad.design.h;
+    // PC 露出整張畫布（不設 window）
+    expect(pcStair.designFade!.window).toBeUndefined();
+    const [w0, w1] = stair.designFade!.window!;
+    expect((w1 - w0) * H).toBeCloseTo((feet.sprite.cellH * pc.design.h) / 550, 0);
+    expect((w0 + w1) / 2).toBeCloseTo(0.5, 6);
+    // 長圖取素材的同一比例（PC 1337／1600，Pad 素材 1240×2600 → 620×1300）
+    expect(stair.sprite.cellH / 1300).toBeCloseTo(pcStair.sprite.cellH / 1600, 3);
+    const ys = stair.keyframes.filter((k) => k.y !== undefined).map((k) => k.y!);
+    expect(ys[0]).toBeCloseTo(w0, 6);
+    expect(ys.at(-1)! + stair.sprite.cellH / H).toBeCloseTo(w1, 6);
+    // 腳踩水時（樓梯已看到底）水面（素材 1240×2600 的第 1219 列 → 格內 609.5）落在腳的格子上半，靴底（格高 63%）在水面下
+    const water = ys.at(-1)! * H + (1219 / 2600) * 1300;
+    const feetTop = (H - feet.sprite.cellH) / 2;
+    expect(water).toBeGreaterThan(feetTop);
+    expect(water).toBeLessThan(feetTop + feet.sprite.cellH * 0.3);
+    expect(feetTop + feet.sprite.cellH * 0.63).toBeGreaterThan(water);
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {

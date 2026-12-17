@@ -435,6 +435,12 @@ export class PaperScene {
         continue;
       }
       enterDesign();
+      const win = r.cfg.designFade?.window;
+      if (win) {
+        ctx.beginPath();
+        ctx.rect(0, win[0] * design.h, design.w, (win[1] - win[0]) * design.h);
+        ctx.clip();
+      }
       if (clip) {
         ctx.beginPath();
         ctx.rect(clip.x, clip.y, clip.w, clip.h);
@@ -518,8 +524,11 @@ export class PaperScene {
     ctx.translate(t.offsetX, t.offsetY);
     ctx.scale(t.scale, t.scale);
     ctx.globalAlpha = opacity;
-    if (fade.top) band(0, fade.top * h);
-    if (fade.bottom) band(h, h - fade.bottom * h);
+    const [w0, w1] = fade.window ?? [0, 1];
+    const top = w0 * h;
+    const bottom = w1 * h;
+    if (fade.top) band(top, top + fade.top * (bottom - top));
+    if (fade.bottom) band(bottom, bottom - fade.bottom * (bottom - top));
     ctx.restore();
   }
 

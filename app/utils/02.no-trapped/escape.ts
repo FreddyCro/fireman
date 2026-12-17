@@ -146,6 +146,12 @@ interface DeviceSpec {
   /** 腳、走廊、門（含暗燈關門） */
   scene: Cell;
   /**
+   * 樓梯只露出設計畫布中間這麼高（設計畫布 px，見 ElementConfig.designFade.window）；省略 = 整張畫布。
+   * PC 的樓梯露出範圍就是畫布（720），是插畫格（550）的 720/550 倍；Pad 畫布 1024 比插畫格 478 高太多，
+   * 樓梯會比其他段落高一大截（設計師回饋 1217：高度要和其他步驟一樣，邏輯參考 PC），所以照同樣倍數開一段
+   */
+  stairWindow?: number;
+  /**
    * 腳踩水段的效果框（1209 交件 story_frame）：黑色顆粒暗角、中間透明，跟腳同尺寸疊在上面，框外塗黑，
    * 蓋掉樓梯長圖從框上下露出來的部分。Mob 樓梯與腳都滿版，沒有框
    */
@@ -170,7 +176,11 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
   pad: {
     design: { w: 768, h: 1024 },
     fire: { w: 620, h: 478 },
-    stair: { w: 620, h: 1024 },
+    // 設計師回饋 1217「同 PC 露出範圍、腳要踩在水面上」：長圖取到素材的同一比例（PC 1337 ／ 素材 1600，Pad 素材 1300 → 1086），
+    // 在 stairWindow 裡由上往下看到底，腳踩水時水面落在效果框上緣下方約 76px（PC 62px）。
+    // 原本 1024 且露出整張畫布：不會往下看，腳踩在樓梯與水面交界
+    stair: { w: 620, h: Math.round((1300 * 1337) / 1600) },
+    stairWindow: Math.round((478 * 720) / 550),
     scene: { w: 620, h: 478 },
     frame: { w: 620, h: 478 },
     run: { w: 768, h: 1024 },
@@ -225,8 +235,11 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
   const s = SPEC[d];
   const H = s.design.h;
   const stairH = s.stair.h;
-  /** 樓梯靠上對齊畫布頂 → 底對齊畫布底（長圖比畫布矮就不動） */
-  const stairEndY = Math.min(0, (H - stairH) / H);
+  /** 樓梯露出的一段 [上, 下]（設計畫布高的比例），置中；沒設 stairWindow = 整張畫布 */
+  const stairWin: [number, number] = s.stairWindow ? [(H - s.stairWindow) / 2 / H, (H + s.stairWindow) / 2 / H] : [0, 1];
+  /** 樓梯靠上對齊露出段的頂 → 底對齊露出段的底（長圖比露出段矮就不動） */
+  const stairStartY = stairWin[0];
+  const stairEndY = Math.min(stairStartY, stairWin[1] - stairH / H);
   /** 邊緣遮罩；滿版的載具不套 */
   const edge = s.fullBleed ? {} : { edgeMask: ESCAPE_EDGE };
   /**
@@ -237,6 +250,8 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
   const fireEdge = s.fullBleed
     ? { edgeMask: { ...ESCAPE_EDGE, left: 0, right: 0, inset: { top: 96 / 956, bottom: 96 / 956 } } }
     : edge;
+  /** 走廊、門、暗燈關門：PC／Pad 疊在效果框底下，框已有暗角，不再套邊緣遮罩 */
+  const framedEdge = s.frame ? {} : edge;
 
   const elements: ElementConfig[] = [
     // 1 火燒工廠：輪播；字幕在上方，圖稍微往下
@@ -253,13 +268,13 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 長圖比設計畫布高，舞台比設計比例高時上下會被畫布裁出硬邊：上下緣淡入底色，跟左右的暗角一樣揉邊（設計師回饋）
     {
       id: 'stair',
-      ...(s.fullBleed ? {} : { designFade: STAIR_DESIGN_FADE }),
+      ...(s.fullBleed ? {} : { designFade: s.stairWindow ? { ...STAIR_DESIGN_FADE, window: stairWin } : STAIR_DESIGN_FADE }),
       sprite: sprite('stair', files(2, 'stairbackground', 3, d, 'jpg'), s.stair, [0.5, 0]),
       frameMode: 'time',
       fps: LOOP_FPS,
       keyframes: keys(
-        [{ p: 0, x: 0.5, y: 0, layer: 2 }],
-        [{ p: at(STAIR_PAN[0]), y: 0 }, { p: at(STAIR_PAN[1]), y: stairEndY, ease: 'inOut' }],
+        [{ p: 0, x: 0.5, y: stairStartY, layer: 2 }],
+        [{ p: at(STAIR_PAN[0]), y: stairStartY }, { p: at(STAIR_PAN[1]), y: stairEndY, ease: 'inOut' }],
         opacity({ fadeIn: STAIR_IN, fadeOut: STAIR_OUT }),
       ),
     },
@@ -279,7 +294,8 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
         opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
       ),
     },
-    // 3' 腳踩水的效果框（PC／Pad）：跟腳一起淡入淡出，框外塗黑
+    // 3' 效果框（PC／Pad）：腳踩水淡入，一路留著蓋過走廊、開關門，跟暗燈關門一起淡到黑；框外塗黑。
+    // 設計師回饋（1217）「只有 PAD PC 有邊框（從走路開始出現到關門）」：原本只跟著腳，現在疊在走廊、門之上（layer 5.8 < 逃跑 6）
     ...(s.frame
       ? [
           {
@@ -288,14 +304,14 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
             sprite: sprite('frame', [`${DIR}/frame_${d}.png`], s.frame),
             frameMode: 'hold',
             holdFrame: 0,
-            keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 3.5 }], opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT })),
+            keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.8 }], opacity({ fadeIn: FEET_IN, fadeOut: CLOSED_OUT })),
           } satisfies ElementConfig,
         ]
       : []),
     // 4 走廊：單張（1217 定稿已沒有硬邊黑帶，遮罩不用內縮）
     {
       id: 'walk',
-      ...edge,
+      ...framedEdge,
       sprite: sprite('walk', files(4, 'walk', 1, d, 'jpg'), s.scene),
       frameMode: 'hold',
       holdFrame: 0,
@@ -304,7 +320,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 5 開關門：5-1 → 5-2 → 5-3 → 5-3 → 5-2 → 5-1（5-3 重複一格＝停兩格；同一張圖之間的交叉淡化看不出來）
     {
       id: 'door',
-      ...edge,
+      ...framedEdge,
       sprite: sprite('door', reorder(files(5, 'opendoor', 3, d, 'jpg'), [0, 1, 2, 2, 1, 0]), s.scene),
       frameMode: 'scroll',
       range: range(...DOOR_PLAY),
@@ -316,7 +332,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑
     {
       id: 'closed',
-      ...edge,
+      ...framedEdge,
       sprite: sprite('closed', [`${DIR}/story5-4_closedoor_${d}.jpg`], s.scene),
       frameMode: 'hold',
       holdFrame: 0,
