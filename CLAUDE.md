@@ -30,7 +30,7 @@
 
 ## Figma
 
-讀取 Figma 時，優先使用 Figma MCP（`mcp__claude_ai_Figma__*` 工具），避免直接呼叫 Figma API。
+本專案**禁止使用任何 Figma MCP**（`mcp__claude_ai_Figma__*` 及其他 Figma MCP 工具、Figma 相關 skill 一律不用）。需要設計稿內容時，請使用者提供截圖或文字。
 
 ## 元件目錄
 

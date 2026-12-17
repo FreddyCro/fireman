@@ -33,3 +33,12 @@ temp/
 
 # Superpowers SDD 工作區（ledger 等暫存，不進版控）
 .superpowers/
+
+# 內部文件：設計文件、編輯回饋、校對清單（公開 repo 不收，只留在本機）
+architecture/
+
+# Claude Code 專案 memory（含設計稿 fileKey 與個人工作指示）
+.claude/memory/
+
+# 未使用的原始素材（新聞原圖，不公開散布）
+assets-src/img/_unused/

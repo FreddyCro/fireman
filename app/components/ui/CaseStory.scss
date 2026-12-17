@@ -434,37 +434,39 @@ $ease: 0.3s ease;
     }
   }
 
-  // 照片圖說（台中列隊敬禮照，1203 稿）：同翻譯框，#525252 80% 底、白字、貼照片底部，active 時才淡入。
-  // cqw 以照片框寬換算：pad／pc 放大後 500 寬（字 14/25、英文 12/20，左右 16），mob 放大後 414 寬（左右 25～26）
+  // 照片要給圖說當 cqw 的基準（圖說在 frame 外面），寬度同照片框
+  &__item--photo {
+    container-type: inline-size;
+  }
+
+  // 照片圖說（台中列隊敬禮照）：1211 設計師回饋改放照片下方、不壓在圖上（無底色）、白字靠左對齊照片。
+  // 平常收合不佔高度，active（放大）時才展開、淡入，避免未放大時照片間多出空白。
+  // cqw 以照片寬換算：pad／pc 放大後 500 寬（字 14/25、英文 12/20，與照片間距 8），mob 放大後 414 寬
   &__caption {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    padding: 1.7cqw 6.04cqw; // 7 / 414、25 / 414
+    display: grid;
+    grid-template-rows: 0fr;
     pointer-events: none;
+    transition:
+      grid-template-rows $ease,
+      padding $ease;
 
-    @include rwd-min('tablet') {
-      padding: 1.2cqw 3.4cqw 1.2cqw 3.2cqw; // 6、17、6、16 / 500
+    .case-story__item--active & {
+      grid-template-rows: 1fr;
+      padding-top: 1.93cqw; // 8 / 414
+
+      @include rwd-min('tablet') {
+        padding-top: 1.6cqw; // 8 / 500
+      }
     }
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: #525252;
-      mix-blend-mode: multiply;
-      opacity: 0;
-      transition: opacity $ease;
-    }
-
-    .case-story__item--active &::before {
-      opacity: 0.8;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 
   &__caption-text {
-    position: relative;
+    min-height: 0;
+    overflow: hidden;
     margin: 0;
     font-size: max(10px, 3.38cqw); // 14 / 414
     font-weight: 400;
