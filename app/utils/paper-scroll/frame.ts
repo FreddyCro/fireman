@@ -70,6 +70,20 @@ export function scrollBlend(progress: number, range: [number, number], frames: n
   return { frame: f, next: f, mix: 0 };
 }
 
+/**
+ * time 模式的逐格交叉淡化（ElementConfig.timeCrossfade）：acc 是累積的格數（浮點，一格 = 停留＋淡化），
+ * 每格的前 holdShare 完整顯示，之後淡到下一格（smoothstep）。clamp 停在最後一格時不淡
+ */
+export function timeBlend(acc: number, frames: number, loop: LoopMode, holdShare: number): FrameBlend {
+  const raw = Math.floor(acc);
+  const frame = loopIndex(raw, frames, loop);
+  const next = loopIndex(raw + 1, frames, loop);
+  const u = acc - raw;
+  if (frames <= 1 || next === frame || u <= holdShare || holdShare >= 1) return { frame, next: frame, mix: 0 };
+  const t = (u - holdShare) / (1 - holdShare);
+  return { frame, next, mix: t * t * (3 - 2 * t) };
+}
+
 /** 每 tick 朝目標最多走 maxStep 格（0 = 不限），避免快速捲動時的車輪效應 */
 export function stepToward(current: number, target: number, maxStep: number): number {
   const d = target - current;

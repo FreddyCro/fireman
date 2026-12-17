@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward } from '../app/utils/paper-scroll/frame';
+import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeBlend } from '../app/utils/paper-scroll/frame';
 
 describe('loopIndex', () => {
   it('repeat 取餘數，負數也要正確', () => {
@@ -86,5 +86,33 @@ describe('scrollBlend（逐格交叉淡化）', () => {
 
   it('單格不淡化', () => {
     expect(scrollBlend(0.5, [0, 1], 1, 0.1)).toEqual({ frame: 0, next: 0, mix: 0 });
+  });
+});
+
+describe('timeBlend（time 模式的幻燈片淡入淡出）', () => {
+  // 一格 = 停留 60% + 淡化 40%
+  const hold = 0.6;
+
+  it('停留期間單格完整顯示', () => {
+    expect(timeBlend(0, 3, 'repeat', hold)).toEqual({ frame: 0, next: 0, mix: 0 });
+    expect(timeBlend(1.5, 3, 'repeat', hold)).toEqual({ frame: 1, next: 1, mix: 0 });
+  });
+
+  it('停留之後淡到下一格，淡化中點權重 0.5、格末接近 1', () => {
+    expect(timeBlend(0.8, 3, 'repeat', hold)).toMatchObject({ frame: 0, next: 1 });
+    expect(timeBlend(0.8, 3, 'repeat', hold).mix).toBeCloseTo(0.5, 9);
+    expect(timeBlend(0.999, 3, 'repeat', hold).mix).toBeGreaterThan(0.99);
+    // 到下一格時無縫接上（下一格完整顯示）
+    expect(timeBlend(1, 3, 'repeat', hold)).toEqual({ frame: 1, next: 1, mix: 0 });
+  });
+
+  it('repeat：最後一格淡回第一格', () => {
+    expect(timeBlend(2.8, 3, 'repeat', hold)).toMatchObject({ frame: 2, next: 0 });
+    expect(timeBlend(3.2, 3, 'repeat', hold)).toEqual({ frame: 0, next: 0, mix: 0 });
+  });
+
+  it('clamp 停在最後一格不淡；只有一格不淡', () => {
+    expect(timeBlend(5.9, 3, 'clamp', hold)).toEqual({ frame: 2, next: 2, mix: 0 });
+    expect(timeBlend(0.9, 1, 'repeat', hold).mix).toBe(0);
   });
 });

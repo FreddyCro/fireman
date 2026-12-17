@@ -31,8 +31,13 @@ const DIR = '/img/no-trapped/escape';
 export const ESCAPE_TRACK_VH = 2760;
 const { at, range, cue } = timeline(ESCAPE_TRACK_VH);
 
-/** 輪播（火、水簾）的 fps；輪播格之間維持硬切（淡化會讓火光、雨水糊成一片） */
+/** 工廠大火（7）的輪播 fps，格之間硬切（設計師回饋 1217：最後的火燒小房子不用改） */
 const LOOP_FPS = 6;
+/**
+ * 火燒工廠（1）、水簾洞（2）的輪播：幻燈片淡入淡出（設計師回饋 1217「原本的切換太快速」）。
+ * 每張完整停 holdMs，再花 fadeMs 淡到下一張，一輪三張約 3 秒（原本 6 fps 硬切，一輪 0.5 秒）。調快慢改這兩個數字
+ */
+const LOOP_XF = { holdMs: 600, fadeMs: 400 };
 
 /**
  * 設計師回饋（FEEDBACK_1 超哥-2）：圖片全部用淡入淡出切換。
@@ -47,9 +52,8 @@ const FIRE_IN: [number, number] = [0, 60];
 const STAIR_IN: [number, number] = [170, 230];
 /** 樓梯長圖由上往下看 */
 const STAIR_PAN: [number, number] = [260, 520];
-/** 3 腳踩水：淡入後綁捲動播一次 */
+/** 3 腳踩水：淡入後依時間輪播（同火燒工廠、水簾洞，見 LOOP_XF） */
 const FEET_IN: [number, number] = [500, 540];
-const FEET_PLAY: [number, number] = [540, 700];
 /**
  * 3 → 4：樓梯＋腳先淡到黑，走廊再淡入（設計師回饋：前面背景還沒淡出、下一張就疊上來）。
  * 樓梯是滿高的長圖、走廊只有 550 高，交叉淡化時樓梯會從走廊上下露出來，淡入完成那一刻再硬切消失
@@ -67,7 +71,8 @@ const DOOR_PLAY: [number, number] = [1080, 1440];
 const CLOSED_IN: [number, number] = [1440, 1500];
 const CLOSED_OUT: [number, number] = [1540, 1580];
 /**
- * 7 畫面變白、逃跑 6-1 → 6-2 → 6-3，3 張都滿版（1209 交件＋Figma「All_story6-1～3」），每格 100vh；6-3 播完直接切黑底。
+ * 7 畫面變白、逃跑 6-1 → 6-2 → 6-3，3 張都滿版（1209 交件＋Figma「All_story6-1～3」），每格 100vh；
+ * 6-3 播完連同白底淡到黑（RUN_OUT，設計師回饋 1217「逃跑的黑色也要改淡入淡出」；原本硬切）。
  * 設計師回饋（1217）逃跑字幕只放在 6-1：6-1 原本只停約 68vh，字幕來不及讀，序列改成 6-1、6-1、6-2、6-3
  * （同一張圖的交叉淡化看不出來，等於 6-1 多停 100vh），字幕時間不變、剛好在 6-1 → 6-2 交叉淡化前淡完。
  * 設計師回饋（FEEDBACK_1 超哥-3）不用 zoom：6-3 剪影特寫改成交叉淡化接上，不放大
@@ -78,7 +83,8 @@ const RUN_IN: [number, number] = [1820, 1860];
 const RUN_PLAY: [number, number] = [1840, 2240];
 /** 逃跑序列：6-1 重複一格（見上） */
 const RUN_ORDER = [0, 0, 1, 2];
-const BLACK = RUN_PLAY[1];
+/** 6-3 與白底一起淡到黑（40vh，同其他段落淡到黑），淡完剛好接工廠大火淡入 */
+const RUN_OUT: [number, number] = [RUN_PLAY[1], RUN_PLAY[1] + 40];
 /** 8 工廠大火：跑道尾端原地淡到黑再鬆開 */
 const BURN_IN: [number, number] = [2280, 2340];
 const BURN_OUT: [number, number] = [2560, 2620]; // 不能超過 ESCAPE_TRACK_VH − 100
@@ -261,7 +267,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       // 第一段標 priority：這 3 張到了就開始畫，後面段落背景繼續載、載到才補上（不然要等 23 張全部載完）
       sprite: { ...sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire), priority: true },
       frameMode: 'time',
-      fps: LOOP_FPS,
+      timeCrossfade: LOOP_XF,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] })),
     },
     // 2 水簾洞：輪播＋長圖往下看。
@@ -271,24 +277,22 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       ...(s.fullBleed ? {} : { designFade: s.stairWindow ? { ...STAIR_DESIGN_FADE, window: stairWin } : STAIR_DESIGN_FADE }),
       sprite: sprite('stair', files(2, 'stairbackground', 3, d, 'jpg'), s.stair, [0.5, 0]),
       frameMode: 'time',
-      fps: LOOP_FPS,
+      timeCrossfade: LOOP_XF,
       keyframes: keys(
         [{ p: 0, x: 0.5, y: stairStartY, layer: 2 }],
         [{ p: at(STAIR_PAN[0]), y: stairStartY }, { p: at(STAIR_PAN[1]), y: stairEndY, ease: 'inOut' }],
         opacity({ fadeIn: STAIR_IN, fadeOut: STAIR_OUT }),
       ),
     },
-    // 3 腳踩水：PNG 疊在樓梯底上，捲動播一次（逐格交叉淡化），走廊淡入蓋滿後連底圖一起消失。
+    // 3 腳踩水：PNG 疊在樓梯底上，依時間輪播、幻燈片淡入淡出（同火燒工廠、水簾洞；使用者 2026-12-17 確認，
+    // 原本綁捲動播一次、交叉淡化 24vh），走廊淡入蓋滿後連底圖一起消失。
     // 1217 交件已照播放順序命名（3-1 抬腳 → 3-2 踩下 → 3-3 離開），不再重排（舊交件見 FEEDBACK_1 超哥-5）
     {
       id: 'feet',
       ...edge,
       sprite: sprite('feet', files(3, 'foot', 3, d, 'png'), s.scene),
-      frameMode: 'scroll',
-      range: range(...FEET_PLAY),
-      crossfade: at(FRAME_XF),
-      loop: 'clamp',
-      maxStepPerTick: 0,
+      frameMode: 'time',
+      timeCrossfade: LOOP_XF,
       keyframes: keys(
         [{ p: 0, x: 0.5, y: 0.5, layer: 3 }],
         opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
@@ -338,7 +342,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       holdFrame: 0,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
     },
-    // 7 逃跑：白底上 6-1 淡入（停兩格）→ 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起硬切成黑底
+    // 7 逃跑：白底上 6-1 淡入（停兩格）→ 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起淡到黑
     {
       id: 'run',
       cover: 'stage',
@@ -348,7 +352,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       crossfade: at(FRAME_XF),
       loop: 'clamp',
       maxStepPerTick: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 6 }], opacity({ fadeIn: RUN_IN, hideAt: RUN_PLAY[1] })),
+      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 6 }], opacity({ fadeIn: RUN_IN, fadeOut: RUN_OUT })),
     },
     // 8 工廠大火：輪播
     {
@@ -370,8 +374,8 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       { p: 0, color: '#000000' },
       { p: at(WHITE[0]), color: '#000000' },
       { p: at(WHITE[1]), color: '#ffffff' },
-      { p: at(BLACK) - EPS, color: '#ffffff' },
-      { p: at(BLACK), color: '#000000' },
+      { p: at(RUN_OUT[0]), color: '#ffffff' },
+      { p: at(RUN_OUT[1]), color: '#000000' },
     ],
     elements,
   };

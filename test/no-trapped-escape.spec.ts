@@ -42,12 +42,27 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   });
 
   // 設計師回饋（FEEDBACK_1 超哥-2）：圖片全部淡入淡出切換，規則見 architecture/no-trapped-escape-transitions.md
-  it('「播一次」的段落逐格交叉淡化 24vh，輪播段維持硬切', () => {
+  it('「播一次」的段落逐格交叉淡化 24vh', () => {
     const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
     for (const e of scene.elements) {
       if (e.frameMode === 'scroll') expect(vh(e.crossfade ?? 0), e.id).toBe(24);
       else expect(e.crossfade, e.id).toBeUndefined();
     }
+  });
+
+  // 設計師回饋（1217）：火燒工廠、水簾洞的輪播改幻燈片淡入淡出、放慢；最後的工廠大火不改（6 fps 硬切）。
+  // 水簾洞的腳也一樣（使用者 2026-12-17 確認，原本綁捲動播一次）
+  it('火燒工廠、水簾洞與腳輪播淡入淡出（停 0.6 秒＋淡 0.4 秒），工廠大火維持硬切', () => {
+    const loops = scene.elements.filter((e) => e.frameMode === 'time');
+    expect(loops.map((e) => e.id)).toEqual(['fire', 'stair', 'feet', 'burn']);
+    for (const id of ['fire', 'stair', 'feet']) {
+      const e = loops.find((x) => x.id === id)!;
+      expect(e.timeCrossfade, id).toEqual({ holdMs: 600, fadeMs: 400 });
+      expect(e.fps, id).toBeUndefined();
+    }
+    const burn = loops.find((x) => x.id === 'burn')!;
+    expect(burn.timeCrossfade).toBeUndefined();
+    expect(burn.fps).toBe(6);
   });
 
   // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入
@@ -99,14 +114,27 @@ describe.each(devices)('escape 場景（%s）', (d) => {
 
   // 1209 交件：白色爆炸 3 張都滿版（Figma「All_story6-1～3」）；FEEDBACK_1 超哥-3 不用 zoom
   // 設計師回饋（1217）：6-1 多停一格（重複同一張，交叉淡化看不出來），讓 6-1 上的字幕有時間讀
-  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，6-3 播完的同一點背景硬切成黑', () => {
+  // 設計師回饋（1217）「逃跑的黑色也要改淡入淡出」：6-3 播完連同白底一起淡到黑（原本硬切），淡完才接工廠大火
+  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，播完連同白底一起淡到黑', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
     expect(run.cover).toBe('stage');
     expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '1', '2', '3']);
     for (const k of run.keyframes) if (k.scale !== undefined) expect(k.scale).toBe(1);
-    const gone = run.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
-    const black = scene.background!.find((b) => b.p >= gone && b.color === '#000000');
-    expect(black?.p).toBe(gone);
+    const ks = run.keyframes.filter((k) => k.opacity !== undefined);
+    const [lastFull, gone] = ks.slice(-2);
+    expect([lastFull!.opacity, gone!.opacity]).toEqual([1, 0]);
+    // 6-3 播完才開始淡（不吃掉 6-3 的停留），淡化 40vh
+    expect(lastFull!.p).toBeCloseTo(run.range![1], 6);
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    expect(vh(gone!.p - lastFull!.p)).toBe(40);
+    // 背景白 → 黑跟 6-3 同一段
+    const bg = scene.background!;
+    expect(bg.find((b) => b.p === lastFull!.p)?.color).toBe('#ffffff');
+    expect(bg.find((b) => b.p === gone!.p)?.color).toBe('#000000');
+    // 淡完才接工廠大火
+    const burn = scene.elements.find((e) => e.id === 'burn')!;
+    const burnStart = burn.keyframes.filter((k) => k.opacity === 0)[1]!.p;
+    expect(gone!.p).toBeLessThanOrEqual(burnStart);
   });
 
   // 設計師回饋（FEEDBACK_1 超哥-5）：交件檔名的第 2、3 張順序反了

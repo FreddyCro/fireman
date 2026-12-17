@@ -2,7 +2,7 @@
 // draw() 依圖層排序後畫到 canvas。所有狀態都是進度的函數，往回捲自然可逆。
 import { Composer } from './compose';
 import { designFadeStops } from './edge-mask';
-import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward } from './frame';
+import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeBlend } from './frame';
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
 import type { ClipConfig, ElementConfig, PlaybackConfig, SceneConfig, SpriteConfig } from './types';
@@ -85,9 +85,17 @@ export function nextFrame(rt: ElementRuntime, cfg: ElementConfig, input: TickInp
     case 'hold':
       return loopIndex(cfg.holdFrame ?? 0, frames, 'clamp');
     case 'time': {
+      rt.mix = 0;
       if (reduceMotion) return 0;
-      const fps = sampleNumber(cfg.keyframes, 'fps', input.progress, cfg.fps ?? 8);
+      const xf = cfg.timeCrossfade;
+      const fps = xf ? 1000 / (xf.holdMs + xf.fadeMs) : sampleNumber(cfg.keyframes, 'fps', input.progress, cfg.fps ?? 8);
       rt.acc = advanceTime(rt.acc, input.dtMs, fps);
+      if (xf) {
+        const b = timeBlend(rt.acc + rt.phase, frames, loop, xf.holdMs / (xf.holdMs + xf.fadeMs));
+        rt.next = b.next;
+        rt.mix = b.mix;
+        return b.frame;
+      }
       return loopIndex(Math.floor(rt.acc + rt.phase), frames, loop);
     }
     case 'scroll': {

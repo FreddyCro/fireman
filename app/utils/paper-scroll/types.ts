@@ -95,6 +95,11 @@ export interface ElementConfig {
   /** time 模式 */
   fps?: number;
   phase?: number | 'random';
+  /**
+   * time 模式的逐格交叉淡化（幻燈片淡入淡出）：每格完整停 holdMs，再用 fadeMs 淡到下一格（smoothstep）。
+   * 設了就取代 fps（一格的週期 = holdMs + fadeMs）；淡化期間每幀重新合成
+   */
+  timeCrossfade?: { holdMs: number; fadeMs: number };
   /** scroll 模式：二選一。pxPerFrame 每捲 N px 換一格；range 把進度區間平均分給各格 */
   pxPerFrame?: number;
   range?: [number, number];
