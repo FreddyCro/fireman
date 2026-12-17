@@ -24,8 +24,11 @@ export const escapeDeviceOf = deviceOfWidth;
 
 const DIR = '/img/no-trapped/escape';
 
-/** 跑道長度（vh）；1217 開關門加上暗燈關門，門之後整段往後挪 140vh（2520 → 2660） */
-export const ESCAPE_TRACK_VH = 2660;
+/**
+ * 跑道長度（vh）；1217 開關門加上暗燈關門，門之後整段往後挪 140vh（2520 → 2660）；
+ * 1217 逃跑 6-1 多停一格（見 RUN_PLAY），逃跑之後再往後挪 100vh（2660 → 2760）
+ */
+export const ESCAPE_TRACK_VH = 2760;
 const { at, range, cue } = timeline(ESCAPE_TRACK_VH);
 
 /** 輪播（火、水簾）的 fps；輪播格之間維持硬切（淡化會讓火光、雨水糊成一片） */
@@ -65,16 +68,20 @@ const CLOSED_IN: [number, number] = [1440, 1500];
 const CLOSED_OUT: [number, number] = [1540, 1580];
 /**
  * 7 畫面變白、逃跑 6-1 → 6-2 → 6-3，3 張都滿版（1209 交件＋Figma「All_story6-1～3」），每格 100vh；6-3 播完直接切黑底。
+ * 設計師回饋（1217）逃跑字幕只放在 6-1：6-1 原本只停約 68vh，字幕來不及讀，序列改成 6-1、6-1、6-2、6-3
+ * （同一張圖的交叉淡化看不出來，等於 6-1 多停 100vh），字幕時間不變、剛好在 6-1 → 6-2 交叉淡化前淡完。
  * 設計師回饋（FEEDBACK_1 超哥-3）不用 zoom：6-3 剪影特寫改成交叉淡化接上，不放大
  */
 const WHITE: [number, number] = [1780, 1820];
 /** 白底淡入完成後，6-1 再淡入 */
 const RUN_IN: [number, number] = [1820, 1860];
-const RUN_PLAY: [number, number] = [1840, 2140];
+const RUN_PLAY: [number, number] = [1840, 2240];
+/** 逃跑序列：6-1 重複一格（見上） */
+const RUN_ORDER = [0, 0, 1, 2];
 const BLACK = RUN_PLAY[1];
 /** 8 工廠大火：跑道尾端原地淡到黑再鬆開 */
-const BURN_IN: [number, number] = [2180, 2240];
-const BURN_OUT: [number, number] = [2460, 2520]; // 不能超過 ESCAPE_TRACK_VH − 100
+const BURN_IN: [number, number] = [2280, 2340];
+const BURN_OUT: [number, number] = [2560, 2620]; // 不能超過 ESCAPE_TRACK_VH − 100
 
 /** 文字 overlay 的進出場（進度 p） */
 export const ESCAPE_TEXT = {
@@ -86,9 +93,9 @@ export const ESCAPE_TEXT = {
   labels: cue(1190, 1220, 1300, 1330),
   closeDoor: cue(1380, 1410, 1510, 1540),
   explosion: cue(1610, 1640, 1740, 1770),
-  // 設計稿只有 6-1、6-2 有字，6-3 沒有：在 6-2 → 6-3 的交叉淡化（2028～2052）開始前淡完
+  // 設計師回饋（1217）只放在 6-1：在 6-1 → 6-2 的交叉淡化（2028～2052）開始前淡完
   run: cue(1860, 1890, 2000, 2028),
-  burn: cue(2260, 2290, BURN_OUT[0], BURN_OUT[1]),
+  burn: cue(2360, 2390, BURN_OUT[0], BURN_OUT[1]),
 };
 
 export type EscapeCue = keyof typeof ESCAPE_TEXT;
@@ -299,11 +306,11 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       holdFrame: 0,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
     },
-    // 7 逃跑：白底上 6-1 淡入 → 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起硬切成黑底
+    // 7 逃跑：白底上 6-1 淡入（停兩格）→ 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起硬切成黑底
     {
       id: 'run',
       cover: 'stage',
-      sprite: sprite('run', files(6, 'run', 3, d, 'jpg'), s.run),
+      sprite: sprite('run', reorder(files(6, 'run', 3, d, 'jpg'), RUN_ORDER), s.run),
       frameMode: 'scroll',
       range: range(...RUN_PLAY),
       crossfade: at(FRAME_XF),

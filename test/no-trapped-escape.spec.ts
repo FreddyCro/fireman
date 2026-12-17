@@ -88,10 +88,11 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   });
 
   // 1209 交件：白色爆炸 3 張都滿版（Figma「All_story6-1～3」）；FEEDBACK_1 超哥-3 不用 zoom
-  it('逃跑 6-1 → 6-2 → 6-3 滿版、不放大，6-3 播完的同一點背景硬切成黑', () => {
+  // 設計師回饋（1217）：6-1 多停一格（重複同一張，交叉淡化看不出來），讓 6-1 上的字幕有時間讀
+  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，6-3 播完的同一點背景硬切成黑', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
     expect(run.cover).toBe('stage');
-    expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '2', '3']);
+    expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '1', '2', '3']);
     for (const k of run.keyframes) if (k.scale !== undefined) expect(k.scale).toBe(1);
     const gone = run.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
     const black = scene.background!.find((b) => b.p >= gone && b.color === '#000000');
@@ -202,12 +203,16 @@ describe('escape 字幕', () => {
     for (const c of ESCAPE_CUES) expect(zh.escape[c], c).toBeTruthy();
   });
 
-  // Figma：6-3 沒有字幕
-  it('逃跑字幕在 6-2 → 6-3 交叉淡化開始前淡完', () => {
+  // 設計師回饋（1217）：逃跑字幕只放在 6-1，6-2、6-3 沒有字
+  it('逃跑字幕在 6-1 → 6-2 交叉淡化開始前淡完，且停留至少 100vh', () => {
     const run = escapeScene('pc').elements.find((e) => e.id === 'run')!;
     const [a, b] = run.range!;
-    const toThird = a + ((b - a) * 2) / 3;
-    expect(ESCAPE_TEXT.run.out[1]).toBeLessThanOrEqual(toThird - run.crossfade! / 2 + 1e-9);
+    const n = run.sprite.srcs!.length;
+    const files = run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1]);
+    const toSecond = a + ((b - a) * files.indexOf('2')) / n;
+    expect(ESCAPE_TEXT.run.out[1]).toBeLessThanOrEqual(toSecond - run.crossfade! / 2 + 1e-9);
+    const hold = (ESCAPE_TEXT.run.out[0] - ESCAPE_TEXT.run.in[1]) * (ESCAPE_TRACK_VH - 100);
+    expect(hold).toBeGreaterThanOrEqual(100 - 1e-6);
   });
 
   it('字幕依序出現、不重疊', () => {
