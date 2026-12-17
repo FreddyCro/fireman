@@ -195,13 +195,13 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
   });
 
-  // 火完全熄滅（4-3 播完）標題才出現；捲得快時 4-3 被捲動往前快轉，捲到標題淡入起點一定已播完，順滑回滑都會播
-  it('淡入完成後綁捲動播放到原本標題退場結束；等 4-3 播完才出現，4-3 最晚在標題淡入起點播完', () => {
+  // 火完全熄滅（4-3 播完）標題才出現；設計師回饋（1217）4-3 不綁捲動、一律原速播完（沒有 push 快轉）
+  it('淡入完成後綁捲動播放到原本標題退場結束；等 4-3 原速播完才出現', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
     expect(el.afterSequenceFade?.delayMs).toBe(0);
     const c43 = scene.elements.find((e) => e.id === '4-3')!;
-    expect(c43.playback).toEqual({ mode: 'trigger', push: [t3, HERO_TEXT.title.in[0]] });
+    expect(c43.playback).toEqual({ mode: 'trigger' });
     expect(el.playback).toEqual({ mode: 'scroll', range: [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]] });
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(HERO_TEXT.title.in[1]);
   });

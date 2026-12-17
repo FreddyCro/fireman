@@ -32,12 +32,20 @@ const CENTER: [number, number] = [0.5, 0.5];
 
 /** 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh） */
 // 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，標題提前接在 4-3 後面，跑道少 200vh
-export const HERO_TRACK_VH = 2290;
+// 設計師回饋（1217）C1～C2 靜態圖捲動加快 1.5 倍（見 fast()），跑道再少 210vh
+export const HERO_TRACK_VH = 2080;
 const DIST = HERO_TRACK_VH - 100;
 
 /** 捲動位置（vh）→ 進度 p */
 const at = (vh: number) => vh / DIST;
 const range = (a: number, b: number): [number, number] => [at(a), at(b)];
+
+/**
+ * 設計師回饋（1217）：C1～C2（1-1～2-2）靜態圖捲動太慢，圖跟事件文字一起加快 1.5 倍、彼此對位不變。
+ * 這段的位置照舊寫原本由設計稿反推的 vh，用 fast() 換成實際位置；3-1 之後的位置已直接往前移 210vh（629 → 419）
+ */
+const FAST = 1.5;
+const fast = (vh: number) => vh / FAST;
 
 /** 硬切、隱藏用的極小進度差 */
 const EPS = 0.0001;
@@ -136,11 +144,11 @@ function slide(id: string, sprite: SpriteConfig, o: SlideOpts): ElementConfig {
 }
 
 /** 3-6v 硬切出現、開始 scrub 的位置 */
-const V0 = 1275;
+const V0 = 1065;
 /** 3-6v 的 scrub 長度：3.6 秒 36 格（10fps），約每 4vh 一格 */
 const V_LEN = 150;
 /**
- * 3-6v 開始下載的位置：V0 前 700vh（575vh，2-2 之後、3-1 淡入前）。影片 6.9MB（mob 裁切版 2.9MB），4G 約 5～6 秒；
+ * 3-6v 開始下載的位置：V0 前 700vh（365vh，2-2 之後、3-1 淡入前）。影片 6.9MB（mob 裁切版 2.9MB），4G 約 5～6 秒；
  * 700vh 一般閱讀要捲十幾秒，前面的幻燈片也已經載完、不會被它搶頻寬
  */
 const VIDEO_LOAD_FROM = V0 - 700;
@@ -158,8 +166,8 @@ const T3 = T1 + 400;
  */
 const ROLL_IN = T1 + 80;
 /**
- * 4-3 最晚在這裡播完（火完全熄滅，約第 4 秒起全黑），標題從這裡開始淡入。
- * 捲得慢照原速播；捲得快時 4-3 被捲動往前快轉（push），捲到這裡一定已到最後一格
+ * 標題的關鍵幀從這裡開始淡入，但要等 4-3 播完（火完全熄滅）才看得到（afterSequence）。
+ * 設計師回饋（1217）：4-3 不綁捲動、一律照原速播完，捲得快時標題會比這裡晚出現
  */
 const C4_END = T3 + 40;
 
@@ -171,7 +179,8 @@ export const HERO_TEXT = {
   lastWords: { in: range(V1 + 20, V1 + 45), out: range(V1 + 95, V1 + 120) },
   /**
    * 標題影片：in 段淡入（停在第一格），淡入完成到 out 結束綁捲動播完（字粉末化消失）；見 HERO_TITLE_SCRUB。
-   * 4-3 播完（火完全熄滅）才出現（afterSequence）；4-3 最晚在 C4_END 播完，所以捲多快都看得到、往回捲也會倒著播
+   * 4-3 播完（火完全熄滅）才出現（afterSequence）。捲得慢時 4-3 在 C4_END 前就播完；捲得快時要等 4-3 原速播完才出現，
+   * 這時直接顯示目前捲動位置對應的那一格（設計師回饋 1217，確認接受）。往回捲會倒著播
    */
   title: { in: range(C4_END, C4_END + 20), out: range(T3 + 150, T3 + 215) },
 } satisfies Record<string, TextRange>;
@@ -183,10 +192,10 @@ export type HeroCue = keyof typeof HERO_TEXT;
  * 區間由設計稿各格的文字位置反推（文字欄 414×736，位置以該格幻燈片淡入完成時為準）。
  */
 export const HERO_SCROLL = {
-  /** 事件文字：1-3 時頂端在 556px（底距 48px）、2-1 時在 45px，2-2 蓋滿前已離開 */
-  incident: range(126, 455),
+  /** 事件文字：1-3 時頂端在 556px（底距 48px）、2-1 時在 45px，2-2 蓋滿前已離開（1.5 倍速，見 fast()） */
+  incident: range(fast(126), fast(455)),
   /** 氧氣面罩字幕：3-1 時頂端在 578px、3-2 在 283px、3-3 在 29px */
-  mask: range(642, 938),
+  mask: range(432, 728),
   /** 4-1 說明文字＋27 名＋殉職名單，片尾字幕式一起往上；可見與否另由 c4Mid 決定（4-1 播完才出現後面的文字） */
   roll: range(ROLL_IN, T3),
 } satisfies Record<string, [number, number]>;
@@ -205,7 +214,7 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
 }
 
 /**
- * 4-3 播完後標題的時間淡入：捲得快時 4-3 剛在 C4_END 被快轉播完，標題的關鍵幀可能已接近 1，
+ * 4-3 播完後標題的時間淡入：捲得快時 4-3 播完時已捲過 C4_END，標題的關鍵幀可能已接近 1，
  * 補 400ms 時間淡入免得硬跳出來；捲得慢時 4-3 早就播完，這段不作用
  */
 export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
@@ -260,22 +269,27 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
   anchor: { x: 0.5, y: 0.5 },
   background: [{ p: 0, color: '#000000' }],
   elements: [
-    // C1 窗內小火 → 越燒越旺
-    slide('1-1', image('1-1', W, H, true), { layer: 1, hideAt: 136 }),
-    slide('1-2', image('1-2'), { layer: 2, fadeIn: [59.5, 119], hideAt: 221 }),
-    slide('1-3', image('1-3'), { layer: 3, fadeIn: [136, 195.5], hideAt: 425 }),
+    // C1 窗內小火 → 越燒越旺（C1～C2 1.5 倍速，見 fast()）
+    slide('1-1', image('1-1', W, H, true), { layer: 1, hideAt: fast(136) }),
+    slide('1-2', image('1-2'), { layer: 2, fadeIn: [fast(59.5), fast(119)], hideAt: fast(221) }),
+    slide('1-3', image('1-3'), { layer: 3, fadeIn: [fast(136), fast(195.5)], hideAt: fast(425) }),
     // C2 火焰延燒出窗外、佔滿畫面：2-1 從原尺寸 zoom in 到 1.6，2-2 原尺寸淡入
-    slide('2-1', image('2-1'), { layer: 4, fadeIn: [323, 391], hideAt: 527, zoom: [[323, 1], [527, 1.6]] }),
+    slide('2-1', image('2-1'), {
+      layer: 4,
+      fadeIn: [fast(323), fast(391)],
+      hideAt: fast(527),
+      zoom: [[fast(323), 1], [fast(527), 1.6]],
+    }),
     // 2-2 起是橫式（1209 定稿）：不跟場景的 smart，cover 舞台；桌機在 2-1（置中直欄）→ 2-2 淡入時兩側黑邊被填滿
-    slide('2-2', wide('2-2', mobCrop), { layer: 5, fadeIn: [459, 527], hideAt: 714, cover: 'stage' }),
+    slide('2-2', wide('2-2', mobCrop), { layer: 5, fadeIn: [fast(459), fast(527)], hideAt: 504, cover: 'stage' }),
     // C3 人物剪影往畫面中心走，被前景火焰遮住
-    slide('3-1', wide('3-1', mobCrop), { layer: 6, fadeIn: [629, 697], hideAt: 799, cover: 'stage' }),
-    slide('3-2', wide('3-2', mobCrop), { layer: 7, fadeIn: [731, 799], hideAt: 884, cover: 'stage' }),
-    slide('3-3', wide('3-3', mobCrop), { layer: 8, fadeIn: [816, 884], hideAt: 969, cover: 'stage' }),
-    slide('3-4', wide('3-4', mobCrop), { layer: 9, fadeIn: [901, 969], hideAt: 1054, cover: 'stage' }),
-    slide('3-5', wide('3-5', mobCrop), { layer: 10, fadeIn: [986, 1054], hideAt: 1207, cover: 'stage' }),
+    slide('3-1', wide('3-1', mobCrop), { layer: 6, fadeIn: [419, 487], hideAt: 589, cover: 'stage' }),
+    slide('3-2', wide('3-2', mobCrop), { layer: 7, fadeIn: [521, 589], hideAt: 674, cover: 'stage' }),
+    slide('3-3', wide('3-3', mobCrop), { layer: 8, fadeIn: [606, 674], hideAt: 759, cover: 'stage' }),
+    slide('3-4', wide('3-4', mobCrop), { layer: 9, fadeIn: [691, 759], hideAt: 844, cover: 'stage' }),
+    slide('3-5', wide('3-5', mobCrop), { layer: 10, fadeIn: [776, 844], hideAt: 997, cover: 'stage' }),
     // 3-6：從 3-5 淡入，在 V0 硬切成影片
-    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [1139, 1207], hideAt: V0, cover: 'stage' }),
+    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [929, 997], hideAt: V0, cover: 'stage' }),
     // 3-6v 橫式影片（1209 定稿 C03 轉場火焰 firewave，重新編碼成逐格 keyframe（-g 1、crf 24）才能順暢 scrub）：
     // 前後硬切、捲動 scrub，播完切成全黑（背景）；不跟場景的 smart，桌機滿版、平板手機高度頂滿左右裁。
     // 整頁最大的單一素材（6.9MB，mob 裁切版 2.9MB）：捲到 VIDEO_LOAD_FROM 才開始載，不跟前面的幻燈片、C4 影片搶頻寬
@@ -287,7 +301,7 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
       playback: { mode: 'scroll', range: range(V0, V1) },
     }),
     // C4：4-1 在 T1 從黑底硬切出現，越過 T1 後交給序列；4-2、4-3 完全由序列控制
-    // 4-1 與 4-3 一樣：捲得快時 push 往前快轉，ROLL_IN 前一定播完，說明文字才會照位置從底部進場
+    // 捲得快時 push 往前快轉，ROLL_IN 前一定播完，說明文字才會照位置從底部進場
     slide('4-1', c4('4-1', d).sprite, {
       layer: 13,
       cutIn: T1,
@@ -295,11 +309,11 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
       cover: c4('4-1', d).cover,
     }),
     slide('4-2', c4('4-2', d).sprite, { layer: 14, hidden: true, playback: { mode: 'loop' }, cover: c4('4-2', d).cover }),
-    // 4-3 不是逐格 keyframe、不能 scrub，維持原速自動播；捲得快時 push 往前快轉，C4_END 前一定播完
+    // 4-3 熄滅退場：設計師回饋（1217）不綁捲動，一律照影片原速播完（不設 push）
     slide('4-3', c4('4-3', d).sprite, {
       layer: 15,
       hidden: true,
-      playback: { mode: 'trigger', push: range(T3, C4_END) },
+      playback: { mode: 'trigger' },
       cover: c4('4-3', d).cover,
     }),
     title(d, locale),
