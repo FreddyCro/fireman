@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, type Breakpoint } from '~/utils/05.ending/collage';
+import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, SUPPORT_REVEAL, type Breakpoint } from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
 import { lineRootMargin, SCROLL_TIMING } from '~/utils/scroll-timing';
 import { webpOf } from '~/utils/webp';
@@ -72,6 +72,13 @@ const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.foc
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
+/** 導購文字依序淡入的時間（見 SUPPORT_REVEAL） */
+const supportStyle = {
+  '--reveal-fade': `${SUPPORT_REVEAL.fadeMs}ms`,
+  '--reveal-d1': `${SUPPORT_REVEAL.textDelayMs}ms`,
+  '--reveal-d2': `${SUPPORT_REVEAL.textDelayMs + SUPPORT_REVEAL.staggerMs}ms`,
+  '--reveal-d3': `${SUPPORT_REVEAL.textDelayMs + SUPPORT_REVEAL.staggerMs * 2}ms`,
+};
 watch(finaleSupport, (v) => {
   if (v) gaSectionViewOnce('ending_support');
   playFire(v);
@@ -81,7 +88,9 @@ let finaleSt: ScrollTrigger | null = null;
 let ctx: gsap.Context | null = null;
 
 // 動態火（1210 交件：從點火開始播一次，之後在 1 秒 07 格～4 秒 12 格＝片尾循環）：
-// 導購淡入（finaleSupport）時才從頭播；導購淡出就停下並倒回開頭，下次出現再看一次點火。
+// 導購出現（finaleSupport）時才從頭播；導購消失就停下並倒回開頭，下次出現再看一次點火。
+// 第 0 格全黑、screen 疊掉＝看不到，所以火不跟捲動淡入、也不放封面圖（封面是成形的火球，會提早露餡；設計師回饋 1217），
+// 點火就是火球出現。減少動態時不播影片，才補上封面圖、跟著捲動淡入（見 Ending.scss __fire）。
 // 影片元素在導購淡入前就進到視窗了（透明），所以不能用「進入視窗」當開播時機；IntersectionObserver 只負責離開視窗時暫停。
 const fireVideo = ref<HTMLVideoElement | null>(null);
 let fireIo: IntersectionObserver | null = null;
@@ -131,7 +140,8 @@ onMounted(() => {
     const pIn = gsap.utils.clamp(0, 1, (vh - FINALE.holdVh - FINALE.outVh) / FINALE.inVh);
     setOut(gsap.utils.clamp(0, 1, (vh - FINALE.holdVh) / FINALE.outVh));
     setIn(pIn);
-    finaleSupport.value = pIn >= 0.5;
+    // 照片淡完就點火（文字依時間差接著出現，見 SUPPORT_REVEAL）
+    finaleSupport.value = pIn > 0;
   };
   finaleSt = ScrollTrigger.create({
     trigger: t,
@@ -165,7 +175,10 @@ onMounted(() => {
     },
   ).scrollTrigger!;
 
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (fireVideo.value) fireVideo.value.poster = assetUrl(`${FIRE_LOOP.src}.jpg`);
+    return;
+  }
   const v = fireVideo.value;
   if (v) {
     fireMotion = true;
@@ -243,12 +256,11 @@ onBeforeUnmount(() => {
           </picture>
         </figure>
 
-        <div class="sec-ending__support" :aria-hidden="!finaleSupport">
+        <div class="sec-ending__support" :aria-hidden="!finaleSupport" :style="supportStyle">
           <video
             ref="fireVideo"
             class="sec-ending__fire"
             :src="assetUrl(`${FIRE_LOOP.src}.mp4`)"
-            :poster="assetUrl(`${FIRE_LOOP.src}.jpg`)"
             :width="FIRE_LOOP.w"
             :height="FIRE_LOOP.h"
             role="img"

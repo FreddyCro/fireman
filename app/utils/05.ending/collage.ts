@@ -7,6 +7,20 @@ export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519 }
 /** 導購動態火：24fps、共 108 格（4.5 秒）；從頭播一次，之後在第 31 格（1 秒 07 格）～片尾（4 秒 12 格）循環 */
 export const FIRE_LOOP = { src: '/img/ending/fire-loop', w: 302, h: 406, loopFrom: 31 / 24 };
 
+/**
+ * 導購依序出現（設計師回饋 1217「火球提早露餡了，先火球出現再依序出現文字標題、內文、訂閱按鈕（設定時間差）」）：
+ * 點火（影片從第 0 格播，第 0 格全黑）後，標題、內文、訂閱按鈕依時間差淡入。依時間、不綁捲動：停在導購也一定會出現。
+ * 影片 0.25 秒冒出火星、約 1 秒火球成形（loopFrom 1.29 秒開始循環）
+ */
+export const SUPPORT_REVEAL = {
+  /** 點火後多久開始淡入標題（ms） */
+  textDelayMs: 1000,
+  /** 標題 → 內文 → 訂閱按鈕之間的時間差（ms） */
+  staggerMs: 400,
+  /** 每一項淡入的長度（ms） */
+  fadeMs: 600,
+};
+
 export interface CollagePhoto {
   id: string;
   src: string;
