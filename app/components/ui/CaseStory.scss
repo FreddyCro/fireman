@@ -6,8 +6,8 @@
 // 日期 Serif Bold 18/40（中文 pad、pc 18/35）、標題 Serif Bold 30/40（中文 pad、pc 35/45），字距 10%；
 // 內文 Light 16/25 字距 10% 靠左（中文 pad、mob 是 Inter，pc 是 Noto Sans TC）、重點 Medium；
 // 文件標題 Sans Light 16/35（兩行版 16/25），英文靠左字距 0。
-$serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
-$sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+// 字型（設計師回饋 1217，英數字優先用英文字型）：日期、標題 $font-title（EB Garamond＋Noto Serif TC），
+// 內文、文件標題 $font-body（Noto Sans＋Noto Sans TC），三案中英文一致（見 assets/styles/fonts.scss）。
 // 設計稿把中文字設成 Inter 時，中文由 Figma 以替代字型顯示、英數字是 Inter：Inter 打頭、Noto Sans TC 補中文來重現
 $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 $text: #f0f0f0;
@@ -121,7 +121,7 @@ $ease: 0.3s ease;
 
   &__date {
     margin: 0;
-    font-family: $serif;
+    font-family: $font-title;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
@@ -161,7 +161,7 @@ $ease: 0.3s ease;
     display: flex;
     flex-direction: column;
     margin: 0 0 20px;
-    font-family: $serif;
+    font-family: $font-title;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
@@ -199,6 +199,7 @@ $ease: 0.3s ease;
 
   &__body {
     margin: 0;
+    font-family: $font-body;
     font-size: 16px;
     font-weight: 300;
     line-height: 25px;
@@ -209,20 +210,6 @@ $ease: 0.3s ease;
     // 英文齊左、字距 0（設計師 1208 回饋：英文說明的字距看起來被強制拉寬）
     &:lang(en) {
       letter-spacing: 0;
-    }
-
-    // 中文 pad、mob 稿設成 Inter（數字、英文是 Inter 字形），pc 稿是 Noto Sans TC
-    &:lang(zh) {
-      font-family: $inter;
-
-      @include rwd-min('pc') {
-        font-family: $sans;
-      }
-    }
-
-    // 02 台中：中英文三載具都 Inter Light
-    .case-story--taichung & {
-      font-family: $inter;
     }
   }
 
@@ -311,6 +298,7 @@ $ease: 0.3s ease;
   &__doc-title {
     margin: 0;
     padding-bottom: 5px;
+    font-family: $font-body;
     font-size: 16px;
     font-weight: 300;
     line-height: 35px;
