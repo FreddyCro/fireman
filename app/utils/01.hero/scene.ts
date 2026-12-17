@@ -9,6 +9,8 @@
 // 文字在 Hero.vue 的 DOM overlay，與幻燈片同一條進度軸。設計師回饋（FEEDBACK_1 hero-2）：文字動態只有兩種——
 // 向上滾動（HERO_SCROLL：從畫面底下進來、往上滑走）與原地淡入淡出（HERO_TEXT）。
 //
+// 1217 的 C1～C2 加速、4-3 原速、標題出現時機等決策與改回方式：architecture/2026-12-17-hero-c4-title-timing-design.md
+//
 // 時間軸一律寫「捲到第幾 vh」（捲動距離 = 跑道 − 一個畫面），再換成引擎用的進度 p。
 import { clamp01, EASE } from '../paper-scroll/keyframes';
 import type { Device } from '../get-device';
@@ -32,8 +34,8 @@ const CENTER: [number, number] = [0.5, 0.5];
 
 /** 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh） */
 // 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，標題提前接在 4-3 後面，跑道少 200vh
-// 設計師回饋（1217）C1～C2 靜態圖捲動加快 1.5 倍（見 fast()），跑道再少 210vh
-export const HERO_TRACK_VH = 2080;
+// 設計師回饋（1217）C1～C2 靜態圖捲動加快 1.5 倍（見 fast()），跑道再少 210vh；標題動態往後挪 100vh（TITLE_SHIFT），跑道加 100vh
+export const HERO_TRACK_VH = 2180;
 const DIST = HERO_TRACK_VH - 100;
 
 /** 捲動位置（vh）→ 進度 p */
@@ -166,10 +168,10 @@ const T3 = T1 + 400;
  */
 const ROLL_IN = T1 + 80;
 /**
- * 標題的關鍵幀從這裡開始淡入，但要等 4-3 播完（火完全熄滅）才看得到（afterSequence）。
- * 設計師回饋（1217）：4-3 不綁捲動、一律照原速播完，捲得快時標題會比這裡晚出現
+ * 4-3 火熄滅的秒數：量 4-3 影片的亮度，火約在 4.0 秒完全消失（全長 4.58 秒，三載具相同），之後約 0.6 秒幾乎全黑。
+ * 播到這裡序列就當 4-3 播完（trigger 的 endAt），標題接著淡入，不必等那段黑
  */
-const C4_END = T3 + 40;
+const C4_3_FIRE_OUT_S = 4.0;
 
 type TextRange = { in: [number, number]; out: [number, number] };
 
@@ -177,12 +179,6 @@ type TextRange = { in: [number, number]; out: [number, number] };
 export const HERO_TEXT = {
   /** 3-6v 播完後的黑底（設計稿 4-1 黑底格標註「原地淡入淡出」） */
   lastWords: { in: range(V1 + 20, V1 + 45), out: range(V1 + 95, V1 + 120) },
-  /**
-   * 標題影片：in 段淡入（停在第一格），淡入完成到 out 結束綁捲動播完（字粉末化消失）；見 HERO_TITLE_SCRUB。
-   * 4-3 播完（火完全熄滅）才出現（afterSequence）。捲得慢時 4-3 在 C4_END 前就播完；捲得快時要等 4-3 原速播完才出現，
-   * 這時直接顯示目前捲動位置對應的那一格（設計師回饋 1217，確認接受）。往回捲會倒著播
-   */
-  title: { in: range(C4_END, C4_END + 20), out: range(T3 + 150, T3 + 215) },
 } satisfies Record<string, TextRange>;
 
 export type HeroCue = keyof typeof HERO_TEXT;
@@ -214,13 +210,20 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
 }
 
 /**
- * 4-3 播完後標題的時間淡入：捲得快時 4-3 播完時已捲過 C4_END，標題的關鍵幀可能已接近 1，
- * 補 400ms 時間淡入免得硬跳出來；捲得慢時 4-3 早就播完，這段不作用
+ * 4-3 播完（火熄滅）後標題依時間淡入 400ms。淡入不看捲動位置：停下來看火熄滅的人，火一熄標題就出現，不會停在全黑畫面
  */
 export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
 
-/** 標題影片綁捲動播放的區間：淡入完成 → 原本文字標題退場結束 */
-export const HERO_TITLE_SCRUB: [number, number] = [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]];
+/** 設計師回饋（1217）：標題粉末化動態整段往後挪的距離（vh），跑道同步加長 */
+const TITLE_SHIFT = 100;
+
+/**
+ * 標題影片綁捲動播放（字粉末化消失）的區間，原本沿用 1217 前標題淡入完成處（T3 + 60）到原本文字標題退場結束，
+ * 1217 再整段往後挪 TITLE_SHIFT（長度不變）。
+ * 這段之前標題停在第一格（完整的字）。捲得快、4-3 播完時已捲進或捲過這段的，直接顯示目前位置對應的那一格
+ * （設計師回饋 1217，確認接受）。往回捲會倒著播
+ */
+export const HERO_TITLE_SCRUB = range(T3 + 60 + TITLE_SHIFT, T3 + 215 + TITLE_SHIFT);
 
 export type HeroLocale = 'zh' | 'en';
 
@@ -229,12 +232,12 @@ export type HeroLocale = 'zh' | 'en';
  * PC（1920×1080）、Pad（1024×1364）整支放進舞台（stage-contain）：影片底是純黑，多出來的邊看不出來；
  * 原本 cover 時 Pad 直片放在橫式視窗（筆電 1024～1279 寬）會放大到字超出視窗上下。
  * Mob 依設計稿「手機版 影片頂裝置寬」放進設計畫布、寬度頂滿（直式畫布在手機上是 cover）。
- * 4-3 播完（火完全熄滅）才出現（afterSequence）。
+ * 4-3 播完（火熄滅，見 C4_3_FIRE_OUT_S）就依時間淡入（afterSequence + TITLE_AFTER_C4），不看捲動位置；
+ * 捲回 T3 前序列重置，標題跟著隱藏。關鍵幀在 T3 前是 0 只是保險：4-3 在 T3 才觸發，之前不可能播完
  */
 function title(d: Device, locale: HeroLocale): ElementConfig {
   const name = `title${locale === 'en' ? '_en' : ''}_${d === 'pc' ? 'pc' : 'pad'}`;
   const sprite = d === 'pc' ? video(name, 1920, 1080) : d === 'pad' ? video(name, 1024, 1364) : video(name, W, (W * 1364) / 1024);
-  const [a, b] = HERO_TEXT.title.in;
   return {
     id: 'title',
     sprite,
@@ -246,8 +249,8 @@ function title(d: Device, locale: HeroLocale): ElementConfig {
     afterSequenceFade: TITLE_AFTER_C4,
     keyframes: [
       { p: 0, x: 0.5, y: 0.5, opacity: 0, layer: 16 },
-      { p: a, opacity: 0 },
-      { p: b, opacity: 1, ease: 'inOut' },
+      { p: at(T3) - EPS, opacity: 0 },
+      { p: at(T3), opacity: 1 },
     ],
   };
 }
@@ -309,11 +312,12 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
       cover: c4('4-1', d).cover,
     }),
     slide('4-2', c4('4-2', d).sprite, { layer: 14, hidden: true, playback: { mode: 'loop' }, cover: c4('4-2', d).cover }),
-    // 4-3 熄滅退場：設計師回饋（1217）不綁捲動，一律照影片原速播完（不設 push）
+    // 4-3 熄滅退場：設計師回饋（1217）不綁捲動，一律照影片原速播（不設 push）；
+    // 火熄滅（C4_3_FIRE_OUT_S）就當播完、消失（最後一段、fade 0，直接切到背景），標題接著淡入
     slide('4-3', c4('4-3', d).sprite, {
       layer: 15,
       hidden: true,
-      playback: { mode: 'trigger' },
+      playback: { mode: 'trigger', endAt: C4_3_FIRE_OUT_S },
       cover: c4('4-3', d).cover,
     }),
     title(d, locale),

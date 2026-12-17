@@ -93,6 +93,28 @@ describe('videoEnded', () => {
     expect(videoEnded(stuck, 4100)).toBe(true);
   });
 
+  it('endAt：播到 endAt 就算播完，不必等到片尾', () => {
+    expect(videoEnded(fakeVideo({ paused: false, currentTime: 3.9, duration: 4.58 }).v, 3900, 4)).toBe(false);
+    expect(videoEnded(fakeVideo({ paused: false, currentTime: 4, duration: 4.58 }).v, 4000, 4)).toBe(true);
+    // 沒給 endAt 時同一個位置還沒播完
+    expect(videoEnded(fakeVideo({ paused: false, currentTime: 4, duration: 4.58 }).v, 4000)).toBe(false);
+  });
+
+  it('endAt：剛 reset 到第 0 格不算播完；時間保險改成「endAt + 1 秒」', () => {
+    const stuck = fakeVideo({ currentTime: 0, duration: 4.58 }).v;
+    expect(videoEnded(stuck, 4900, 4)).toBe(false);
+    expect(videoEnded(stuck, 5100, 4)).toBe(true);
+    // duration 還不知道時同樣以 endAt 為準（比保險片長 5 秒短）
+    const unknown = fakeVideo({ duration: Number.NaN }).v;
+    expect(videoEnded(unknown, 5100, 4)).toBe(true);
+  });
+
+  it('endAt 比片長還長時照片長算', () => {
+    const v = fakeVideo({ currentTime: 0, duration: 3 }).v;
+    expect(videoEnded(v, 4100, 10)).toBe(true);
+    expect(videoEnded(fakeVideo({ currentTime: 2.97, duration: 3 }).v, 0, 10)).toBe(true);
+  });
+
   it('duration 還不知道時只靠時間保險（當作 5 秒）', () => {
     const v = fakeVideo({ duration: Number.NaN }).v;
     expect(videoEnded(v, 1000)).toBe(false);

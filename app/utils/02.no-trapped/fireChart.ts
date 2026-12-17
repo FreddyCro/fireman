@@ -243,6 +243,23 @@ export interface FireDots {
   keep: number;
   removed: number;
   survivors: number;
+  /** 填入的塊（畫的時候用來把看得到的點換成幾個矩形，見 visibleDotRects） */
+  blocks: readonly FireBlock[];
+}
+
+/**
+ * 一塊點陣：dots 的第 start～start+count−1 顆。
+ * 塊內第 k 顆在第 floor(k / 50) 列（由下往上數）、第 k % 50 欄（由左往右數）。
+ */
+export interface FireBlock {
+  start: number;
+  count: number;
+  /** 塊內前 keep 顆（k < keep）留到設計稿 2，其餘在 1 → 2 消失 */
+  keep: number;
+  /** 塊內第一個消失的點（k = count−1）的 shrinkRank；k 每往前一顆 rank +1 */
+  shrinkStart: number;
+  /** 留下的點（k < keep，不含 dots.keep）依塊內「由下而上、每列由右而左」排好的 collapseRank（遞增） */
+  collapseRanks: Int32Array;
 }
 
 /**
@@ -252,16 +269,29 @@ export interface FireDots {
  */
 export function buildFireDots(): FireDots {
   const [before, after] = PERIODS;
-  const blocks: { col: number; row: number; count: number; keep: number }[] =
-    [];
+  const blocks: {
+    col: number;
+    row: number;
+    start: number;
+    count: number;
+    keep: number;
+    shrinkStart: number;
+  }[] = [];
   let left = before.fires;
   // 填入順序：下排 col 0..3、上排 col 0..3
   for (const row of [1, 0]) {
     for (let col = 0; col < 4; col++) {
       const count = Math.min(left, BLOCK.size);
       if (count <= 0) continue;
+      blocks.push({
+        col,
+        row,
+        start: before.fires - left,
+        count,
+        keep: 0,
+        shrinkStart: 0,
+      });
       left -= count;
-      blocks.push({ col, row, count, keep: 0 });
     }
   }
   // 留下的點：下排 col 0、1 整塊，其餘從上排 col 0 補
@@ -302,6 +332,7 @@ export function buildFireDots(): FireDots {
     for (const row of [0, 1]) {
       const b = blocks.find((v) => v.col === col && v.row === row);
       if (!b) continue;
+      b.shrinkStart = rank;
       for (let k = b.count - 1; k >= b.keep; k--)
         shrinkRank[index.get(`${col},${row},${k}`)!] = rank++;
     }
@@ -319,6 +350,26 @@ export function buildFireDots(): FireDots {
   pool.sort((a, b) => y[b]! - y[a]! || x[b]! - x[a]!);
   pool.forEach((j, r) => (collapseRank[j] = r));
 
+  // 每塊留下的點照塊內的消失順序（由下而上、每列由右而左）排出 collapseRank：
+  // 同一塊裡 y 大的列先收、同一列 x 大的先收，所以這串 rank 是遞增的（下排兩塊同一列會交錯，分塊各自排就不受影響）
+  const fireBlocks: FireBlock[] = blocks.map((b) => {
+    const ranks: number[] = [];
+    for (let r = 0; r * BLOCK.cols < b.keep; r++) {
+      const end = Math.min((r + 1) * BLOCK.cols, b.keep);
+      for (let k = end - 1; k >= r * BLOCK.cols; k--) {
+        const j = b.start + k;
+        if (j !== keep) ranks.push(collapseRank[j]!);
+      }
+    }
+    return {
+      start: b.start,
+      count: b.count,
+      keep: b.keep,
+      shrinkStart: b.shrinkStart,
+      collapseRanks: Int32Array.from(ranks),
+    };
+  });
+
   return {
     x,
     y,
@@ -327,7 +378,220 @@ export function buildFireDots(): FireDots {
     keep,
     removed: rank,
     survivors: pool.length + 1,
+    blocks: fireBlocks,
   };
+}
+
+// ── 火災點的快取畫法 ──
+// 3.5 萬顆點每格都逐顆 rect 太慢（pad、mob 捲動卡頓）。消失順序是一列一列的，
+// 所以任何時候看得到的點，每塊都能用幾個矩形（整列＋一段半列）框住：
+// 點陣先整片畫進離屏 canvas 一次，之後每格只用這幾個矩形 clip，再 drawImage 一次。
+
+/** 一塊裡的一個矩形範圍：第 r0～r1−1 列、第 c0～c1−1 欄（列由下往上、欄由左往右數） */
+export interface DotRect {
+  block: number;
+  r0: number;
+  r1: number;
+  c0: number;
+  c1: number;
+}
+
+/** 遞增陣列裡小於 v 的個數 */
+function countBelow(a: Int32Array, v: number) {
+  let lo = 0;
+  let hi = a.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid]! < v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * 看得到的火災點（不含 dots.keep，那顆另外畫，也不框進來）用幾個矩形表示，跟 drawFireChart 逐顆判斷的規則
+ * 「shrinkRank ≥ 0 ? shrinkRank < removed : collapseRank < collapsed → 不畫」完全一致（測試逐顆驗證）。
+ * 每塊看得到的點是塊內 k 的一兩段連續區間：
+ *   1 → 2 由塊尾（k 大）往回收，看得到的是 [keep, count − 已收)；
+ *   → 3 由下而上、每列由右而左收，看得到的是「收到的那列左半段」＋「上面整列」。
+ * 一段區間再拆成「頭一列的後半、中間整列、最後一列的前半」最多三個矩形。
+ */
+export function visibleDotRects(
+  dots: FireDots,
+  removed: number,
+  collapsed: number,
+): DotRect[] {
+  const COLS = BLOCK.cols;
+  const out: DotRect[] = [];
+  dots.blocks.forEach((b, block) => {
+    const spans: [number, number][] = [];
+    const add = (a: number, e: number) => {
+      if (a >= e) return;
+      const last = spans.at(-1);
+      if (last && last[1] === a) last[1] = e;
+      else spans.push([a, e]);
+    };
+    // 留下的點（k < keep）：→ 3 已收 h 顆，收到第 R 列、該列右邊 j 顆
+    if (b.keep > 0) {
+      const h = countBelow(b.collapseRanks, collapsed);
+      const R = Math.floor(h / COLS);
+      const j = h - R * COLS;
+      add(R * COLS, Math.min((R + 1) * COLS, b.keep) - j);
+      add((R + 1) * COLS, b.keep);
+    }
+    // 1 → 2 會消失的點（k ≥ keep）：這塊已收 m 顆
+    const m = Math.min(
+      Math.max(removed - b.shrinkStart, 0),
+      b.count - b.keep,
+    );
+    add(b.keep, b.count - m);
+    // dots.keep 另外畫，不能框進來：點很小、互相重疊時，旁邊消失的點會在快取裡把那格像素點亮
+    const kk = dots.keep - b.start;
+    if (kk >= 0 && kk < b.count) {
+      const at = spans.findIndex(([a, e]) => a <= kk && kk < e);
+      if (at >= 0) {
+        const [a, e] = spans[at]!;
+        spans.splice(
+          at,
+          1,
+          ...([
+            [a, kk],
+            [kk + 1, e],
+          ] as [number, number][]).filter(([s, t]) => s < t),
+        );
+      }
+    }
+
+    for (const [a, e] of spans) {
+      let ra = Math.floor(a / COLS);
+      const ca = a % COLS;
+      const rb = Math.floor((e - 1) / COLS);
+      const cb = ((e - 1) % COLS) + 1;
+      if (ra === rb) {
+        out.push({ block, r0: ra, r1: ra + 1, c0: ca, c1: cb });
+        continue;
+      }
+      if (ca > 0) {
+        out.push({ block, r0: ra, r1: ra + 1, c0: ca, c1: COLS });
+        ra++;
+      }
+      let rEnd = rb + 1;
+      if (cb < COLS) {
+        out.push({ block, r0: rb, r1: rb + 1, c0: 0, c1: cb });
+        rEnd = rb;
+      }
+      if (ra < rEnd) out.push({ block, r0: ra, r1: rEnd, c0: 0, c1: COLS });
+    }
+  });
+  return out;
+}
+
+/** pc 點陣區的 y → layout */
+const dotY = (L: FireChartLayout, y: number) =>
+  L.dots.top + (y - AREA_TOP) * L.dots.scale;
+
+/**
+ * 點陣在裝置像素上的位置（不含 1 → 2 的整組橫移 groupDx）：跟逐顆畫一樣對齊整數像素。
+ * 第 i 顆畫在離屏 canvas 的 (dx[i], dy[i])、n × n；離屏 canvas 的左上角對到主畫布的
+ * (round(groupDx / px) + x0, y0)。
+ */
+export interface FireFieldGeometry {
+  layout: FireChartLayout;
+  px: number;
+  /** 點的邊長（裝置像素） */
+  n: number;
+  x0: number;
+  y0: number;
+  w: number;
+  h: number;
+  dx: Int32Array;
+  dy: Int32Array;
+}
+
+export function fireFieldGeometry(
+  L: FireChartLayout,
+  dots: FireDots,
+  px: number,
+): FireFieldGeometry {
+  const k = L.dots.scale;
+  const len = dots.x.length;
+  const ax = new Int32Array(len);
+  const ay = new Int32Array(len);
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < len; i++) {
+    const vx = Math.round((dots.x[i]! * k) / px);
+    const vy = Math.round(dotY(L, dots.y[i]!) / px);
+    ax[i] = vx;
+    ay[i] = vy;
+    minX = Math.min(minX, vx);
+    minY = Math.min(minY, vy);
+    maxX = Math.max(maxX, vx);
+    maxY = Math.max(maxY, vy);
+  }
+  for (let i = 0; i < len; i++) {
+    ax[i] = ax[i]! - minX;
+    ay[i] = ay[i]! - minY;
+  }
+  const n = Math.max(1, Math.round((FIRE_DOT * k) / px));
+  return {
+    layout: L,
+    px,
+    n,
+    x0: minX,
+    y0: minY,
+    w: maxX - minX + n,
+    h: maxY - minY + n,
+    dx: ax,
+    dy: ay,
+  };
+}
+
+/** DotRect 在離屏 canvas 上的範圍（裝置像素）：剛好包住範圍內每顆點 */
+export function dotRectBox(g: FireFieldGeometry, dots: FireDots, r: DotRect) {
+  const b = dots.blocks[r.block]!;
+  const COLS = BLOCK.cols;
+  // x 只看欄、y 只看列；取範圍內的點（一定存在）來換算
+  const left = b.start + r.r0 * COLS + r.c0;
+  const right = b.start + r.r0 * COLS + r.c1 - 1;
+  const top = b.start + (r.r1 - 1) * COLS + r.c0; // 列由下往上數，最上面一列 y 最小
+  const x = g.dx[left]!;
+  const y = g.dy[top]!;
+  return {
+    x,
+    y,
+    w: g.dx[right]! + g.n - x,
+    h: g.dy[left]! + g.n - y,
+  };
+}
+
+export interface FireField extends FireFieldGeometry {
+  canvas: HTMLCanvasElement;
+}
+
+/** 把整片點陣（不含 dots.keep）畫進離屏 canvas；拿不到 2d context 時回傳 null（改回逐顆畫） */
+export function createFireField(
+  L: FireChartLayout,
+  dots: FireDots,
+  px: number,
+  createCanvas: () => HTMLCanvasElement,
+): FireField | null {
+  const g = fireFieldGeometry(L, dots, px);
+  const canvas = createCanvas();
+  canvas.width = g.w;
+  canvas.height = g.h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = COLOR.fire;
+  ctx.beginPath();
+  for (let i = 0; i < dots.x.length; i++) {
+    if (i === dots.keep) continue;
+    ctx.rect(g.dx[i]!, g.dy[i]!, g.n, g.n);
+  }
+  ctx.fill();
+  return { ...g, canvas };
 }
 
 /** 殉職點第 i 顆（0 起算，由下而上、每列由左而右）的左上角 */
@@ -389,18 +653,23 @@ export function countsAt(dots: FireDots, shrink: number) {
 }
 
 // ── 畫（Canvas，設計 px）──
-/** px：一個裝置像素等於幾個設計 px。火災點對齊整數像素，避免反鋸齒糊成一片、顏色變暗 */
+/**
+ * px：一個裝置像素等於幾個設計 px。火災點對齊整數像素，避免反鋸齒糊成一片、顏色變暗。
+ * field：同一個 layout、px 的點陣快取（createFireField）；沒給或對不上時逐顆畫。
+ * ctx 的 transform 要是「裝置像素 × 1/px」（快取那段會暫時切回裝置像素來貼）。
+ */
 export function drawFireChart(
   ctx: CanvasRenderingContext2D,
   L: FireChartLayout,
   dots: FireDots,
   s: FireChartState,
   px = 1,
+  field: FireField | null = null,
 ) {
   const snap = (v: number) => Math.round(v / px) * px;
   const k = L.dots.scale;
   /** pc 點陣區的 y → layout */
-  const dy = (y: number) => L.dots.top + (y - AREA_TOP) * k;
+  const dy = (y: number) => dotY(L, y);
   const dotSize = Math.max(1, Math.round((FIRE_DOT * k) / px)) * px;
   const [c0, c1] = L.compare;
   const groupDx = lerp(c0.fireX, c1.fireX, smooth(s.shrink));
@@ -408,8 +677,26 @@ export function drawFireChart(
   const collapsed = Math.round((dots.survivors - 1) * s.collapse);
   const beforeAlign = s.align === 0 && s.grow === 0;
 
-  // 火災點（最後那一顆另外畫）
-  if (s.collapse < 1) {
+  // 火災點（最後那一顆另外畫）：有快取就用幾個矩形 clip 後整片貼上
+  if (s.collapse < 1 && field && field.layout === L && field.px === px) {
+    const rects = visibleDotRects(dots, removed, collapsed);
+    if (rects.length) {
+      // 整組橫移也對齊整數像素，點才不會糊
+      const ox = Math.round(groupDx / px) + field.x0;
+      const oy = field.y0;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.beginPath();
+      for (const r of rects) {
+        const b = dotRectBox(field, dots, r);
+        ctx.rect(ox + b.x, oy + b.y, b.w, b.h);
+      }
+      ctx.clip();
+      ctx.drawImage(field.canvas, ox, oy);
+      ctx.restore();
+    }
+  } else if (s.collapse < 1) {
     ctx.fillStyle = COLOR.fire;
     ctx.beginPath();
     for (let i = 0; i < dots.x.length; i++) {

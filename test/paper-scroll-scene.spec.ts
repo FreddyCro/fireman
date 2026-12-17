@@ -225,6 +225,67 @@ describe('PaperScene + sequence push', () => {
   });
 });
 
+describe('PaperScene + sequence endAt', () => {
+  // node 沒有 HTMLVideoElement：只做序列與 syncVideo 會碰到的欄位
+  const fakeVideo = (duration: number) => {
+    const v = {
+      paused: true,
+      ended: false,
+      loop: true,
+      currentTime: 0,
+      duration,
+      seeking: false,
+      play: () => ((v.paused = false), Promise.resolve()),
+      pause: () => (v.paused = true),
+    };
+    return v;
+  };
+
+  it('trigger 影片播過 endAt 就當播完，afterSequence 元素依時間淡入；捲動停著不動也一樣', () => {
+    const a: ElementConfig = {
+      id: 'a',
+      sprite: { src: 'a.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+      frameMode: 'hold',
+      holdFrame: 0,
+      playback: { mode: 'trigger', endAt: 4 },
+      keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 0 }],
+    };
+    // 標題：關鍵幀在觸發點起就是 1，出現與否只看序列；捲動一直停在 0.52，不必捲到哪裡才淡入
+    const t: ElementConfig = {
+      ...a,
+      id: 't',
+      sprite: { ...a.sprite, src: 't.mp4' },
+      playback: undefined,
+      afterSequence: true,
+      afterSequenceFade: { delayMs: 0, durationMs: 400 },
+      keyframes: [{ p: 0, opacity: 0 }, { p: 0.5, opacity: 1 }],
+    };
+    const v = fakeVideo(4.58);
+    const strips = new Map([['a.mp4', { source: v as unknown as HTMLVideoElement, pixelRatio: 1, video: v as unknown as HTMLVideoElement }]]);
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [a, t], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } },
+      strips,
+    );
+    const tick = (nowMs: number) => s.update({ progress: 0.52, scrollPx: 0, dtMs: 16, nowMs });
+    tick(0); // 進區：play
+    expect(v.paused).toBe(false);
+    expect(v.loop).toBe(false);
+    v.currentTime = 3.9;
+    tick(3900);
+    expect(s.sequenceDone()).toBe(false);
+    expect(s.stateOf('a')?.opacity).toBe(1);
+    expect(s.stateOf('t')?.opacity).toBe(0);
+    v.currentTime = 4.02; // 播過 endAt（影片還沒到片尾 4.58）
+    tick(4020);
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('a')?.opacity).toBe(0); // 最後一段、fade 0：直接切到背景
+    tick(4220);
+    expect(s.stateOf('t')?.opacity).toBeCloseTo(0.5);
+    tick(4420);
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
+});
+
 describe('stageCoverScale', () => {
   const landscape = { src: 'v.mp4', kind: 'video' as const, frames: 1, cellW: 1920, cellH: 1080 };
 

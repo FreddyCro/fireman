@@ -50,12 +50,14 @@ export interface SpriteConfig {
  * 影片播放方式：scroll 依進度區間 scrub（素材需逐格 keyframe）；loop 依時鐘循環播放，看不到時暫停；
  * trigger 由場景的 sequence 控制播放與重置（見 sequence.ts）。
  * trigger 的 push：播放中捲得比影片快時，依捲動在區間內的位置往前快轉（只往前），捲到區間終點必定播完——
- * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過
+ * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過。
+ * trigger 的 endAt（秒）：播到這裡序列就當播完、往下走（影片尾段是不需要等的空白，例：火熄滅後的全黑）；
+ * 影片本身照播到底，但畫面已交給 then（沒有 then 的最後一段淡到背景）。進區後的時間保險也改以 endAt 算（見 video.ts videoEnded）
  */
 export type PlaybackConfig =
   | { mode: 'scroll'; range: [number, number] }
   | { mode: 'loop' }
-  | { mode: 'trigger'; push?: [number, number] };
+  | { mode: 'trigger'; push?: [number, number]; endAt?: number };
 
 /** 序列的一段：捲動進度正向越過 trigger 時從頭播放 play，播完接 then（通常是 loop 影片）；沒有 then 就淡到背景 */
 export interface SequenceStep {
