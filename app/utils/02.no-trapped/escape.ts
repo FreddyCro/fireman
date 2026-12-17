@@ -135,6 +135,11 @@ interface Cell {
 interface DeviceSpec {
   design: Cell;
   maxScale?: number;
+  /**
+   * 滿版、無邊框（設計師回饋 1217 Mob「都是滿版、無邊框」）：設計畫布 cover 整個舞台（smart，橫拿手機裁太多才退回 contain），
+   * 不套邊緣遮罩、樓梯不疊上下緣漸層
+   */
+  fullBleed?: boolean;
   /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火）。樓梯同寬，不另外放大（設計師回饋：腳接走廊時走廊看起來變小） */
   fire: Cell;
   stair: Cell;
@@ -173,6 +178,7 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
   },
   mob: {
     design: { w: 414, h: 736 },
+    fullBleed: true,
     fire: { w: 414, h: 478 },
     stair: { w: 414, h: 1305 },
     scene: { w: 414, h: 736 },
@@ -221,12 +227,22 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
   const stairH = s.stair.h;
   /** 樓梯靠上對齊畫布頂 → 底對齊畫布底（長圖比畫布矮就不動） */
   const stairEndY = Math.min(0, (H - stairH) / H);
+  /** 邊緣遮罩；滿版的載具不套 */
+  const edge = s.fullBleed ? {} : { edgeMask: ESCAPE_EDGE };
+  /**
+   * 火燒工廠：滿版時寬度已貼齊、高度只有畫布的 2/3，只留上下淡出、左右不淡（使用者 2026-12-17 確認）。
+   * Mob 圖檔（含 1217 交件）上下各有 96px 黑邊，黑邊與內容交界有一條亮度 10～12 的橫帶，在黑底上看得到兩條線：
+   * 用 inset 把淡出帶從內容的邊開始算（PC／Pad 的圖沒有這圈黑邊）
+   */
+  const fireEdge = s.fullBleed
+    ? { edgeMask: { ...ESCAPE_EDGE, left: 0, right: 0, inset: { top: 96 / 956, bottom: 96 / 956 } } }
+    : edge;
 
   const elements: ElementConfig[] = [
     // 1 火燒工廠：輪播；字幕在上方，圖稍微往下
     {
       id: 'fire',
-      edgeMask: ESCAPE_EDGE,
+      ...fireEdge,
       // 第一段標 priority：這 3 張到了就開始畫，後面段落背景繼續載、載到才補上（不然要等 23 張全部載完）
       sprite: { ...sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire), priority: true },
       frameMode: 'time',
@@ -237,7 +253,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 長圖比設計畫布高，舞台比設計比例高時上下會被畫布裁出硬邊：上下緣淡入底色，跟左右的暗角一樣揉邊（設計師回饋）
     {
       id: 'stair',
-      designFade: STAIR_DESIGN_FADE,
+      ...(s.fullBleed ? {} : { designFade: STAIR_DESIGN_FADE }),
       sprite: sprite('stair', files(2, 'stairbackground', 3, d, 'jpg'), s.stair, [0.5, 0]),
       frameMode: 'time',
       fps: LOOP_FPS,
@@ -251,7 +267,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 1217 交件已照播放順序命名（3-1 抬腳 → 3-2 踩下 → 3-3 離開），不再重排（舊交件見 FEEDBACK_1 超哥-5）
     {
       id: 'feet',
-      edgeMask: ESCAPE_EDGE,
+      ...edge,
       sprite: sprite('feet', files(3, 'foot', 3, d, 'png'), s.scene),
       frameMode: 'scroll',
       range: range(...FEET_PLAY),
@@ -279,7 +295,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 4 走廊：單張（1217 定稿已沒有硬邊黑帶，遮罩不用內縮）
     {
       id: 'walk',
-      edgeMask: ESCAPE_EDGE,
+      ...edge,
       sprite: sprite('walk', files(4, 'walk', 1, d, 'jpg'), s.scene),
       frameMode: 'hold',
       holdFrame: 0,
@@ -288,7 +304,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 5 開關門：5-1 → 5-2 → 5-3 → 5-3 → 5-2 → 5-1（5-3 重複一格＝停兩格；同一張圖之間的交叉淡化看不出來）
     {
       id: 'door',
-      edgeMask: ESCAPE_EDGE,
+      ...edge,
       sprite: sprite('door', reorder(files(5, 'opendoor', 3, d, 'jpg'), [0, 1, 2, 2, 1, 0]), s.scene),
       frameMode: 'scroll',
       range: range(...DOOR_PLAY),
@@ -300,7 +316,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑
     {
       id: 'closed',
-      edgeMask: ESCAPE_EDGE,
+      ...edge,
       sprite: sprite('closed', [`${DIR}/story5-4_closedoor_${d}.jpg`], s.scene),
       frameMode: 'hold',
       holdFrame: 0,
@@ -321,7 +337,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
     // 8 工廠大火：輪播
     {
       id: 'burn',
-      edgeMask: ESCAPE_EDGE,
+      ...edge,
       sprite: sprite('burn', files(7, 'fireloop', 3, d, 'png'), s.burn),
       frameMode: 'time',
       fps: LOOP_FPS,
@@ -331,7 +347,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
 
   return {
     design: s.design,
-    fit: 'contain',
+    fit: s.fullBleed ? 'smart' : 'contain',
     maxScale: s.maxScale,
     anchor: { x: 0.5, y: 0.5 },
     background: [

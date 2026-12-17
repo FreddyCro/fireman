@@ -24,10 +24,19 @@ describe.each(devices)('escape 場景（%s）', (d) => {
       for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
   });
 
-  // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
-  it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
+  // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套。
+  // 1217 Mob「都是滿版、無邊框」：手機不套；只有火燒工廠（不滿高）留上下淡出、左右不淡
+  it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩（Mob 只有火燒工廠留上下）', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
-    expect(masked).toEqual(['fire', 'feet', 'walk', 'door', 'closed', 'burn']);
+    expect(masked).toEqual(d === 'mob' ? ['fire'] : ['fire', 'feet', 'walk', 'door', 'closed', 'burn']);
+    if (d === 'mob') {
+      const m = scene.elements.find((e) => e.id === 'fire')!.edgeMask!;
+      expect([m.left, m.right]).toEqual([0, 0]);
+      expect(m.top).toBeGreaterThan(0);
+      expect(m.bottom).toBeGreaterThan(0);
+      // Mob 火燒圖上下各 96px 黑邊（956 高），淡出帶從內容的邊開始，不然黑邊交界的亮帶會變成兩條線
+      expect(m.inset).toEqual({ top: 96 / 956, bottom: 96 / 956 });
+    }
     for (const e of scene.elements) if (e.edgeMask) expect(e.cover).toBeUndefined();
   });
 
@@ -63,8 +72,8 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     for (const e of scene.elements) for (const k of e.keyframes) expect(k.scale ?? 1, e.id).toBe(1);
   });
 
-  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）
-  it('樓梯上下緣淡入底色，其他圖不用', () => {
+  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）；Mob 滿版沒有這一刀，不套
+  it.skipIf(d === 'mob')('樓梯上下緣淡入底色，其他圖不用', () => {
     const faded = scene.elements.filter((e) => e.designFade).map((e) => e.id);
     expect(faded).toEqual(['stair']);
     const stair = scene.elements.find((e) => e.id === 'stair')!;
@@ -229,6 +238,22 @@ describe('escape 載具與縮放', () => {
     expect(escapeDeviceOf(390)).toBe('mob');
     expect(escapeDeviceOf(768)).toBe('pad');
     expect(escapeDeviceOf(1280)).toBe('pc');
+  });
+
+  // 設計師回饋（1217）Mob「都是滿版、無邊框」：直拿手機設計畫布蓋滿舞台、上下不留黑邊；樓梯不疊上下緣漸層
+  it('Mob 滿版：直拿手機 cover 舞台，橫拿裁太多才退回 contain', () => {
+    const { design, fit, anchor, maxCrop, maxScale, elements } = escapeScene('mob');
+    for (const stage of [{ w: 390, h: 844 }, { w: 375, h: 667 }, { w: 430, h: 932 }, { w: 360, h: 780 }]) {
+      const t = fitTransform(design, stage, fit, anchor, maxCrop, maxScale);
+      expect(design.w * t.scale, `${stage.w}×${stage.h}`).toBeGreaterThanOrEqual(stage.w - 0.5);
+      expect(design.h * t.scale, `${stage.w}×${stage.h}`).toBeGreaterThanOrEqual(stage.h - 0.5);
+    }
+    const land = fitTransform(design, { w: 740, h: 360 }, fit, anchor, maxCrop, maxScale);
+    expect(design.h * land.scale).toBeLessThanOrEqual(360 + 0.5);
+    expect(elements.find((e) => e.id === 'stair')!.designFade).toBeUndefined();
+    // PC／Pad 不變
+    expect(escapeScene('pc').fit).toBe('contain');
+    expect(escapeScene('pad').fit).toBe('contain');
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {
