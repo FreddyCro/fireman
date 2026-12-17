@@ -15,7 +15,7 @@ import { stageCoverScale } from '../app/utils/paper-scroll/scene';
 import type { SpriteConfig } from '../app/utils/paper-scroll/types';
 import { readMp4 } from './helpers/mp4';
 
-const WIDE = ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6'];
+const WIDE = ['2-1', '2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6'];
 const spriteOf = (id: string, mobCrop: boolean) => heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!.sprite;
 
 /** cover: 'stage'、置中時，舞台看到的範圍（以格子中心為原點的設計畫布座標）：[左, 上, 右, 下] */

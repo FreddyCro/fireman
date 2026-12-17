@@ -27,7 +27,7 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
   it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
-    expect(masked).toEqual(['fire', 'feet', 'walk', 'door', 'burn']);
+    expect(masked).toEqual(['fire', 'feet', 'walk', 'door', 'closed', 'burn']);
     for (const e of scene.elements) if (e.edgeMask) expect(e.cover).toBeUndefined();
   });
 
@@ -133,9 +133,49 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(fades(frame!)).toEqual(fades(feet));
   });
 
-  it('腳踩水依 3-1 → 3-3 → 3-2 播放', () => {
+  // 1217 交件已照播放順序命名（舊交件 2、3 張順序反了，見 FEEDBACK_1 超哥-5）
+  it('腳踩水依 3-1 → 3-2 → 3-3 播放', () => {
     const feet = scene.elements.find((e) => e.id === 'feet')!;
-    expect(feet.sprite.srcs!.map((s) => s.match(/story3-(\d)/)![1])).toEqual(['1', '3', '2']);
+    expect(feet.sprite.srcs!.map((s) => s.match(/story3-(\d)/)![1])).toEqual(['1', '2', '3']);
+  });
+
+  // 1217 設計稿「不做 3 卡，一張過度」
+  it('走廊是單張、不綁捲動播放', () => {
+    const walk = scene.elements.find((e) => e.id === 'walk')!;
+    expect(walk.sprite.srcs).toEqual([`/img/no-trapped/escape/story4-1_walk_${d}.jpg`]);
+    expect(walk.frameMode).toBe('hold');
+  });
+
+  // 1217 設計稿：5-1 → 5-2 → 5-3 → 5-2 → 5-1（後兩卡沿用前面的圖），關門後淡入淡出接暗燈關門
+  it('開關門原路關上（5-3 停兩格），再淡入暗燈關門 60vh', () => {
+    const door = scene.elements.find((e) => e.id === 'door')!;
+    expect(door.sprite.srcs!.map((s) => s.match(/story5-(\d)_opendoor/)![1])).toEqual(['1', '2', '3', '3', '2', '1']);
+    const closed = scene.elements.find((e) => e.id === 'closed')!;
+    expect(closed.sprite.srcs).toEqual([`/img/no-trapped/escape/story5-4_closedoor_${d}.jpg`]);
+    expect(closed.keyframes[0]!.layer!).toBeGreaterThan(door.keyframes[0]!.layer!);
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    const fadeStart = closed.keyframes.filter((k) => k.opacity === 0).at(1)!.p;
+    const fadeEnd = closed.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(vh(fadeEnd) - vh(fadeStart)).toBe(60);
+    // 開關門播完（回到 5-1）才開始淡入，暗燈關門蓋滿後開關門才消失
+    expect(fadeStart).toBeGreaterThanOrEqual(door.range![1]);
+    const doorGone = door.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
+    expect(doorGone).toBeCloseTo(fadeEnd, 3);
+    // 暗燈關門最後淡到黑（不是硬切）
+    const last = closed.keyframes.filter((k) => k.opacity !== undefined).at(-1)!;
+    expect(last.opacity).toBe(0);
+  });
+
+  it('字幕對到圖：鋼瓶標示在 5-3，關門從回到 5-1 到暗燈關門', () => {
+    const door = scene.elements.find((e) => e.id === 'door')!;
+    const [a, b] = door.range!;
+    const slot = (b - a) / 6;
+    // 5-3 是第 3、4 格
+    expect(ESCAPE_TEXT.labels.in[1]).toBeGreaterThanOrEqual(a + slot * 2);
+    expect(ESCAPE_TEXT.labels.out[0]).toBeLessThanOrEqual(a + slot * 4);
+    expect(ESCAPE_TEXT.closeDoor.in[0]).toBeGreaterThanOrEqual(a + slot * 5);
+    const closed = scene.elements.find((e) => e.id === 'closed')!;
+    expect(ESCAPE_TEXT.closeDoor.out[1]).toBeLessThanOrEqual(closed.keyframes.filter((k) => k.opacity === 1).at(-1)!.p);
   });
 
   it.each(scene.elements)('$id 的每一格素材都存在、格數一致', (el) => {

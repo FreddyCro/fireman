@@ -1,7 +1,7 @@
 // Hero「消防員之死」分鏡，原為 fire-story POC 的 C 版（paced），設計見 architecture/archive/2026-10-22-fire-story-paced-design.md。
 // C1～C3 是整張不透明的插畫，以幻燈片交叉淡化串接（只有 2-1 有 zoom）。
-// 1-1～2-1 是直式（跟場景的 smart：手機 cover、平板桌機置中直欄）；
-// 2-2、3-1～3-6 是 1209 定稿的橫式圖，和後面的橫式影片 3-6v 一樣 cover: 'stage'（桌機滿版、Pad/Mob 高度頂滿左右裁）；
+// 1-1～1-3 是直式（跟場景的 smart：手機 cover、平板桌機置中直欄）；
+// 2-1（1217 交件 opbg_pic0201）、2-2、3-1～3-6 是 1209 起定稿的橫式圖，和後面的橫式影片 3-6v 一樣 cover: 'stage'（桌機滿版、Pad/Mob 高度頂滿左右裁）；
 // Mob 直式舞台只看得到中間，改載置中裁好的直式版（見 wide()、wideVideo()、heroMobCrop()）。
 // Figma 只有 1106 版手機直式分鏡，PC／Pad 的橫式構圖沿用 3-6 的規則，待設計確認（temp/1209-asset-swap-plan.md 批次 2）。
 // 3-5 → 3-6 淡入、3-6 → 3-6v 硬切（1209 版 3-6 與影片首格構圖相同）、3-6v 綁捲動 scrub、3-6v 播完硬切成全黑（「然而最後…」原地淡入淡出）、再硬切 4-1；
@@ -276,14 +276,16 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
     slide('1-1', image('1-1', W, H, true), { layer: 1, hideAt: fast(136) }),
     slide('1-2', image('1-2'), { layer: 2, fadeIn: [fast(59.5), fast(119)], hideAt: fast(221) }),
     slide('1-3', image('1-3'), { layer: 3, fadeIn: [fast(136), fast(195.5)], hideAt: fast(425) }),
-    // C2 火焰延燒出窗外、佔滿畫面：2-1 從原尺寸 zoom in 到 1.6，2-2 原尺寸淡入
-    slide('2-1', image('2-1'), {
+    // C2 火焰延燒出窗外、佔滿畫面：2-1 從原尺寸 zoom in 到 1.6，2-2 原尺寸淡入。
+    // 2-1 起是橫式（2-1 是 1217 交件、2-2 起 1209 定稿）：不跟場景的 smart，cover 舞台；
+    // 桌機在 1-3（置中直欄）→ 2-1 淡入時兩側黑邊被填滿。2-1 的 zoom 保留（使用者 2026-12-17 確認）
+    slide('2-1', wide('2-1', mobCrop), {
       layer: 4,
       fadeIn: [fast(323), fast(391)],
       hideAt: fast(527),
       zoom: [[fast(323), 1], [fast(527), 1.6]],
+      cover: 'stage',
     }),
-    // 2-2 起是橫式（1209 定稿）：不跟場景的 smart，cover 舞台；桌機在 2-1（置中直欄）→ 2-2 淡入時兩側黑邊被填滿
     slide('2-2', wide('2-2', mobCrop), { layer: 5, fadeIn: [fast(459), fast(527)], hideAt: 504, cover: 'stage' }),
     // C3 人物剪影往畫面中心走，被前景火焰遮住
     slide('3-1', wide('3-1', mobCrop), { layer: 6, fadeIn: [419, 487], hideAt: 589, cover: 'stage' }),

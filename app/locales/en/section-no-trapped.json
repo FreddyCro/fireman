@@ -56,7 +56,7 @@
     "taichung": {
       "date": "October 3, 2019",
       "title": [
-        "Taichung Daya Factory Fire",
+        "Factory Fire in Taichung’s Daya District",
         "Firefighters Sent Inside Despite No One Trapped"
       ],
       "body": "At 1:45 a.m., a fire broke out at an illegally built factory in Taichung’s Daya District. **No one was trapped inside.** Nevertheless, a fire lieutenant ordered two firefighters to enter with a thermal imaging camera to locate the source of the fire. Ten minutes later, the building became fully engulfed. Neither firefighter survived.",
@@ -99,21 +99,33 @@
     "alt": "Ray Hsienho Chang, Ph.D."
   },
   "priorities": {
-    "_priorities": "svg is the outlined artwork per row (number + title, plus the English subtitle on the Chinese page); all three share one coordinate frame so they line up at equal width. title / sub are only used for alt text",
+    "_priorities": "img is the outlined artwork per row and device (number + title, plus the English subtitle on the Chinese page); all three share one coordinate frame so they line up at equal width. PNGs are 2x. title / sub are only used for alt text",
     "lead": "In our interview, Chang outlined three priorities that guide emergency response in the United States:",
     "items": [
       {
-        "svg": "/img/no-trapped/priority-1_en.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-1_en_pc.png",
+          "pad": "/img/no-trapped/priority-1_en_pad.png",
+          "mob": "/img/no-trapped/priority-1_en_mob.png"
+        },
         "title": "Life Safety",
         "sub": "Life Safety"
       },
       {
-        "svg": "/img/no-trapped/priority-2_en.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-2_en_pc.png",
+          "pad": "/img/no-trapped/priority-2_en_pad.png",
+          "mob": "/img/no-trapped/priority-2_en_mob.png"
+        },
         "title": "Incident Stability",
         "sub": "Incident Stability"
       },
       {
-        "svg": "/img/no-trapped/priority-3_en.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-3_en_pc.png",
+          "pad": "/img/no-trapped/priority-3_en_pad.png",
+          "mob": "/img/no-trapped/priority-3_en_mob.png"
+        },
         "title": "Property Conservation",
         "sub": "Property Conservation"
       }

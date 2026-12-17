@@ -117,7 +117,7 @@ watch(active, (next, prev) => {
   if (reduced.value) return snap(next);
   stopAll();
   const b = SQUAD_BEATS[next]!;
-  const { camera, fade, hold, swapFade } = SQUAD_TIMING;
+  const { camera, fade, hold, swapHold, swapFade } = SQUAD_TIMING;
   const ease = 'power2.inOut';
   const t = gsap.timeline({ onComplete: () => b.loop && startLoop(b.pic, b.loop) });
   tl = t;
@@ -144,8 +144,8 @@ watch(active, (next, prev) => {
     t.to(cam, { ...b.cam, duration: camera, ease }, 0);
     fadeTo(t, b.pic, fade, 0);
   }
-  // 4-1：到位後停 1 秒，自動換成 4-2（往回捲進這段也一樣先看到 4-1 再換）
-  if (b.then) fadeTo(t, b.then, swapFade, `>+${hold}`, 0);
+  // 4-1：到位後停 swapHold（0.3 秒），自動換成 4-2（往回捲進這段也一樣先看到 4-1 再換）
+  if (b.then) fadeTo(t, b.then, swapFade, `>+${swapHold}`, 0);
 });
 
 onMounted(() => {

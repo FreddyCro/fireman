@@ -1,5 +1,5 @@
 {
-  "title": "Ming-Yang International and Chin Poon Claim the Lives of 10 Firefighters",
+  "title": "Launch Technologies and Chin-Poon Claim the Lives of 10 Firefighters",
   "titleSvg": "/img/violation/title0101_en_pc.svg",
   "titleSvgNarrow": "/img/violation/title0101_en_pad.svg",
   "titleSvgMob": "/img/violation/title0101_en_mob.svg",
@@ -8,9 +8,9 @@
       "date": "September 22, 2023",
       "title": [
         "Excessive Chemical Storage Sparks Fire",
-        "at Ming Yang Factory in Pingtung"
+        "at Launch Technologies Factory in Pingtung"
       ],
-      "body": "At 5:31 p.m., an explosion sparked a major fire at Ming Yang International's warehouse. The company had illegally stored 30 times the permitted amount of C40-P, a chemical crosslinking agent, in temperatures above the safe storage limit. Four firefighters entered to rescue trapped people but were fatally injured by the blast, flames and flying debris.",
+      "body": "At 5:31 p.m., an explosion sparked a major fire at Launch Technologies factory warehouse. The company had illegally stored 30 times the permitted amount of C40-P, a chemical crosslinking agent, in temperatures above the safe storage limit. Four firefighters entered to rescue trapped people but were fatally injured by the blast, flames and flying debris.",
       "countSvg": "/img/violation/number0102_en",
       "items": {
         "heading": {
@@ -21,7 +21,7 @@
         },
         "cause": {
           "translation": "The factory stored excessive amounts of C40-P, a type D organic peroxide. Improper storage caused the chemical to decompose as heat built up, generating high temperatures and flammable gases that eventually led to spontaneous combustion.",
-          "alt": "Special report on the Ming Yang International fire: Firefighters died after being caught in the fire set off by the explosion"
+          "alt": "Special report on the Launch Technologies fire: Firefighters died after being caught in the fire set off by the explosion"
         },
         "storage": {
           "steps": {
@@ -34,15 +34,15 @@
               "label": "Safe Storage Temperature 30°C"
             }
           },
-          "alt": "Illustration of the excessive C40-P stored in the Ming Yang warehouse"
+          "alt": "Illustration of the excessive C40-P stored in the Launch Technologies’ warehouse"
         },
         "sds": {
           "translation": "Warehouse staff were unaware that the crosslinking agent should be classified as a chemical, while the production scheduling team did not know whether the chemicals stored in the warehouse were hazardous.",
-          "alt": "Special report on the Ming Yang International fire: Chemical safety data sheets were not kept where workers could easily reach them"
+          "alt": "Special report on the Launch Technologies fire: Chemical safety data sheets were not kept where workers could easily reach them"
         },
         "conceal": {
-          "translation": "Ming Yang applied for building and occupancy permits as a general factory. If the company later intended to manufacture, store or handle hazardous materials in quantities reaching the regulatory threshold, it was required to apply for a change of use.",
-          "alt": "Special report on the Ming Yang International fire: The company concealed its use of hazardous materials and stored them above permitted amounts"
+          "translation": "Launch Technologies applied for building and occupancy permits as a general factory. If the company later intended to manufacture, store or handle hazardous materials in quantities reaching the regulatory threshold, it was required to apply for a change of use.",
+          "alt": "Special report on the Launch Technologies fire: The company concealed its use of hazardous materials and stored them above permitted amounts"
         }
       },
       "countAlt": "4 Firefighters Killed in the Line of Duty"
@@ -51,19 +51,19 @@
       "date": "April 28, 2018",
       "title": [
         "Damaged Fire Barriers Allowed Flames to Spread",
-        "at Chin Poon Industrial in Taoyuan"
+        "at Chin-Poon Industrial in Taoyuan"
       ],
-      "body": "At 9:28 p.m., a major fire broke out at the Chin Poon factory. The company had illegally installed ventilation ducts through fire-resistant walls, allowing flames to spread. Firefighters also discovered unknown solvents on-site. Misleading building plans left firefighters trapped inside, and six people died after failing to escape in time.",
+      "body": "At 9:28 p.m., a major fire broke out at the Chin-Poon factory. The company had illegally installed ventilation ducts through fire-resistant walls, allowing flames to spread. Firefighters also discovered unknown solvents on-site. Misleading building plans left firefighters trapped inside, and six people died after failing to escape in time.",
       "countSvg": "/img/violation/number0201_en",
       "items": {
         "heading": {
           "lines": [
-            "Comprehensive review and improvement report on the April 28, 2018 fire at Chin Poon Industrial in Taoyuan City",
+            "Comprehensive review and improvement report on the April 28, 2018 fire at Chin-Poon Industrial in Taoyuan City",
             "2019.01.15 — Ministry of the Interior"
           ]
         },
         "report": {
-          "translation": "At Chin Poon Industrial, added floor structures allowed the fire to spread easily from Factory No. 3 to Factory No. 2. Ventilation ducts running through walls also compromised fire barriers. With no fire-resistant protection, the ducts allowed flames to spread rapidly to floors above and below, making the fire impossible to contain.",
+          "translation": "At Chin-Poon Industrial, added floor structures allowed the fire to spread easily from Factory No. 3 to Factory No. 2. Ventilation ducts running through walls also compromised fire barriers. With no fire-resistant protection, the ducts allowed flames to spread rapidly to floors above and below, making the fire impossible to contain.",
           "alt": "Comprehensive review and improvement report: Illegal construction and damaged fire barriers allowed the fire to spread"
         },
         "spread": {
@@ -75,15 +75,15 @@
               "title": "Ventilation Ducts Breached Fire Barriers, Allowing Flames to Spread"
             }
           },
-          "alt": "Illustration of the fire barriers at the Chin Poon factory and the path the fire took"
+          "alt": "Illustration of the fire barriers at the Chin-Poon factory and the path the fire took"
         },
         "ducts": {
           "overlay": "Ventilation ducts penetrating walls compromised fire barriers.",
-          "alt": "Ventilation ducts penetrating walls at the Chin Poon factory compromised fire barriers"
+          "alt": "Ventilation ducts penetrating walls at the Chin-Poon factory compromised fire barriers"
         },
         "outside": {
           "overlay": "Ventilation ducts extended outside through damaged fire barriers.",
-          "alt": "Ventilation ducts at the Chin Poon factory extended outside through damaged fire barriers"
+          "alt": "Ventilation ducts at the Chin-Poon factory extended outside through damaged fire barriers"
         }
       },
       "countAlt": "6 Firefighters Killed in the Line of Duty"
@@ -110,7 +110,7 @@
   },
   "quotes": [
     "Dr. Chang Hsien-ho stressed that factories must establish their own safety management systems. One of the simplest ways to assess whether a factory is at risk, he said, is to look at its working environment and overall management practices. Factories where serious incidents occur often have cluttered, disorganized workplaces. Overlooking safety details and neglecting industrial safety standards can ultimately lead to disaster.",
-    "NAFR vice chair Cheng Shao-shu noted that, following the deadly Xinwu fire in 2015 and the Chin Poon fire in 2018, Taoyuan has developed more comprehensive digital factory plans than other cities and counties.",
+    "NAFR vice chair Cheng Shao-shu noted that, following the deadly Xinwu fire in 2015 and the Chin-Poon fire in 2018, Taoyuan has developed more comprehensive digital factory plans than other cities and counties.",
     "Even with those plans in hand, however, firefighters have only part of the picture. Conditions on the ground remain full of unknowns.",
     "In recent years, robotic dogs have been deployed to assist firefighters in high-risk environments. Cheng Shao-shu welcomed the development but noted that the robots still require human operators. With limited manpower in the early stages of a fire, firefighters often have to wait for reinforcements before they can operate the robots. In central and southern Taiwan, there have even been absurd cases of firefighters having to rescue robotic dogs trapped inside burning buildings. Cheng believes that new technology can only become truly effective once fire stations have enough personnel."
   ]

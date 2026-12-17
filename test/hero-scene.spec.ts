@@ -282,9 +282,9 @@ describe('hero 標題在 4-3 播完後一定出現（不看捲動位置）', () 
 });
 
 describe('hero 素材載入', () => {
-  // 2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
+  // 2-1（1217 起）、2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
   it.each([false, true])('mobCrop=%s：橫式幻燈片都 cover 舞台、檔案存在', (mobCrop) => {
-    for (const id of ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
+    for (const id of ['2-1', '2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
       const el = heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!;
       expect(el.cover).toBe('stage');
       expect(el.sprite.src).toBe(`/img/hero/${id}${mobCrop ? '_mob' : ''}.jpg`);

@@ -4,7 +4,7 @@
 // 素材是逐格分開的插畫（SpriteConfig.srcs）：「輪播」用 time loop，「播一次」綁捲動（scroll + range）。
 // 文字在 NoTrappedEscape.vue 的 DOM overlay，與畫面同一條進度軸。
 import { deviceOfWidth, type Device } from '../get-device';
-import { STAIR_EDGE, type EdgeMaskConfig } from '../paper-scroll/edge-mask';
+import { STAIR_EDGE } from '../paper-scroll/edge-mask';
 import { EPS, presenceOf, timeline } from '../paper-scroll/timeline';
 import type { ElementConfig, Keyframe, SceneConfig, SpriteConfig } from '../paper-scroll/types';
 
@@ -18,21 +18,14 @@ export const ESCAPE_EDGE = STAIR_EDGE;
 /** 樓梯上下緣淡入底色的帶寬（設計畫布高的比例，見 ElementConfig.designFade） */
 export const STAIR_DESIGN_FADE = { top: 0.15, bottom: 0.15 };
 
-/** 走廊圖（story4-*_walk）自帶硬邊黑帶：實測內容框外的比例，遮罩從內容的邊開始淡出 */
-const WALK_INSET: Record<EscapeDevice, NonNullable<EdgeMaskConfig['inset']>> = {
-  pc: { bottom: 0.108 },
-  pad: { bottom: 0.135 },
-  mob: { top: 0.12, bottom: 0.319 },
-};
-
 export type EscapeDevice = Device;
 
 export const escapeDeviceOf = deviceOfWidth;
 
 const DIR = '/img/no-trapped/escape';
 
-/** 跑道長度（vh） */
-export const ESCAPE_TRACK_VH = 2520;
+/** 跑道長度（vh）；1217 開關門加上暗燈關門，門之後整段往後挪 140vh（2520 → 2660） */
+export const ESCAPE_TRACK_VH = 2660;
 const { at, range, cue } = timeline(ESCAPE_TRACK_VH);
 
 /** 輪播（火、水簾）的 fps；輪播格之間維持硬切（淡化會讓火光、雨水糊成一片） */
@@ -59,24 +52,29 @@ const FEET_PLAY: [number, number] = [540, 700];
  * 樓梯是滿高的長圖、走廊只有 550 高，交叉淡化時樓梯會從走廊上下露出來，淡入完成那一刻再硬切消失
  */
 const STAIR_OUT: [number, number] = [720, 760];
+/** 4 走廊：1217 交件改成單張（設計「不做 3 卡，一張過度」），淡入後停住 */
 const WALK_IN: [number, number] = [760, 800];
-const WALK_PLAY: [number, number] = [840, 1000];
 /** 5 開關門（淡入蓋掉走廊） */
 const DOOR_IN: [number, number] = [1020, 1080];
-const DOOR_PLAY: [number, number] = [1080, 1380];
-const DOOR_OUT: [number, number] = [1400, 1440];
+/**
+ * 開關門 6 格、每格 60vh：5-1 → 5-2 → 5-3（佔兩格，鋼瓶標示字幕在這裡）→ 5-2 → 5-1（1217 設計稿：後兩卡沿用前面的圖）
+ */
+const DOOR_PLAY: [number, number] = [1080, 1440];
+/** 5' 關門後淡入淡出接暗燈關門（5-4_closedoor），淡入 60vh（使用者 2026-12-17 確認），再淡到黑 */
+const CLOSED_IN: [number, number] = [1440, 1500];
+const CLOSED_OUT: [number, number] = [1540, 1580];
 /**
  * 7 畫面變白、逃跑 6-1 → 6-2 → 6-3，3 張都滿版（1209 交件＋Figma「All_story6-1～3」），每格 100vh；6-3 播完直接切黑底。
  * 設計師回饋（FEEDBACK_1 超哥-3）不用 zoom：6-3 剪影特寫改成交叉淡化接上，不放大
  */
-const WHITE: [number, number] = [1640, 1680];
+const WHITE: [number, number] = [1780, 1820];
 /** 白底淡入完成後，6-1 再淡入 */
-const RUN_IN: [number, number] = [1680, 1720];
-const RUN_PLAY: [number, number] = [1700, 2000];
+const RUN_IN: [number, number] = [1820, 1860];
+const RUN_PLAY: [number, number] = [1840, 2140];
 const BLACK = RUN_PLAY[1];
 /** 8 工廠大火：跑道尾端原地淡到黑再鬆開 */
-const BURN_IN: [number, number] = [2040, 2100];
-const BURN_OUT: [number, number] = [2320, 2380]; // 不能超過 ESCAPE_TRACK_VH − 100
+const BURN_IN: [number, number] = [2180, 2240];
+const BURN_OUT: [number, number] = [2460, 2520]; // 不能超過 ESCAPE_TRACK_VH − 100
 
 /** 文字 overlay 的進出場（進度 p） */
 export const ESCAPE_TEXT = {
@@ -84,12 +82,13 @@ export const ESCAPE_TEXT = {
   stair: cue(270, 300, 440, 470),
   acid: cue(560, 590, 690, 720),
   corridor: cue(860, 890, 990, 1020),
-  labels: cue(1100, 1130, 1210, 1240),
-  closeDoor: cue(1260, 1290, 1370, 1400),
-  explosion: cue(1470, 1500, 1600, 1630),
-  // 設計稿只有 6-1、6-2 有字，6-3 沒有：在 6-2 → 6-3 的交叉淡化（1888～1912）開始前淡完
-  run: cue(1720, 1750, 1860, 1888),
-  burn: cue(2120, 2150, BURN_OUT[0], BURN_OUT[1]),
+  // 鋼瓶標示：跟著 5-3（1200～1320）；關門：5-1 回來到暗燈關門（使用者 2026-12-17 確認）
+  labels: cue(1190, 1220, 1300, 1330),
+  closeDoor: cue(1380, 1410, 1510, 1540),
+  explosion: cue(1610, 1640, 1740, 1770),
+  // 設計稿只有 6-1、6-2 有字，6-3 沒有：在 6-2 → 6-3 的交叉淡化（2028～2052）開始前淡完
+  run: cue(1860, 1890, 2000, 2028),
+  burn: cue(2260, 2290, BURN_OUT[0], BURN_OUT[1]),
 };
 
 export type EscapeCue = keyof typeof ESCAPE_TEXT;
@@ -132,7 +131,7 @@ interface DeviceSpec {
   /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火）。樓梯同寬，不另外放大（設計師回饋：腳接走廊時走廊看起來變小） */
   fire: Cell;
   stair: Cell;
-  /** 腳、走廊、門 */
+  /** 腳、走廊、門（含暗燈關門） */
   scene: Cell;
   /**
    * 腳踩水段的效果框（1209 交件 story_frame）：黑色顆粒暗角、中間透明，跟腳同尺寸疊在上面，框外塗黑，
@@ -142,8 +141,6 @@ interface DeviceSpec {
   /** 逃跑 6-1～6-3：滿版（cover: 'stage'），只取比例與解析度 */
   run: Cell;
   burn: Cell;
-  /** 開關門張數：PC 缺 story5-6 */
-  doorFrames: number;
 }
 
 const SPEC: Record<EscapeDevice, DeviceSpec> = {
@@ -157,7 +154,6 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     frame: { w: 810, h: 550 },
     run: { w: 1920, h: 1080 },
     burn: { w: 810, h: 550 },
-    doorFrames: 5,
   },
   pad: {
     design: { w: 768, h: 1024 },
@@ -167,7 +163,6 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     frame: { w: 620, h: 478 },
     run: { w: 768, h: 1024 },
     burn: { w: 620, h: 478 },
-    doorFrames: 6,
   },
   mob: {
     design: { w: 414, h: 736 },
@@ -176,16 +171,12 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     scene: { w: 414, h: 736 },
     run: { w: 414, h: 736 },
     burn: { w: 414, h: 500 },
-    doorFrames: 6,
   },
 };
 
-/** story{n}-{i}_{name}_{device}.{ext}；ext 可依格數不同（Mob 的 story4-2 是 png） */
-function files(n: number, name: string, count: number, d: EscapeDevice, ext: string | ((i: number) => string)) {
-  return Array.from({ length: count }, (_, k) => {
-    const i = k + 1;
-    return `${DIR}/story${n}-${i}_${name}_${d}.${typeof ext === 'string' ? ext : ext(i)}`;
-  });
+/** story{n}-{i}_{name}_{device}.{ext} */
+function files(n: number, name: string, count: number, d: EscapeDevice, ext: string) {
+  return Array.from({ length: count }, (_, k) => `${DIR}/story${n}-${k + 1}_${name}_${d}.${ext}`);
 }
 
 /** 依索引重排播放順序（交件檔名順序和實際動作不一致時用） */
@@ -250,11 +241,11 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       ),
     },
     // 3 腳踩水：PNG 疊在樓梯底上，捲動播一次（逐格交叉淡化），走廊淡入蓋滿後連底圖一起消失。
-    // 設計師回饋（FEEDBACK_1 超哥-5）：交件檔名的第 2、3 張順序反了，播放順序是 3-1 → 3-3 → 3-2
+    // 1217 交件已照播放順序命名（3-1 抬腳 → 3-2 踩下 → 3-3 離開），不再重排（舊交件見 FEEDBACK_1 超哥-5）
     {
       id: 'feet',
       edgeMask: ESCAPE_EDGE,
-      sprite: sprite('feet', reorder(files(3, 'foot', 3, d, 'png'), [0, 2, 1]), s.scene),
+      sprite: sprite('feet', files(3, 'foot', 3, d, 'png'), s.scene),
       frameMode: 'scroll',
       range: range(...FEET_PLAY),
       crossfade: at(FRAME_XF),
@@ -278,29 +269,35 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
           } satisfies ElementConfig,
         ]
       : []),
-    // 4 走廊
+    // 4 走廊：單張（1217 定稿已沒有硬邊黑帶，遮罩不用內縮）
     {
       id: 'walk',
-      edgeMask: { ...ESCAPE_EDGE, inset: WALK_INSET[d] },
-      sprite: sprite('walk', files(4, 'walk', 3, d, (i) => (d === 'mob' && i === 2 ? 'png' : 'jpg')), s.scene),
-      frameMode: 'scroll',
-      range: range(...WALK_PLAY),
-      crossfade: at(FRAME_XF),
-      loop: 'clamp',
-      maxStepPerTick: 0,
+      edgeMask: ESCAPE_EDGE,
+      sprite: sprite('walk', files(4, 'walk', 1, d, 'jpg'), s.scene),
+      frameMode: 'hold',
+      holdFrame: 0,
       keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 4 }], opacity({ fadeIn: WALK_IN, hideAt: DOOR_IN[1] })),
     },
-    // 5 開關門
+    // 5 開關門：5-1 → 5-2 → 5-3 → 5-3 → 5-2 → 5-1（5-3 重複一格＝停兩格；同一張圖之間的交叉淡化看不出來）
     {
       id: 'door',
       edgeMask: ESCAPE_EDGE,
-      sprite: sprite('door', files(5, 'opendoor', s.doorFrames, d, 'jpg'), s.scene),
+      sprite: sprite('door', reorder(files(5, 'opendoor', 3, d, 'jpg'), [0, 1, 2, 2, 1, 0]), s.scene),
       frameMode: 'scroll',
       range: range(...DOOR_PLAY),
       crossfade: at(FRAME_XF),
       loop: 'clamp',
       maxStepPerTick: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5 }], opacity({ fadeIn: DOOR_IN, fadeOut: DOOR_OUT })),
+      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5 }], opacity({ fadeIn: DOOR_IN, hideAt: CLOSED_IN[1] })),
+    },
+    // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑
+    {
+      id: 'closed',
+      edgeMask: ESCAPE_EDGE,
+      sprite: sprite('closed', [`${DIR}/story5-4_closedoor_${d}.jpg`], s.scene),
+      frameMode: 'hold',
+      holdFrame: 0,
+      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
     },
     // 7 逃跑：白底上 6-1 淡入 → 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起硬切成黑底
     {

@@ -1,17 +1,25 @@
 <!--
-  美國 3 項災害應變順序：引言＋三行外框化 SVG（數字＋標題），捲到時一項一項淡入。
+  美國 3 項災害應變順序：引言＋三行外框化圖（數字＋標題），捲到時一項一項淡入。
   同一語系的三張共用同一座標框（中文 370 寬、英文 491 寬），文字欄起點相同，所以同寬排就對齊。
-  pc 改用 1210 交件的 2 倍 PNG（同檔名主幹加 _pc.png），pad／mob 仍用 SVG。
+  每項依載具給圖（img.pc／pad／mob）：中文 pc 是 1210 交件的 2 倍 PNG、pad／mob 用 SVG；
+  英文三載具都是 1217 交件的 2 倍 PNG（n0301～n0303）。PNG 一律用 2x 描述，讓顯示尺寸＝原稿。
 -->
 <script setup lang="ts">
-import { PC_BREAKPOINTS } from '~/utils/constants';
+import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import { SCROLL_TIMING } from '~/utils/scroll-timing';
 
-defineProps<{ data: { lead: string; items: { svg: string; title: string; sub: string }[] } }>();
+interface PriorityItem {
+  img: { pc: string; pad: string; mob: string };
+  title: string;
+  sub: string;
+}
+
+defineProps<{ data: { lead: string; items: PriorityItem[] } }>();
 
 const assetUrl = useAssetUrl();
 const MQ_PC = `(min-width: ${PC_BREAKPOINTS}px)`;
-const pcPng = (svg: string) => assetUrl(svg.replace(/\.svg$/, '_pc.png'));
+const MQ_PAD = `(min-width: ${TABLET_BREAKPOINTS}px)`;
+const srcset = (path: string) => (path.endsWith('.png') ? `${assetUrl(path)} 2x` : assetUrl(path));
 // 捲到才一項一項淡入（mob 稿：1 → 2 → 3）
 const items = ref<HTMLElement[]>([]);
 const shown = useReveal(items, { threshold: SCROLL_TIMING.reveal.priorities });
@@ -33,8 +41,14 @@ const altOf = (it: { title: string; sub: string }, i: number) =>
         :class="{ 'sec-no-trapped__priorities-item--shown': shown[i] }"
       >
         <picture>
-          <source :media="MQ_PC" :srcset="`${pcPng(it.svg)} 2x`" />
-          <img class="sec-no-trapped__priorities-img" :src="assetUrl(it.svg)" :alt="altOf(it, i)" />
+          <source :media="MQ_PC" :srcset="srcset(it.img.pc)" />
+          <source :media="MQ_PAD" :srcset="srcset(it.img.pad)" />
+          <img
+            class="sec-no-trapped__priorities-img"
+            :src="assetUrl(it.img.mob)"
+            :srcset="srcset(it.img.mob)"
+            :alt="altOf(it, i)"
+          />
         </picture>
       </li>
     </ol>

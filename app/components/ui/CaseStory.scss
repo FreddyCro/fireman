@@ -244,7 +244,7 @@ $ease: 0.3s ease;
     display: block;
   }
 
-  // 殉職人數 SVG 照原尺寸（pc 約 268 寬、pad 174、mob 165），窄螢幕不超出欄寬
+  // 殉職人數圖（2 倍 PNG，2x 描述）照原稿尺寸顯示，窄螢幕不超出欄寬
   &__count-img {
     display: block;
     max-width: 100%;
