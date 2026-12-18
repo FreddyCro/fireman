@@ -76,7 +76,7 @@
   // 沒有 SVG 時的文字版
   &__text {
     display: block;
-    font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+    font-family: $font-serif;
     font-size: 28px;
     font-weight: 700;
     line-height: 1.4;

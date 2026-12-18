@@ -1,7 +1,7 @@
 // 02 無人受困的火場：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 NoTrappedFireChart.scss。
 // 設計稿：內文欄 mob 362 寬（414 − 26×2）、pad 530 寬置中（導言、受訪者卡、應變順序、__text--wide 為 620）、pc 620 寬置中；
 // 內文 18/36、色 #f0f0f0；圖說 15/22。
-$serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+$serif: $font-serif; // 中文頁 Noto Serif TC、英文頁 EB Garamond（見 assets/styles/fonts.scss）
 $text: #f0f0f0;
 $column: 620px;
 
@@ -162,7 +162,9 @@ $column: 620px;
     line-height: 25px;
     text-align: justify;
 
+    // 英文左右對齊會把字間空格撐大，改靠左
     &:lang(en) {
+      text-align: left;
       line-height: 20px;
 
       @include rwd-min('pc') {

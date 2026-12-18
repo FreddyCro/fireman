@@ -68,7 +68,7 @@ function onSwitch(code: string) {
   display: flex;
   align-items: center;
   padding: 10px 0;
-  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: $font-sans;
   font-size: 14px;
   font-weight: 300;
   line-height: 24px;
