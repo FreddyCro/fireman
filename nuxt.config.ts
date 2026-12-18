@@ -77,12 +77,14 @@ export default defineNuxtConfig({
       // 設計稿字型：中文黑體 Noto Sans TC（全站內文，細黑體 300 到 700）、襯線 Noto Serif TC（內文 400、各 section 標題 700、hero 標題 900），英文稿用 Inter（02 台中案例內文用到 Light 300）。
       // Noto Sans TC 原本沒載入，沒裝這套字的電腦會落到蘋方／正黑體，跟設計稿不同。
       // Google Fonts 的 CJK 字型會依 unicode-range 切片，瀏覽器只下載頁面用到的字。
+      // 設計師回饋（1217）英數字改用英文字型：標題 EB Garamond、內文 Noto Sans（字型變數見 assets/styles/fonts.scss）。
+      // 這兩套也依 unicode-range 切片，中文頁只會下載 latin 那一片。
       link: [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;700;900&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;700;900&family=EB+Garamond:wght@400;500;600;700;800&family=Noto+Sans:wght@300;400;500;700&display=swap',
         },
       ],
     },

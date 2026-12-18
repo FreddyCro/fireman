@@ -24,15 +24,25 @@ describe.each(devices)('escape 場景（%s）', (d) => {
       for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
   });
 
-  // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套
-  it('除了樓梯與白底逃跑段，每張圖都有邊緣遮罩', () => {
+  // 設計師回饋（FEEDBACK_1 超哥-4）：邊緣遮罩參考樓梯；樓梯本身已有、白底逃跑段不套。
+  // 1217 Mob「都是滿版、無邊框」：手機不套；只有火燒工廠（不滿高）留上下淡出、左右不淡。
+  // 1217 PC／Pad 效果框延伸到關門：走廊、門、暗燈關門疊在框底下，不再套
+  it('除了樓梯、白底逃跑段與效果框底下的圖，每張圖都有邊緣遮罩（Mob 只有火燒工廠留上下）', () => {
     const masked = scene.elements.filter((e) => e.edgeMask).map((e) => e.id);
-    expect(masked).toEqual(['fire', 'feet', 'walk', 'door', 'burn']);
+    expect(masked).toEqual(d === 'mob' ? ['fire'] : ['fire', 'feet', 'burn']);
+    if (d === 'mob') {
+      const m = scene.elements.find((e) => e.id === 'fire')!.edgeMask!;
+      expect([m.left, m.right]).toEqual([0, 0]);
+      expect(m.top).toBeGreaterThan(0);
+      expect(m.bottom).toBeGreaterThan(0);
+      // Mob 火燒圖上下各 96px 黑邊（956 高），淡出帶從內容的邊開始，不然黑邊交界的亮帶會變成兩條線
+      expect(m.inset).toEqual({ top: 96 / 956, bottom: 96 / 956 });
+    }
     for (const e of scene.elements) if (e.edgeMask) expect(e.cover).toBeUndefined();
   });
 
   // 設計師回饋（FEEDBACK_1 超哥-2）：圖片全部淡入淡出切換，規則見 architecture/no-trapped-escape-transitions.md
-  it('「播一次」的段落逐格交叉淡化 24vh，輪播段維持硬切', () => {
+  it('「播一次」的段落逐格交叉淡化 24vh', () => {
     const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
     for (const e of scene.elements) {
       if (e.frameMode === 'scroll') expect(vh(e.crossfade ?? 0), e.id).toBe(24);
@@ -40,12 +50,27 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     }
   });
 
+  // 設計師回饋（1217）：火燒工廠、水簾洞的輪播改幻燈片淡入淡出、放慢；最後的工廠大火不改（6 fps 硬切）。
+  // 腳不輪播（設計師回饋 1218），捲動播一次，由上面「播一次」的測試涵蓋
+  it('火燒工廠、水簾洞輪播淡入淡出（停 0.6 秒＋淡 0.4 秒），工廠大火維持硬切', () => {
+    const loops = scene.elements.filter((e) => e.frameMode === 'time');
+    expect(loops.map((e) => e.id)).toEqual(['fire', 'stair', 'burn']);
+    for (const id of ['fire', 'stair']) {
+      const e = loops.find((x) => x.id === id)!;
+      expect(e.timeCrossfade, id).toEqual({ holdMs: 600, fadeMs: 400 });
+      expect(e.fps, id).toBeUndefined();
+    }
+    const burn = loops.find((x) => x.id === 'burn')!;
+    expect(burn.timeCrossfade).toBeUndefined();
+    expect(burn.fps).toBe(6);
+  });
+
   // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入
   it('樓梯＋腳淡出完，走廊才開始淡入（不交叉）', () => {
     const walk = scene.elements.find((e) => e.id === 'walk')!;
     const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
     const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
-    for (const id of ['stair', 'feet', ...(d === 'mob' ? [] : ['frame'])]) {
+    for (const id of ['stair', 'feet']) {
       const el = scene.elements.find((e) => e.id === id)!;
       const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
       const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
@@ -63,8 +88,8 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     for (const e of scene.elements) for (const k of e.keyframes) expect(k.scale ?? 1, e.id).toBe(1);
   });
 
-  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）
-  it('樓梯上下緣淡入底色，其他圖不用', () => {
+  // 設計師回饋：水簾洞樓梯上下緣也要像左右一樣揉邊（長圖被設計畫布裁出的硬邊）；Mob 滿版沒有這一刀，不套
+  it.skipIf(d === 'mob')('樓梯上下緣淡入底色，其他圖不用', () => {
     const faded = scene.elements.filter((e) => e.designFade).map((e) => e.id);
     expect(faded).toEqual(['stair']);
     const stair = scene.elements.find((e) => e.id === 'stair')!;
@@ -88,14 +113,28 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   });
 
   // 1209 交件：白色爆炸 3 張都滿版（Figma「All_story6-1～3」）；FEEDBACK_1 超哥-3 不用 zoom
-  it('逃跑 6-1 → 6-2 → 6-3 滿版、不放大，6-3 播完的同一點背景硬切成黑', () => {
+  // 設計師回饋（1217）：6-1 多停一格（重複同一張，交叉淡化看不出來），讓 6-1 上的字幕有時間讀
+  // 設計師回饋（1217）「逃跑的黑色也要改淡入淡出」：6-3 播完連同白底一起淡到黑（原本硬切），淡完才接工廠大火
+  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，播完連同白底一起淡到黑', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
     expect(run.cover).toBe('stage');
-    expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '2', '3']);
+    expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '1', '2', '3']);
     for (const k of run.keyframes) if (k.scale !== undefined) expect(k.scale).toBe(1);
-    const gone = run.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
-    const black = scene.background!.find((b) => b.p >= gone && b.color === '#000000');
-    expect(black?.p).toBe(gone);
+    const ks = run.keyframes.filter((k) => k.opacity !== undefined);
+    const [lastFull, gone] = ks.slice(-2);
+    expect([lastFull!.opacity, gone!.opacity]).toEqual([1, 0]);
+    // 6-3 播完才開始淡（不吃掉 6-3 的停留），淡化 40vh
+    expect(lastFull!.p).toBeCloseTo(run.range![1], 6);
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    expect(vh(gone!.p - lastFull!.p)).toBe(40);
+    // 背景白 → 黑跟 6-3 同一段
+    const bg = scene.background!;
+    expect(bg.find((b) => b.p === lastFull!.p)?.color).toBe('#ffffff');
+    expect(bg.find((b) => b.p === gone!.p)?.color).toBe('#000000');
+    // 淡完才接工廠大火
+    const burn = scene.elements.find((e) => e.id === 'burn')!;
+    const burnStart = burn.keyframes.filter((k) => k.opacity === 0)[1]!.p;
+    expect(gone!.p).toBeLessThanOrEqual(burnStart);
   });
 
   // 設計師回饋（FEEDBACK_1 超哥-5）：交件檔名的第 2、3 張順序反了
@@ -115,8 +154,9 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(ESCAPE_TEXT.burn.out).toEqual([prev.p, last.p]);
   });
 
-  // 1209 交件：樓梯從腳的框上下露出來 → PC／Pad 疊效果框、框外塗黑；Mob 滿版不用
-  it('效果框跟腳同尺寸、疊在腳上，和腳一起淡入淡出（只有 PC／Pad）', () => {
+  // 1209 交件：樓梯從腳的框上下露出來 → PC／Pad 疊效果框、框外塗黑；Mob 滿版不用。
+  // 1217「只有 PAD PC 有邊框（從走路開始出現到關門）」：跟腳一起淡入，一路蓋過走廊、門，跟暗燈關門一起淡出
+  it('效果框跟腳同尺寸，腳踩水淡入、暗燈關門淡出，疊在走廊與門之上（只有 PC／Pad）', () => {
     const frame = scene.elements.find((e) => e.id === 'frame');
     if (d === 'mob') {
       expect(frame).toBeUndefined();
@@ -126,16 +166,59 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(frame!.matte).toBe(true);
     expect([frame!.sprite.cellW, frame!.sprite.cellH]).toEqual([feet.sprite.cellW, feet.sprite.cellH]);
     const layer = (e: typeof feet) => e.keyframes[0]!.layer!;
-    const walk = scene.elements.find((e) => e.id === 'walk')!;
-    expect(layer(frame!)).toBeGreaterThan(layer(feet));
-    expect(layer(frame!)).toBeLessThan(layer(walk));
+    const byId = (id: string) => scene.elements.find((e) => e.id === id)!;
+    for (const id of ['feet', 'walk', 'door', 'closed']) expect(layer(frame!), id).toBeGreaterThan(layer(byId(id)));
+    expect(layer(frame!)).toBeLessThan(layer(byId('run')));
     const fades = (e: typeof feet) => e.keyframes.filter((k) => k.opacity !== undefined).map((k) => [k.p, k.opacity]);
-    expect(fades(frame!)).toEqual(fades(feet));
+    // 淡入同腳（前三個點：0、開始、完成），淡出同暗燈關門（最後兩個點）
+    expect(fades(frame!).slice(0, 3)).toEqual(fades(feet).slice(0, 3));
+    expect(fades(frame!).slice(-2)).toEqual(fades(byId('closed')).slice(-2));
+    expect(fades(frame!)).toHaveLength(5);
   });
 
-  it('腳踩水依 3-1 → 3-3 → 3-2 播放', () => {
+  // 1217 交件已照播放順序命名（舊交件 2、3 張順序反了，見 FEEDBACK_1 超哥-5）
+  it('腳踩水依 3-1 → 3-2 → 3-3 播放', () => {
     const feet = scene.elements.find((e) => e.id === 'feet')!;
-    expect(feet.sprite.srcs!.map((s) => s.match(/story3-(\d)/)![1])).toEqual(['1', '3', '2']);
+    expect(feet.sprite.srcs!.map((s) => s.match(/story3-(\d)/)![1])).toEqual(['1', '2', '3']);
+  });
+
+  // 1217 設計稿「不做 3 卡，一張過度」
+  it('走廊是單張、不綁捲動播放', () => {
+    const walk = scene.elements.find((e) => e.id === 'walk')!;
+    expect(walk.sprite.srcs).toEqual([`/img/no-trapped/escape/story4-1_walk_${d}.jpg`]);
+    expect(walk.frameMode).toBe('hold');
+  });
+
+  // 1217 設計稿：5-1 → 5-2 → 5-3 → 5-2 → 5-1（後兩卡沿用前面的圖），關門後淡入淡出接暗燈關門
+  it('開關門原路關上（5-3 停兩格），再淡入暗燈關門 60vh', () => {
+    const door = scene.elements.find((e) => e.id === 'door')!;
+    expect(door.sprite.srcs!.map((s) => s.match(/story5-(\d)_opendoor/)![1])).toEqual(['1', '2', '3', '3', '2', '1']);
+    const closed = scene.elements.find((e) => e.id === 'closed')!;
+    expect(closed.sprite.srcs).toEqual([`/img/no-trapped/escape/story5-4_closedoor_${d}.jpg`]);
+    expect(closed.keyframes[0]!.layer!).toBeGreaterThan(door.keyframes[0]!.layer!);
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    const fadeStart = closed.keyframes.filter((k) => k.opacity === 0).at(1)!.p;
+    const fadeEnd = closed.keyframes.find((k) => k.opacity === 1)!.p;
+    expect(vh(fadeEnd) - vh(fadeStart)).toBe(60);
+    // 開關門播完（回到 5-1）才開始淡入，暗燈關門蓋滿後開關門才消失
+    expect(fadeStart).toBeGreaterThanOrEqual(door.range![1]);
+    const doorGone = door.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
+    expect(doorGone).toBeCloseTo(fadeEnd, 3);
+    // 暗燈關門最後淡到黑（不是硬切）
+    const last = closed.keyframes.filter((k) => k.opacity !== undefined).at(-1)!;
+    expect(last.opacity).toBe(0);
+  });
+
+  it('字幕對到圖：鋼瓶標示在 5-3，關門從回到 5-1 到暗燈關門', () => {
+    const door = scene.elements.find((e) => e.id === 'door')!;
+    const [a, b] = door.range!;
+    const slot = (b - a) / 6;
+    // 5-3 是第 3、4 格
+    expect(ESCAPE_TEXT.labels.in[1]).toBeGreaterThanOrEqual(a + slot * 2);
+    expect(ESCAPE_TEXT.labels.out[0]).toBeLessThanOrEqual(a + slot * 4);
+    expect(ESCAPE_TEXT.closeDoor.in[0]).toBeGreaterThanOrEqual(a + slot * 5);
+    const closed = scene.elements.find((e) => e.id === 'closed')!;
+    expect(ESCAPE_TEXT.closeDoor.out[1]).toBeLessThanOrEqual(closed.keyframes.filter((k) => k.opacity === 1).at(-1)!.p);
   });
 
   it.each(scene.elements)('$id 的每一格素材都存在、格數一致', (el) => {
@@ -162,12 +245,16 @@ describe('escape 字幕', () => {
     for (const c of ESCAPE_CUES) expect(zh.escape[c], c).toBeTruthy();
   });
 
-  // Figma：6-3 沒有字幕
-  it('逃跑字幕在 6-2 → 6-3 交叉淡化開始前淡完', () => {
+  // 設計師回饋（1217）：逃跑字幕只放在 6-1，6-2、6-3 沒有字
+  it('逃跑字幕在 6-1 → 6-2 交叉淡化開始前淡完，且停留至少 100vh', () => {
     const run = escapeScene('pc').elements.find((e) => e.id === 'run')!;
     const [a, b] = run.range!;
-    const toThird = a + ((b - a) * 2) / 3;
-    expect(ESCAPE_TEXT.run.out[1]).toBeLessThanOrEqual(toThird - run.crossfade! / 2 + 1e-9);
+    const n = run.sprite.srcs!.length;
+    const files = run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1]);
+    const toSecond = a + ((b - a) * files.indexOf('2')) / n;
+    expect(ESCAPE_TEXT.run.out[1]).toBeLessThanOrEqual(toSecond - run.crossfade! / 2 + 1e-9);
+    const hold = (ESCAPE_TEXT.run.out[0] - ESCAPE_TEXT.run.in[1]) * (ESCAPE_TRACK_VH - 100);
+    expect(hold).toBeGreaterThanOrEqual(100 - 1e-6);
   });
 
   it('字幕依序出現、不重疊', () => {
@@ -184,6 +271,48 @@ describe('escape 載具與縮放', () => {
     expect(escapeDeviceOf(390)).toBe('mob');
     expect(escapeDeviceOf(768)).toBe('pad');
     expect(escapeDeviceOf(1280)).toBe('pc');
+  });
+
+  // 設計師回饋（1217）Mob「都是滿版、無邊框」：直拿手機設計畫布蓋滿舞台、上下不留黑邊；樓梯不疊上下緣漸層
+  it('Mob 滿版：直拿手機 cover 舞台，橫拿裁太多才退回 contain', () => {
+    const { design, fit, anchor, maxCrop, maxScale, elements } = escapeScene('mob');
+    for (const stage of [{ w: 390, h: 844 }, { w: 375, h: 667 }, { w: 430, h: 932 }, { w: 360, h: 780 }]) {
+      const t = fitTransform(design, stage, fit, anchor, maxCrop, maxScale);
+      expect(design.w * t.scale, `${stage.w}×${stage.h}`).toBeGreaterThanOrEqual(stage.w - 0.5);
+      expect(design.h * t.scale, `${stage.w}×${stage.h}`).toBeGreaterThanOrEqual(stage.h - 0.5);
+    }
+    const land = fitTransform(design, { w: 740, h: 360 }, fit, anchor, maxCrop, maxScale);
+    expect(design.h * land.scale).toBeLessThanOrEqual(360 + 0.5);
+    expect(elements.find((e) => e.id === 'stair')!.designFade).toBeUndefined();
+    // PC／Pad 不變
+    expect(escapeScene('pc').fit).toBe('contain');
+    expect(escapeScene('pad').fit).toBe('contain');
+  });
+
+  // 設計師回饋（1217）Pad 滴水長圖：同 PC 露出範圍、腳要踩在水面上、高度和其他步驟一樣（邏輯參考 PC）
+  it('Pad 樓梯照 PC 比例：露出段高 = 插畫格 × 720/550，長圖取素材同比例，在露出段裡往下看到底', () => {
+    const pc = escapeScene('pc');
+    const pad = escapeScene('pad');
+    const pcStair = pc.elements.find((e) => e.id === 'stair')!;
+    const stair = pad.elements.find((e) => e.id === 'stair')!;
+    const feet = pad.elements.find((e) => e.id === 'feet')!;
+    const H = pad.design.h;
+    // PC 露出整張畫布（不設 window）
+    expect(pcStair.designFade!.window).toBeUndefined();
+    const [w0, w1] = stair.designFade!.window!;
+    expect((w1 - w0) * H).toBeCloseTo((feet.sprite.cellH * pc.design.h) / 550, 0);
+    expect((w0 + w1) / 2).toBeCloseTo(0.5, 6);
+    // 長圖取素材的同一比例（PC 1337／1600，Pad 素材 1240×2600 → 620×1300）
+    expect(stair.sprite.cellH / 1300).toBeCloseTo(pcStair.sprite.cellH / 1600, 3);
+    const ys = stair.keyframes.filter((k) => k.y !== undefined).map((k) => k.y!);
+    expect(ys[0]).toBeCloseTo(w0, 6);
+    expect(ys.at(-1)! + stair.sprite.cellH / H).toBeCloseTo(w1, 6);
+    // 腳踩水時（樓梯已看到底）水面（素材 1240×2600 的第 1219 列 → 格內 609.5）落在腳的格子上半，靴底（格高 63%）在水面下
+    const water = ys.at(-1)! * H + (1219 / 2600) * 1300;
+    const feetTop = (H - feet.sprite.cellH) / 2;
+    expect(water).toBeGreaterThan(feetTop);
+    expect(water).toBeLessThan(feetTop + feet.sprite.cellH * 0.3);
+    expect(feetTop + feet.sprite.cellH * 0.63).toBeGreaterThan(water);
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {

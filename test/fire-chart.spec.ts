@@ -1,6 +1,21 @@
 // 02 重大火災 vs 殉職 pc 動畫：點數要和設計稿的數字一致
 import { describe, expect, it } from 'vitest';
-import { barX, buildFireDots, CHART, chartPan, DEATHS, FIRES, LAYOUTS, PERIODS, stateAt, YEARS } from '../app/utils/02.no-trapped/fireChart';
+import {
+  barX,
+  buildFireDots,
+  CHART,
+  chartPan,
+  DEATHS,
+  dotRectBox,
+  fireFieldGeometry,
+  FIRES,
+  LAYOUTS,
+  PERIODS,
+  stateAt,
+  visibleDotRects,
+  YEARS,
+} from '../app/utils/02.no-trapped/fireChart';
+import type { DotRect, FireDots } from '../app/utils/02.no-trapped/fireChart';
 
 describe('fireChart', () => {
   const dots = buildFireDots();
@@ -111,6 +126,129 @@ describe('fireChart LAYOUTS', () => {
     for (let g = 1; g <= YEARS.length; g += 0.5) {
       const front = L.chart.x + barX(0) + CHART.barW + (Math.min(g, YEARS.length) - 1) * CHART.barPitch - chartPan(L, g);
       expect(front).toBeLessThanOrEqual(L.frame.w - L.chart.x + 0.001);
+    }
+  });
+});
+
+// pad、mob 捲動卡頓：點陣改成「整片畫進離屏 canvas，每格 clip 幾個矩形貼上」。
+// 這裡驗證矩形範圍跟原本逐顆判斷的規則完全一樣（一顆一火災，不合併點）。
+describe('fireChart 點陣快取：看得到的點用矩形表示', () => {
+  const dots = buildFireDots();
+  const n = dots.x.length;
+  /** 原本 drawFireChart 逐顆的規則：true = 不畫 */
+  const hidden = (d: FireDots, i: number, removed: number, collapsed: number) => {
+    const sr = d.shrinkRank[i]!;
+    return sr >= 0 ? sr < removed : d.collapseRank[i]! < collapsed;
+  };
+  // 每顆點在第幾塊、第幾列、第幾欄
+  const blockOf = new Int32Array(n);
+  const rowOf = new Int32Array(n);
+  const colOf = new Int32Array(n);
+  dots.blocks.forEach((b, bi) => {
+    for (let k = 0; k < b.count; k++) {
+      blockOf[b.start + k] = bi;
+      rowOf[b.start + k] = Math.floor(k / 50);
+      colOf[b.start + k] = k % 50;
+    }
+  });
+  const inside = (rects: DotRect[], i: number) =>
+    rects.some((r) => r.block === blockOf[i] && rowOf[i]! >= r.r0 && rowOf[i]! < r.r1 && colOf[i]! >= r.c0 && colOf[i]! < r.c1);
+
+  /** 要驗的 (removed, collapsed)：整段時間軸實際會出現的值、全範圍等距取樣、塊與列的交界前後 */
+  const samples = (() => {
+    const set = new Set<string>();
+    const add = (removed: number, collapsed: number) => set.add(`${removed},${collapsed}`);
+    for (let p = 0; p <= 1; p += 0.0005) {
+      const s = stateAt(p);
+      add(Math.round(dots.removed * s.shrink), Math.round((dots.survivors - 1) * s.collapse));
+    }
+    for (let v = 0; v <= dots.removed; v += 37) add(v, 0);
+    for (let v = 0; v < dots.survivors; v += 37) add(dots.removed, v);
+    for (const b of dots.blocks) {
+      for (const d of [-51, -50, -49, -1, 0, 1, 49, 50, 51]) {
+        add(Math.min(Math.max(b.shrinkStart + d, 0), dots.removed), 0);
+        add(Math.min(Math.max(b.shrinkStart + b.count - b.keep + d, 0), dots.removed), 0);
+      }
+    }
+    for (const v of [0, 1, 49, 50, 51, 99, 100, 101, 9999, 10000, 10001, dots.survivors - 2, dots.survivors - 1]) add(dots.removed, v);
+    // 時間軸上不會同時發生（shrink 跑完才 collapse），一般情況也要對
+    for (const r of [0, 777, 5000, 12345]) for (const c of [1, 120, 4321, 9000]) add(r, c);
+    return [...set].map((s) => s.split(',').map(Number) as [number, number]);
+  })();
+
+  it('每個 (removed, collapsed) 下，矩形剛好框住看得到的點、不含任何消失的點與另外畫的 dots.keep', () => {
+    let maxRects = 0;
+    const bad: string[] = [];
+    for (const [removed, collapsed] of samples) {
+      const rects = visibleDotRects(dots, removed, collapsed);
+      maxRects = Math.max(maxRects, rects.length);
+      if (inside(rects, dots.keep)) bad.push(`removed=${removed} collapsed=${collapsed} keep`);
+      for (let i = 0; i < n; i++) {
+        if (i === dots.keep) continue;
+        if (hidden(dots, i, removed, collapsed) === inside(rects, i)) {
+          bad.push(`removed=${removed} collapsed=${collapsed} i=${i}`);
+          break;
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(samples.length).toBeGreaterThan(1000);
+    // 每塊最多兩段區間（左上那塊扣掉 dots.keep 再多一段）、每段最多三個矩形；實際時間軸上最多 11 個，遠少於逐顆的 3.5 萬個
+    expect(maxRects).toBeLessThanOrEqual(dots.blocks.length * 6);
+  });
+
+  it('消失順序：1 → 2 塊內由 k 大往 k 小連號；→ 3 塊內由下而上、每列由右而左遞增', () => {
+    let bad = 0;
+    for (const b of dots.blocks) {
+      for (let k = b.keep; k < b.count; k++) if (dots.shrinkRank[b.start + k] !== b.shrinkStart + (b.count - 1 - k)) bad++;
+      for (let k = 0; k < b.keep; k++) if (dots.shrinkRank[b.start + k] !== -1) bad++;
+      for (let j = 1; j < b.collapseRanks.length; j++) if (b.collapseRanks[j]! <= b.collapseRanks[j - 1]!) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+
+  // 裝置像素：舞台縮放 × dpr（dpr 上限 2；mob 375 寬約 0.906）
+  const pixelScales = [2, 1, 1.5, 2 * 0.906, 0.906, 0.75, 0.5];
+  const pixelSamples = samples.filter((_, j) => j % Math.ceil(samples.length / 14) === 0).concat([[0, 0], [dots.removed, 0], [dots.removed, dots.survivors - 1]]);
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：貼上的像素跟逐顆畫的像素一樣（離屏 canvas 座標）', (id) => {
+    const L = LAYOUTS[id];
+    for (const K of pixelScales) {
+      const g = fireFieldGeometry(L, dots, 1 / K);
+      const { w, h, n: size } = g;
+      const all = new Uint8Array(w * h);
+      const fill = (buf: Uint8Array, x: number, y: number, bw: number, bh: number) => {
+        for (let yy = y; yy < y + bh; yy++) buf.fill(1, yy * w + x, yy * w + x + bw);
+      };
+      for (let i = 0; i < n; i++) if (i !== dots.keep) fill(all, g.dx[i]!, g.dy[i]!, size, size);
+      // 點與點不重疊時（實際的縮放），逐顆檢查：看得到的點整顆在矩形內、消失的點完全碰不到矩形
+      let overlap = false;
+      for (let i = 1; i < n && !overlap; i++) {
+        if (blockOf[i] === blockOf[i - 1] && colOf[i]! > 0 && g.dx[i]! - g.dx[i - 1]! < size) overlap = true;
+        if (blockOf[i] === blockOf[i - 50] && rowOf[i]! > 0 && g.dy[i - 50]! - g.dy[i]! < size) overlap = true;
+      }
+      const bad: string[] = [];
+      for (const [removed, collapsed] of pixelSamples) {
+        const rects = visibleDotRects(dots, removed, collapsed);
+        const boxes = rects.map((r) => dotRectBox(g, dots, r));
+        const vis = new Uint8Array(w * h);
+        const cover = new Uint8Array(w * h);
+        for (const b of boxes) fill(cover, b.x, b.y, b.w, b.h);
+        for (let i = 0; i < n; i++) {
+          if (i === dots.keep) continue;
+          if (!hidden(dots, i, removed, collapsed)) fill(vis, g.dx[i]!, g.dy[i]!, size, size);
+          else if (!overlap) {
+            const [x, y] = [g.dx[i]!, g.dy[i]!];
+            if (boxes.some((b) => x < b.x + b.w && x + size > b.x && y < b.y + b.h && y + size > b.y))
+              bad.push(`K=${K} removed=${removed} collapsed=${collapsed} hidden i=${i}`);
+          }
+        }
+        let diff = 0;
+        for (let p = 0; p < w * h; p++) if ((all[p]! & cover[p]!) !== vis[p]!) diff++;
+        if (diff) bad.push(`K=${K} removed=${removed} collapsed=${collapsed} 差 ${diff} px`);
+      }
+      expect(bad, id).toEqual([]);
+      if (K >= 1) expect(overlap, `${id} K=${K}`).toBe(false);
     }
   });
 });

@@ -7,7 +7,7 @@
 // 中文字由 Figma 以替代字型顯示、英數字是 Inter，這裡用 $hero-inter（Inter 打頭、Noto Sans TC 補中文）重現；
 // 事件日期、人名、殉職日期、教訓用 Noto Sans TC Regular。
 // 英文稿：大多是 Inter，只有教訓文字是 Noto Sans TC。
-$hero-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+$hero-sans: $font-sans; // 中文頁 Noto Sans TC、英文頁 Noto Sans
 $hero-inter: Inter, $hero-sans;
 
 .sec-hero {

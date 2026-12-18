@@ -1,5 +1,5 @@
 // Hero「消防員之死」，原為 fire-story POC 的 C 版（paced）。設計見 architecture/archive/2026-10-22-fire-story-paced-design.md
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
@@ -8,11 +8,16 @@ import {
   HERO_SCROLL,
   HERO_SEQUENCE,
   HERO_TEXT,
+  HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
+  TITLE_AFTER_C4,
   heroScene,
   scrollT,
 } from '../app/utils/01.hero/scene';
 import type { Device } from '../app/utils/get-device';
+import { PaperScene } from '../app/utils/paper-scroll/scene';
+import { scrubTime } from '../app/utils/paper-scroll/video';
+import { readMp4 } from './helpers/mp4';
 
 const devices: Device[] = ['pc', 'pad', 'mob'];
 /** 只有 C4 依載具不同，其餘測試用 mob 版即可 */
@@ -24,10 +29,12 @@ const vh = (p: number) => Math.round(p * (HERO_TRACK_VH - 100) * 1000) / 1000;
 const seq = HERO_SEQUENCE;
 const [t1, t3] = seq.steps.map((s) => s.trigger) as [number, number];
 
-/** 所有文字（淡入淡出＋向上滾動）在畫面上的區間 */
+/** 所有文字（淡入淡出＋向上滾動＋標題影片）可能在畫面上的區間 */
 const textRanges: [string, number, number][] = [
   ...Object.entries(HERO_TEXT).map(([cue, r]) => [cue, r.in[0], r.out[1]] as [string, number, number]),
   ...Object.entries(HERO_SCROLL).map(([cue, [a, b]]) => [cue, a, b] as [string, number, number]),
+  // 標題不看捲動位置淡入，等 4-3 播完；4-3 在 T3 才觸發，所以最早在 T3 之後出現，到粉末化結束
+  ['title', t3, HERO_TITLE_SCRUB[1]],
 ];
 
 describe('hero 場景設定', () => {
@@ -92,13 +99,13 @@ describe('hero 區段比影片長', () => {
     expect(HERO_SCROLL.roll[1]).toBe(t3);
   });
 
-  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面
-  it('4-3 觸發後至少 40vh 標題才淡入', () => {
-    expect(vh(HERO_TEXT.title.in[0]) - vh(t3)).toBeGreaterThanOrEqual(40);
+  // 設計師回饋（1203）刪掉教訓文字卡，標題接在 4-3 後面；標題在 4-3 播完就淡入，先停在第一格（完整的字）一段才開始粉末化
+  it('4-3 觸發後至少 60vh 標題才開始粉末化', () => {
+    expect(vh(HERO_TITLE_SCRUB[0]) - vh(t3)).toBeGreaterThanOrEqual(60);
   });
 
   it('標題在跑道結束前退場完畢', () => {
-    expect(HERO_TEXT.title.out[1]).toBeLessThanOrEqual(1);
+    expect(HERO_TITLE_SCRUB[1]).toBeLessThanOrEqual(1);
   });
 });
 
@@ -195,22 +202,89 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
   });
 
-  // 火完全熄滅（4-3 播完）標題才出現；捲得快時 4-3 被捲動往前快轉，捲到標題淡入起點一定已播完，順滑回滑都會播
-  it('淡入完成後綁捲動播放到原本標題退場結束；等 4-3 播完才出現，4-3 最晚在標題淡入起點播完', () => {
+  // 火熄滅（4-3 播完）標題才出現；設計師回饋（1217）4-3 不綁捲動、一律原速播（沒有 push 快轉）
+  it('等 4-3 播完才出現（時間淡入），之後綁捲動播放到原本標題退場結束', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
-    expect(el.afterSequenceFade?.delayMs).toBe(0);
-    const c43 = scene.elements.find((e) => e.id === '4-3')!;
-    expect(c43.playback).toEqual({ mode: 'trigger', push: [t3, HERO_TEXT.title.in[0]] });
-    expect(el.playback).toEqual({ mode: 'scroll', range: [HERO_TEXT.title.in[1], HERO_TEXT.title.out[1]] });
-    expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(HERO_TEXT.title.in[1]);
+    expect(el.afterSequenceFade).toEqual({ delayMs: 0, durationMs: 400 });
+    expect(el.playback).toEqual({ mode: 'scroll', range: HERO_TITLE_SCRUB });
+    // 關鍵幀不擋：T3 起就是 1，出現與否只看序列（4-3 在 T3 觸發，之前不可能播完）
+    expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(t3);
+  });
+
+  // 4-3 最後約 0.6 秒火已熄、幾乎全黑：播到火熄滅就當播完，不讓停下來看的人對著全黑等
+  it.each(devices)('%s：4-3 原速播、不 push，在影片結束前（火熄滅時）就當播完', (d) => {
+    const c43 = heroScene(d).elements.find((e) => e.id === '4-3')!;
+    const pb = c43.playback;
+    if (pb?.mode !== 'trigger') throw new Error('4-3 應由序列觸發播放');
+    expect(pb.push).toBeUndefined();
+    const info = readMp4(readFileSync(resolve(__dirname, '../public', `.${c43.sprite.src}`)));
+    expect(pb.endAt).toBeGreaterThan(3.5);
+    expect(pb.endAt).toBeLessThan(info.duration / info.timescale);
+  });
+});
+
+describe('hero 標題在 4-3 播完後一定出現（不看捲動位置）', () => {
+  const titleEl = scene.elements.find((e) => e.id === 'title')!;
+  const c43Src = scene.elements.find((e) => e.id === '4-3')!.sprite.src;
+  /** 剛過 T3 就停住不捲：遠在粉末化（與 1217 前的淡入位置 T3 + 40vh）之前 */
+  const still = t3 + (HERO_TITLE_SCRUB[0] - t3) / 10;
+  const tick = (s: PaperScene, progress: number, nowMs: number) => s.update({ progress, scrollPx: 0, dtMs: 16, nowMs });
+
+  it('停在 T3 附近：4-3 播放中看不到，播完後 400ms 內淡入、停在第一格', () => {
+    // 沒有影片元素（node 沒有 video）：4-3 標成載入中時序列停在 playing，拿掉就當播完
+    const s = new PaperScene(scene, new Map());
+    s.pending.add(c43Src);
+    tick(s, still, 0);
+    tick(s, still, 3000);
+    expect(s.sequence).toMatchObject({ step: 1, phase: 'playing' });
+    expect(s.stateOf('title')?.opacity).toBe(0);
+    s.pending.delete(c43Src);
+    tick(s, still, 4000); // 播完
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('4-3')?.opacity).toBe(0); // 最後一段、fade 0：直接切到背景
+    tick(s, still, 4000 + TITLE_AFTER_C4.durationMs / 2);
+    expect(s.stateOf('title')?.opacity).toBeCloseTo(0.5);
+    tick(s, still, 4000 + TITLE_AFTER_C4.durationMs);
+    expect(s.stateOf('title')?.opacity).toBe(1);
+    // 還沒捲到粉末化：標題影片停在第一格（完整的字）
+    expect(scrubTime(HERO_TITLE_SCRUB, still, 5)).toBe(0);
+  });
+
+  it('捲回 T3 前：序列重置，標題隱藏；再往下捲 4-3 重播，播完才又出現', () => {
+    const s = new PaperScene(scene, new Map());
+    tick(s, still, 0);
+    tick(s, still, 16); // 沒有影片 → 播完
+    tick(s, still, 1000);
+    expect(s.stateOf('title')?.opacity).toBe(1);
+    tick(s, t3 - 0.001, 1016);
+    expect(s.sequence.step).toBe(0);
+    expect(s.stateOf('title')?.opacity).toBe(0);
+    s.pending.add(c43Src);
+    tick(s, still, 1032);
+    expect(s.sequence.phase).toBe('playing');
+    expect(s.stateOf('title')?.opacity).toBe(0);
+  });
+
+  it('減少動態：越過 T3 序列直接當播完，標題立刻完整顯示', () => {
+    const s = new PaperScene(scene, new Map());
+    s.reduceMotion = true;
+    s.pending.add(c43Src);
+    tick(s, still, 0);
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('4-3')?.opacity).toBe(0);
+    expect(s.stateOf('title')?.opacity).toBe(1);
+  });
+
+  it('T3 之前（序列還沒到 4-3）標題的關鍵幀就是 0', () => {
+    expect(titleEl.keyframes.filter((k) => k.opacity !== undefined && k.p < t3).every((k) => k.opacity === 0)).toBe(true);
   });
 });
 
 describe('hero 素材載入', () => {
-  // 2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
+  // 2-1（1217 起）、2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
   it.each([false, true])('mobCrop=%s：橫式幻燈片都 cover 舞台、檔案存在', (mobCrop) => {
-    for (const id of ['2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
+    for (const id of ['2-1', '2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6']) {
       const el = heroScene('mob', 'zh', mobCrop).elements.find((e) => e.id === id)!;
       expect(el.cover).toBe('stage');
       expect(el.sprite.src).toBe(`/img/hero/${id}${mobCrop ? '_mob' : ''}.jpg`);

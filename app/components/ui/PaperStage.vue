@@ -12,6 +12,11 @@ const props = withDefaults(
     lazy?: boolean;
     /** GA section_view：捲動進度到 at（0–1）時回報 term（見 useGaViewAt） */
     gaView?: { term: string; at: number };
+    /**
+     * 除錯用 trigger line（debug 時才顯示，類似 ScrollTrigger markers）：畫面正中間一條固定參考線，
+     * 跑道上在進度 p 的位置各一條標記線，兩線重疊時捲動進度正好是 p
+     */
+    markers?: { p: number; label: string }[];
   }>(),
   {
     trackVh: 600,
@@ -49,9 +54,21 @@ const overlayStyle = computed(() => {
 
 <template>
   <div ref="track" class="paper-stage" :style="{ '--paper-track': trackVh }">
+    <template v-if="debug && markers?.length">
+      <!-- 捲動距離 = 跑道 − 舞台（同 usePaperScene）；標記放在 p × 捲動距離 + 半個舞台，捲到 p 時正好在畫面正中間 -->
+      <div
+        v-for="m in markers"
+        :key="m.label"
+        class="paper-stage__marker"
+        :style="{ '--p': m.p }"
+      >
+        <span>{{ m.label }}（p {{ m.p.toFixed(3) }}）</span>
+      </div>
+    </template>
     <div ref="stage" class="paper-stage__stage">
       <canvas ref="canvas" class="paper-stage__canvas" />
       <div class="paper-stage__overlay" :style="overlayStyle"><slot :progress="progress" :sequence="sequence" /></div>
+      <div v-if="debug && markers?.length" class="paper-stage__marker-ref"><span>trigger line</span></div>
       <div
         v-if="debug && showSafe && viewport"
         class="paper-stage__safe"
@@ -96,6 +113,45 @@ const overlayStyle = computed(() => {
     position: absolute;
     container-type: size;
     pointer-events: none;
+  }
+
+  // 除錯 trigger line：跑道上的標記線（綠）與畫面正中間的參考線（洋紅）
+  &__marker,
+  &__marker-ref {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      right: 8px;
+      bottom: 2px;
+      padding: 1px 4px;
+      font: 12px/1.4 monospace;
+      color: #000;
+    }
+  }
+
+  &__marker {
+    top: calc(var(--p) * (100% - 100lvh) + 50lvh);
+    border-top: 2px solid #00e676;
+
+    span {
+      background: #00e676;
+    }
+  }
+
+  &__marker-ref {
+    top: 50%;
+    border-top: 2px dashed #ff00d4;
+
+    span {
+      right: auto;
+      left: 8px;
+      background: #ff00d4;
+    }
   }
 
   // 安全區（網址列出現時也看得到的高度）底線

@@ -14,6 +14,7 @@ import {
   chartPan,
   clamp01,
   countsAt,
+  createFireField,
   deathH,
   DEATHS,
   drawFireChart,
@@ -26,7 +27,11 @@ import {
   TRACK_VH,
   YEARS,
 } from "~/utils/02.no-trapped/fireChart";
-import type { FireDots, LayoutId } from "~/utils/02.no-trapped/fireChart";
+import type {
+  FireDots,
+  FireField,
+  LayoutId,
+} from "~/utils/02.no-trapped/fireChart";
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from "~/utils/constants";
 import { watchViewport } from "~/utils/paper-scroll/viewport";
 import "./NoTrappedFireChart.scss";
@@ -152,13 +157,22 @@ function measure() {
     canvas.value.width = cw;
     canvas.value.height = ch;
     drawnKey = "";
+    field = null;
+    fieldKey = "";
   }
   schedule();
 }
 
 let raf = 0;
-/** 上次畫的版面與 canvas 用到的狀態；舞台淡入、停留時 pos 在變但點陣不變，不必重建 3.5 萬個點的 path */
+/** 上次畫的版面與 canvas 用到的狀態；舞台淡入、停留時 pos 在變但點陣不變，不必重畫 */
 let drawnKey = "";
+/**
+ * 點陣快取：整片火災點先畫進離屏 canvas，每格只 clip 幾個矩形貼上（pad、mob 逐顆畫 3.5 萬個點會卡頓）。
+ * 依 layout 與 px（舞台縮放 × dpr）建立，任一個變了就重建；點陣收完（collapse = 1）之後用不到，也就不建。
+ */
+let field: FireField | null = null;
+/** 上次嘗試建快取的 layout|px；建不起來（拿不到 2d context）時不每格重試，直接逐顆畫 */
+let fieldKey = "";
 function draw() {
   raf = 0;
   const ctx = canvas.value?.getContext("2d");
@@ -168,9 +182,17 @@ function draw() {
   if (key === drawnKey) return;
   drawnKey = key;
   const k = scale.value * dpr;
+  const px = 1 / k;
+  const wantKey = `${layoutId.value}|${px}`;
+  if (s.collapse < 1 && fieldKey !== wantKey) {
+    fieldKey = wantKey;
+    field = createFireField(L.value, dots, px, () =>
+      document.createElement("canvas"),
+    );
+  }
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.clearRect(0, 0, L.value.frame.w, L.value.frame.h);
-  drawFireChart(ctx, L.value, dots, state.value, 1 / k);
+  drawFireChart(ctx, L.value, dots, state.value, px, field);
 }
 function schedule() {
   if (!raf) raf = requestAnimationFrame(draw);

@@ -2,10 +2,10 @@
 // draw() 依圖層排序後畫到 canvas。所有狀態都是進度的函數，往回捲自然可逆。
 import { Composer } from './compose';
 import { designFadeStops } from './edge-mask';
-import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward } from './frame';
+import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeBlend } from './frame';
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
-import type { ClipConfig, ElementConfig, SceneConfig, SpriteConfig } from './types';
+import type { ClipConfig, ElementConfig, PlaybackConfig, SceneConfig, SpriteConfig } from './types';
 import { applySequenceEvent, releaseVideo, syncVideo, videoEnded } from './video';
 import type { ComposeLayer } from './compose';
 import { fitTransform, type CoverTransform } from './viewport';
@@ -85,9 +85,17 @@ export function nextFrame(rt: ElementRuntime, cfg: ElementConfig, input: TickInp
     case 'hold':
       return loopIndex(cfg.holdFrame ?? 0, frames, 'clamp');
     case 'time': {
+      rt.mix = 0;
       if (reduceMotion) return 0;
-      const fps = sampleNumber(cfg.keyframes, 'fps', input.progress, cfg.fps ?? 8);
+      const xf = cfg.timeCrossfade;
+      const fps = xf ? 1000 / (xf.holdMs + xf.fadeMs) : sampleNumber(cfg.keyframes, 'fps', input.progress, cfg.fps ?? 8);
       rt.acc = advanceTime(rt.acc, input.dtMs, fps);
+      if (xf) {
+        const b = timeBlend(rt.acc + rt.phase, frames, loop, xf.holdMs / (xf.holdMs + xf.fadeMs));
+        rt.next = b.next;
+        rt.mix = b.mix;
+        return b.frame;
+      }
       return loopIndex(Math.floor(rt.acc + rt.phase), frames, loop);
     }
     case 'scroll': {
@@ -206,8 +214,8 @@ export class PaperScene {
   readonly pending = new Set<string>();
   private resolved = new Map<string, Resolved>();
   private srcOf: Map<string, string>;
-  /** trigger 影片的 push 終點：捲過就當播完 */
-  private pushEndOf: Map<string, number>;
+  /** trigger 影片的播放設定：push 終點（捲過就當播完）、endAt（播到這裡就當播完） */
+  private triggerOf: Map<string, Extract<PlaybackConfig, { mode: 'trigger' }>>;
   private composer = new Composer();
   /** 以下都是每幀重複使用的容器，免得每幀配置新物件 */
   private seqOpacity = new Map<string, number>();
@@ -223,9 +231,7 @@ export class PaperScene {
     private strips: Map<string, LoadedStrip>,
   ) {
     this.srcOf = new Map(config.elements.map((e) => [e.id, e.sprite.src]));
-    this.pushEndOf = new Map(
-      config.elements.flatMap((e) => (e.playback?.mode === 'trigger' && e.playback.push ? [[e.id, e.playback.push[1]]] : [])),
-    );
+    this.triggerOf = new Map(config.elements.flatMap((e) => (e.playback?.mode === 'trigger' ? [[e.id, e.playback]] : [])));
     this.runtimes = config.elements.map((e) => ({
       config: e,
       acc: 0,
@@ -296,12 +302,13 @@ export class PaperScene {
       now,
       // 找不到影片（載入失敗）就當播完；有影片則連同「進區後經過的時間」一起判斷，play() 被拒絕也不會卡在 playing
       ended: (id) => {
+        const trigger = this.triggerOf.get(id);
         // 捲過 push 終點：影片已被快轉到結尾（還在載入的也一樣跳過），序列往下走
-        if (input.progress >= (this.pushEndOf.get(id) ?? Infinity)) return true;
+        if (input.progress >= (trigger?.push?.[1] ?? Infinity)) return true;
         const src = this.srcOf.get(id);
         if (src && this.pending.has(src)) return false;
         const v = this.videoOf(id);
-        return !v || videoEnded(v, now - this.sequence.since);
+        return !v || videoEnded(v, now - this.sequence.since, trigger?.endAt);
       },
       reduceMotion: this.reduceMotion,
     });
@@ -436,6 +443,12 @@ export class PaperScene {
         continue;
       }
       enterDesign();
+      const win = r.cfg.designFade?.window;
+      if (win) {
+        ctx.beginPath();
+        ctx.rect(0, win[0] * design.h, design.w, (win[1] - win[0]) * design.h);
+        ctx.clip();
+      }
       if (clip) {
         ctx.beginPath();
         ctx.rect(clip.x, clip.y, clip.w, clip.h);
@@ -519,8 +532,11 @@ export class PaperScene {
     ctx.translate(t.offsetX, t.offsetY);
     ctx.scale(t.scale, t.scale);
     ctx.globalAlpha = opacity;
-    if (fade.top) band(0, fade.top * h);
-    if (fade.bottom) band(h, h - fade.bottom * h);
+    const [w0, w1] = fade.window ?? [0, 1];
+    const top = w0 * h;
+    const bottom = w1 * h;
+    if (fade.top) band(top, top + fade.top * (bottom - top));
+    if (fade.bottom) band(bottom, bottom - fade.bottom * (bottom - top));
     ctx.restore();
   }
 

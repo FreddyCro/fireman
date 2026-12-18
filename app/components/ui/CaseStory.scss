@@ -6,8 +6,10 @@
 // 日期 Serif Bold 18/40（中文 pad、pc 18/35）、標題 Serif Bold 30/40（中文 pad、pc 35/45），字距 10%；
 // 內文 Light 16/25 字距 10% 靠左（中文 pad、mob 是 Inter，pc 是 Noto Sans TC）、重點 Medium；
 // 文件標題 Sans Light 16/35（兩行版 16/25），英文靠左字距 0。
-$serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
-$sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+// 字型（設計師回饋 1217，英數字優先用英文字型）：日期、標題 $font-title（EB Garamond＋Noto Serif TC），
+// 內文、文件標題 $font-body（Noto Sans＋Noto Sans TC），三案中英文一致（見 assets/styles/fonts.scss）。
+// 沒指定字型的圖說、翻譯框、步驟標題、溫度標籤沿用 body 的 $font-sans（英文頁也是 Noto Sans）。
+// 英文日期、標題 SemiBold 600：EN pc 稿（2464-1396）換 EB Garamond 時的設定；pad、其他案例的稿還沒更新，先一致用 600。
 // 設計稿把中文字設成 Inter 時，中文由 Figma 以替代字型顯示、英數字是 Inter：Inter 打頭、Noto Sans TC 補中文來重現
 $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 $text: #f0f0f0;
@@ -121,12 +123,17 @@ $ease: 0.3s ease;
 
   &__date {
     margin: 0;
-    font-family: $serif;
+    font-family: $font-title;
     font-size: 18px;
     font-weight: 700;
     line-height: 40px;
     letter-spacing: 0; // 設計師 1208 回饋：三案中英文年份、標題字距一律 0%
     color: #f5f5f5;
+
+    // 英文稿改 EB Garamond 後用 SemiBold 600（EN pc 2464-1396）
+    &:lang(en) {
+      font-weight: 600;
+    }
 
     @include rwd-min('tablet') {
       &:lang(zh) {
@@ -161,12 +168,17 @@ $ease: 0.3s ease;
     display: flex;
     flex-direction: column;
     margin: 0 0 20px;
-    font-family: $serif;
+    font-family: $font-title;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
     letter-spacing: 0; // 同 __date
     color: #f5f5f5;
+
+    // 英文同 __date 用 SemiBold 600
+    &:lang(en) {
+      font-weight: 600;
+    }
 
     // 中文 pad、pc 35/45；英文三載具都 30/40
     @include rwd-min('tablet') {
@@ -183,7 +195,7 @@ $ease: 0.3s ease;
       }
     }
 
-    // 02 台中：英文行高 mob 40、pad 45、pc 43
+    // 02 台中：英文行高 mob 40、pad 45、pc 43；pc 稿換 EB Garamond 後字級 40（EN pc 2464-1396）
     .case-story--taichung & {
       &:lang(en) {
         @include rwd-min('tablet') {
@@ -191,6 +203,7 @@ $ease: 0.3s ease;
         }
 
         @include rwd-min('pc') {
+          font-size: 40px;
           line-height: 43px;
         }
       }
@@ -199,6 +212,7 @@ $ease: 0.3s ease;
 
   &__body {
     margin: 0;
+    font-family: $font-body;
     font-size: 16px;
     font-weight: 300;
     line-height: 25px;
@@ -210,41 +224,19 @@ $ease: 0.3s ease;
     &:lang(en) {
       letter-spacing: 0;
     }
-
-    // 中文 pad、mob 稿設成 Inter（數字、英文是 Inter 字形），pc 稿是 Noto Sans TC
-    &:lang(zh) {
-      font-family: $inter;
-
-      @include rwd-min('pc') {
-        font-family: $sans;
-      }
-    }
-
-    // 02 台中：中英文三載具都 Inter Light
-    .case-story--taichung & {
-      font-family: $inter;
-    }
   }
 
   &__em {
     font-weight: 500;
     color: $text;
-
-    // 02 台中：中文 pc 稿改橘色（英文 pc 稿仍是 #f0f0f0）
-    .case-story--taichung & {
-      @include rwd-min('pc') {
-        &:lang(zh) {
-          color: $orange;
-        }
-      }
-    }
+    // 02 台中中文原本 pc 改橘色強調；設計師回饋（1218）拿掉強調，文案也去掉 **，整段內文統一 #f5f5f5
   }
 
   &__count {
     display: block;
   }
 
-  // 殉職人數 SVG 照原尺寸（pc 約 268 寬、pad 174、mob 165），窄螢幕不超出欄寬
+  // 殉職人數圖（2 倍 PNG，2x 描述）照原稿尺寸顯示，窄螢幕不超出欄寬
   &__count-img {
     display: block;
     max-width: 100%;
@@ -311,6 +303,7 @@ $ease: 0.3s ease;
   &__doc-title {
     margin: 0;
     padding-bottom: 5px;
+    font-family: $font-body;
     font-size: 16px;
     font-weight: 300;
     line-height: 35px;

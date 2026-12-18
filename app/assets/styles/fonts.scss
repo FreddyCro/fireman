@@ -1,0 +1,27 @@
+// ── 字型 ────────────────────────────────────────────────────────────
+// 設計師回饋（1217）：英文與數字改用英文字型（中文字型的英文標點、空格太寬，排版怪），英數字優先顯示英文字型。
+//   標題：EB Garamond　內文：Noto Sans
+// 做法：英文字型排在中文字型前面。Google Fonts 的英文字型只含拉丁字（依 unicode-range 切片），
+// 中文字、全形標點不在範圍內，自動落到後面的中文字型；英文、數字、半形標點則用英文字型。
+// 字型在 nuxt.config.ts 的 Google Fonts 連結載入。
+//
+// 注意：EB Garamond 預設是舊式數字（3、4、5、7、9 會往下掉），數字要對齊時加 font-variant-numeric: lining-nums。
+
+/** 中文黑體（原本的內文） */
+$font-tc-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+/** 中文明體（原本的標題、部分內文） */
+$font-tc-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+
+/** 內文：英數字 Noto Sans，中文 Noto Sans TC */
+$font-body: 'Noto Sans', $font-tc-sans;
+/** 標題：英數字 EB Garamond，中文 Noto Serif TC */
+$font-title: 'EB Garamond', $font-tc-serif;
+
+// 全站黑體／明體（設計師回饋：英文版逗號、引號後空格過大）：中文頁維持中文字型，
+// 英文頁（:root:lang(en)）換成上面的 $font-body / $font-title，英文字型打頭。
+// CSS 變數定義在 base.scss；案例區（ui/CaseStory.scss）中英文都直接用 $font-body / $font-title。
+// Inter 打頭的字型組（hero、逃生圖說、圖表）不受影響，Inter 本身就是英文字型。
+/** 黑體：中文頁 Noto Sans TC，英文頁 Noto Sans */
+$font-sans: var(--font-sans);
+/** 明體：中文頁 Noto Serif TC，英文頁 EB Garamond */
+$font-serif: var(--font-serif);

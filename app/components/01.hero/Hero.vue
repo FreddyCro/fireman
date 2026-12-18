@@ -4,6 +4,7 @@ import { deviceOfWidth, type Device } from '~/utils/get-device';
 import { webpOf } from '~/utils/webp';
 import {
   HERO_FIRST_IMAGE,
+  HERO_SEQUENCE,
   HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
   c4Mid,
@@ -51,6 +52,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 
 // 除錯面板在手機上會蓋住半個畫面，網址加 ?debug 才開；prerender 時不知道 query，掛載後才判斷以免 hydration 不一致
 const debug = ref(false);
+// ?debug 時的 trigger line：標題在 4-3 播完後依時間淡入（不看捲動），粉末化動態綁捲動 HERO_TITLE_SCRUB
+const debugMarkers = [
+  { p: HERO_SEQUENCE.steps[1]!.trigger, label: '4-3 觸發（播完後標題淡入）' },
+  { p: HERO_TITLE_SCRUB[0], label: '標題動態開始' },
+  { p: HERO_TITLE_SCRUB[1], label: '標題動態結束' },
+];
 onMounted(() => {
   debug.value = new URLSearchParams(location.search).has('debug');
 });
@@ -74,13 +81,14 @@ const fadeStyle = (cue: HeroCue, p: number) => {
 
 <template>
   <section id="hero" class="sec-hero">
-    <!-- GA：標題影片淡入完成（HERO_TITLE_SCRUB 起點）才算看到標題 -->
+    <!-- GA：捲到標題影片開始粉末化（HERO_TITLE_SCRUB 起點）才算看到標題；標題本身在 4-3 播完時就依時間淡入，可能更早出現 -->
     <PaperStage
       :key="`${device}-${mobCrop}`"
       :scene="scene"
       :track-vh="HERO_TRACK_VH"
       :debug="debug"
       :ga-view="{ term: 'hero_title', at: HERO_TITLE_SCRUB[0] }"
+      :markers="debugMarkers"
     >
       <template #default="{ progress, sequence }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">

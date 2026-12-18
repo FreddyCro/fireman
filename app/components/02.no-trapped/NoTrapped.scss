@@ -1,7 +1,7 @@
 // 02 無人受困的火場：section 根樣式與內文版面。案例版面在 ui/CaseStory.scss，圖表在 NoTrappedFireChart.scss。
 // 設計稿：內文欄 mob 362 寬（414 − 26×2）、pad 530 寬置中（導言、受訪者卡、應變順序、__text--wide 為 620）、pc 620 寬置中；
 // 內文 18/36、色 #f0f0f0；圖說 15/22。
-$serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+$serif: $font-serif; // 中文頁 Noto Serif TC、英文頁 EB Garamond（見 assets/styles/fonts.scss）
 $text: #f0f0f0;
 $column: 620px;
 
@@ -162,7 +162,9 @@ $column: 620px;
     line-height: 25px;
     text-align: justify;
 
+    // 英文左右對齊會把字間空格撐大，改靠左
     &:lang(en) {
+      text-align: left;
       line-height: 20px;
 
       @include rwd-min('pc') {
@@ -196,8 +198,8 @@ $column: 620px;
   // 寬度與行距照各載具稿；英文圖較寬（491 框），所以另一組寬度
   // 已知差異（低優先，未處理）：設計註記「三項文字 PC PAD MOB 尺寸比例不同會出三個尺寸」，
   // 稿上 n0301～n0303 是 pc 369×100／370×95／370×107、pad 314×80／314×81／314×95、mob 271×70／271×67／271×82；
-  // 這裡只用一套 priority-N.svg 等比縮放，寬度對、高度差約 2～5%（mob 第 1 項 70 → 約 73）。
-  // 要修：從 Figma 匯出 pad、mob 版 SVG，比照 BlurTitle 用 <picture> 依斷點切換；英文是否也出三尺寸待問設計。
+  // 中文 pad／mob 只用一套 priority-N.svg 等比縮放，寬度對、高度差約 2～5%（mob 第 1 項 70 → 約 73）。
+  // 要修：請設計出中文 pad、mob 版，放進 locales 的 img.pad／img.mob 即可（英文 1217 已交三尺寸 PNG）。
   &__priorities-list {
     display: flex;
     flex-direction: column;

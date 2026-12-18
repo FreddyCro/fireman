@@ -50,12 +50,14 @@ export interface SpriteConfig {
  * 影片播放方式：scroll 依進度區間 scrub（素材需逐格 keyframe）；loop 依時鐘循環播放，看不到時暫停；
  * trigger 由場景的 sequence 控制播放與重置（見 sequence.ts）。
  * trigger 的 push：播放中捲得比影片快時，依捲動在區間內的位置往前快轉（只往前），捲到區間終點必定播完——
- * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過
+ * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過。
+ * trigger 的 endAt（秒）：播到這裡序列就當播完、往下走（影片尾段是不需要等的空白，例：火熄滅後的全黑）；
+ * 影片本身照播到底，但畫面已交給 then（沒有 then 的最後一段淡到背景）。進區後的時間保險也改以 endAt 算（見 video.ts videoEnded）
  */
 export type PlaybackConfig =
   | { mode: 'scroll'; range: [number, number] }
   | { mode: 'loop' }
-  | { mode: 'trigger'; push?: [number, number] };
+  | { mode: 'trigger'; push?: [number, number]; endAt?: number };
 
 /** 序列的一段：捲動進度正向越過 trigger 時從頭播放 play，播完接 then（通常是 loop 影片）；沒有 then 就淡到背景 */
 export interface SequenceStep {
@@ -93,6 +95,11 @@ export interface ElementConfig {
   /** time 模式 */
   fps?: number;
   phase?: number | 'random';
+  /**
+   * time 模式的逐格交叉淡化（幻燈片淡入淡出）：每格完整停 holdMs，再用 fadeMs 淡到下一格（smoothstep）。
+   * 設了就取代 fps（一格的週期 = holdMs + fadeMs）；淡化期間每幀重新合成
+   */
+  timeCrossfade?: { holdMs: number; fadeMs: number };
   /** scroll 模式：二選一。pxPerFrame 每捲 N px 換一格；range 把進度區間平均分給各格 */
   pxPerFrame?: number;
   range?: [number, number];
@@ -134,8 +141,11 @@ export interface ElementConfig {
    * contain 會把元素裁在設計畫布裡：比畫布高的長圖（例：超哥樓梯往下看）在舞台比設計比例高時，
    * 上下會被裁出一刀硬邊。edgeMask 跟著圖走、管不到這一刀，所以另外在畫布邊上疊一層底色漸層。
    * 漸層畫在這個元素之上、之後的元素之下，不透明度跟元素一樣。
+   * window：只露出設計畫布上的一段 [上, 下]（設計畫布高的比例），元素裁在這段裡、漸層畫在這段的上下緣，
+   * top／bottom 改成這段高度的比例；省略 = 整張畫布。
+   * 用在設計畫布比其他段落高很多的載具（例：Pad 直式畫布 1024 高，樓梯照 PC「畫布高 ÷ 插畫高」的比例只露出中間一段）
    */
-  designFade?: { top?: number; bottom?: number };
+  designFade?: { top?: number; bottom?: number; window?: [number, number] };
   keyframes: Keyframe[];
   triggers?: Trigger[];
 }

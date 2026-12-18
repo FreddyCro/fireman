@@ -160,7 +160,48 @@ $red: #ca2528;
     // 透明度設在子元素：區塊本身半透明（或加 transform）會自成一層，火焰影片的 screen 碰不到後面，黑底會整塊露出來
     > * {
       flex-shrink: 0;
-      opacity: var(--finale-in);
+    }
+  }
+
+  // 導購文字：火球點著後依時間差淡入（標題 → 內文 → 訂閱按鈕，時間見 collage.ts SUPPORT_REVEAL）；離開導購時直接淡掉、不等
+  &__title,
+  &__body,
+  &__cta {
+    opacity: 0;
+  }
+
+  &__title,
+  &__body {
+    transition: opacity 0.3s ease;
+  }
+
+  &__track--support &__title {
+    opacity: 1;
+    transition: opacity var(--reveal-fade) ease var(--reveal-d1);
+  }
+
+  &__track--support &__body {
+    opacity: 1;
+    transition: opacity var(--reveal-fade) ease var(--reveal-d2);
+  }
+
+  &__track--support &__cta {
+    opacity: 1;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      opacity var(--reveal-fade) ease var(--reveal-d3);
+  }
+
+  // 減少動態：導購出現時文字直接顯示，不做時間差
+  @media (prefers-reduced-motion: reduce) {
+    &__title,
+    &__body,
+    &__cta,
+    &__track--support &__title,
+    &__track--support &__body,
+    &__track--support &__cta {
+      transition: none;
     }
   }
 
@@ -176,6 +217,11 @@ $red: #ca2528;
     margin: -190px -21px -19px;
     mix-blend-mode: screen;
     pointer-events: none;
+
+    // 減少動態：不播影片，封面圖跟著捲動淡入
+    @media (prefers-reduced-motion: reduce) {
+      opacity: var(--finale-in);
+    }
   }
 
   &__title {
@@ -225,7 +271,8 @@ $red: #ca2528;
     border-radius: 999px;
     transition:
       background 0.2s ease,
-      border-color 0.2s ease;
+      border-color 0.2s ease,
+      opacity 0.3s ease;
 
     &:hover,
     &:focus-visible {

@@ -59,7 +59,7 @@
         "台中大雅工廠火災",
         "無人受困仍派員入內"
       ],
-      "body": "凌晨1點45分，台中大雅一處違建工廠起火燃燒，**工廠無人受困**，然而2位消防員被小隊長指派持熱顯像儀進場尋找火源，不料10分鐘後火勢全面燃燒，2人最終不幸殉職。",
+      "body": "凌晨1點45分，台中大雅一處違建工廠起火燃燒，工廠無人受困，然而2位消防員被小隊長指派持熱顯像儀進場尋找火源，不料10分鐘後火勢全面燃燒，2人最終不幸殉職。",
       "_countSvg": "殉職人數圖的檔名主幹，元件補 _pad／_mob.svg、pc 補 _pc.png",
       "countSvg": "/img/no-trapped/number0105",
       "countAlt": "2人殉職",
@@ -99,21 +99,33 @@
     "alt": "張賢龢博士受訪照"
   },
   "priorities": {
-    "_priorities": "svg 是外框化的正式稿（數字＋中文＋英文副標都在圖裡），三張共用同一座標框；title / sub 只用於 alt",
+    "_priorities": "每項依載具給圖：外框化的正式稿（數字＋中文＋英文副標都在圖裡），三張共用同一座標框；pc 是 2 倍 PNG、pad／mob 是 SVG。title / sub 只用於 alt",
     "lead": "張博士受訪指出，美國的3項災害應變順序(Priorities)：",
     "items": [
       {
-        "svg": "/img/no-trapped/priority-1.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-1_pc.png",
+          "pad": "/img/no-trapped/priority-1.svg",
+          "mob": "/img/no-trapped/priority-1.svg"
+        },
         "title": "人命安全為先",
         "sub": "Life Safety"
       },
       {
-        "svg": "/img/no-trapped/priority-2.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-2_pc.png",
+          "pad": "/img/no-trapped/priority-2.svg",
+          "mob": "/img/no-trapped/priority-2.svg"
+        },
         "title": "穩定災害情勢",
         "sub": "Incident Stability"
       },
       {
-        "svg": "/img/no-trapped/priority-3.svg",
+        "img": {
+          "pc": "/img/no-trapped/priority-3_pc.png",
+          "pad": "/img/no-trapped/priority-3.svg",
+          "mob": "/img/no-trapped/priority-3.svg"
+        },
         "title": "搶救財物",
         "sub": "Property Conservation"
       }

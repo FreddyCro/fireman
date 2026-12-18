@@ -4,8 +4,9 @@
 @use '../../assets/styles/mixins' as *;
 
 // ── 字型 ──
-$mp-sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-$mp-serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+// 中文頁 Noto Sans TC / Noto Serif TC，英文頁 Noto Sans / EB Garamond（見 assets/styles/fonts.scss）
+$mp-sans: $font-sans;
+$mp-serif: $font-serif;
 
 // ── 顏色 ──
 $mp-text: #f0f0f0;

@@ -180,9 +180,12 @@ onBeforeUnmount(() => {
             </p>
           </div>
           <picture ref="countEl" class="case-story__count" :class="{ 'case-story__count--shown': countShown[0] }">
-            <source :media="MQ_MOB" :srcset="assetUrl(`${copy.countSvg}_mob.svg`)" />
-            <source :media="MQ_PAD" :srcset="assetUrl(`${copy.countSvg}_pad.svg`)" />
-            <!-- pc 是 2 倍 PNG（1210 交件，SVG 文字在 pc 渲染不理想），用 2x 描述讓顯示尺寸＝原稿 -->
+            <!--
+              三載具都是 2 倍 PNG（pc 1210、pad／mob 1217 交件取代 SVG；countSvg 沿用舊 key 名，值是不含裝置後綴的主幹），
+              用 2x 描述讓顯示尺寸＝原稿
+            -->
+            <source :media="MQ_MOB" :srcset="`${assetUrl(`${copy.countSvg}_mob.png`)} 2x`" />
+            <source :media="MQ_PAD" :srcset="`${assetUrl(`${copy.countSvg}_pad.png`)} 2x`" />
             <img
               class="case-story__count-img"
               :src="assetUrl(`${copy.countSvg}_pc.png`)"

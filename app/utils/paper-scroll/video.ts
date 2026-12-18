@@ -66,9 +66,11 @@ const FALLBACK_DURATION_S = 5;
 /**
  * 原速播到底了。elapsedMs 是進區後經過的時間：play() 被瀏覽器拒絕或解碼卡住時影片會停在第 0 格，
  * 超過「片長 + 1 秒」就當播完，序列才不會永遠卡在 playing。
+ * endAt（秒，見 PlaybackConfig trigger）：播到這裡就算播完，時間保險的片長也改用它（比片長短才算數）
  */
-export function videoEnded(video: HTMLVideoElement, elapsedMs: number): boolean {
+export function videoEnded(video: HTMLVideoElement, elapsedMs: number, endAt?: number): boolean {
   const duration = Number.isFinite(video.duration) ? video.duration : FALLBACK_DURATION_S;
   if (video.ended || (Number.isFinite(video.duration) && video.currentTime >= duration - 0.05)) return true;
-  return elapsedMs > duration * 1000 + 1000;
+  if (endAt !== undefined && video.currentTime >= endAt) return true;
+  return elapsedMs > Math.min(duration, endAt ?? Infinity) * 1000 + 1000;
 }
