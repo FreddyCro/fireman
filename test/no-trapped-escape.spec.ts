@@ -51,11 +51,11 @@ describe.each(devices)('escape 場景（%s）', (d) => {
   });
 
   // 設計師回饋（1217）：火燒工廠、水簾洞的輪播改幻燈片淡入淡出、放慢；最後的工廠大火不改（6 fps 硬切）。
-  // 水簾洞的腳也一樣（使用者 2026-12-17 確認，原本綁捲動播一次）
-  it('火燒工廠、水簾洞與腳輪播淡入淡出（停 0.6 秒＋淡 0.4 秒），工廠大火維持硬切', () => {
+  // 腳不輪播（設計師回饋 1218），捲動播一次，由上面「播一次」的測試涵蓋
+  it('火燒工廠、水簾洞輪播淡入淡出（停 0.6 秒＋淡 0.4 秒），工廠大火維持硬切', () => {
     const loops = scene.elements.filter((e) => e.frameMode === 'time');
-    expect(loops.map((e) => e.id)).toEqual(['fire', 'stair', 'feet', 'burn']);
-    for (const id of ['fire', 'stair', 'feet']) {
+    expect(loops.map((e) => e.id)).toEqual(['fire', 'stair', 'burn']);
+    for (const id of ['fire', 'stair']) {
       const e = loops.find((x) => x.id === id)!;
       expect(e.timeCrossfade, id).toEqual({ holdMs: 600, fadeMs: 400 });
       expect(e.fps, id).toBeUndefined();

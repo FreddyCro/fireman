@@ -229,15 +229,7 @@ $ease: 0.3s ease;
   &__em {
     font-weight: 500;
     color: $text;
-
-    // 02 台中：中文 pc 稿改橘色（英文 pc 稿仍是 #f0f0f0）
-    .case-story--taichung & {
-      @include rwd-min('pc') {
-        &:lang(zh) {
-          color: $orange;
-        }
-      }
-    }
+    // 02 台中中文原本 pc 改橘色強調；設計師回饋（1218）拿掉強調，文案也去掉 **，整段內文統一 #f5f5f5
   }
 
   &__count {

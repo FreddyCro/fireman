@@ -35,7 +35,8 @@ const CENTER: [number, number] = [0.5, 0.5];
 /** 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh） */
 // 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，標題提前接在 4-3 後面，跑道少 200vh
 // 設計師回饋（1217）C1～C2 靜態圖捲動加快 1.5 倍（見 fast()），跑道再少 210vh；標題動態往後挪 100vh（TITLE_SHIFT），跑道加 100vh
-export const HERO_TRACK_VH = 2180;
+// 設計師回饋（1218）標題段（T3 到跑道結束）325 → 450vh，停格／粉末化／結尾依原比例拉長（見 TITLE_HOLD），跑道加 125vh
+export const HERO_TRACK_VH = 2305;
 const DIST = HERO_TRACK_VH - 100;
 
 /** 捲動位置（vh）→ 進度 p */
@@ -214,16 +215,20 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
  */
 export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
 
-/** 設計師回饋（1217）：標題粉末化動態整段往後挪的距離（vh），跑道同步加長 */
-const TITLE_SHIFT = 100;
+/**
+ * 標題段長度（vh），從 T3 算起：停格（第一格）→ 粉末化 scrub → 結尾到跑道結束。
+ * 1217 為 160／155／10（共 325）；1218 設計師要整段 450，依原比例分配成 222／214／14
+ */
+const TITLE_HOLD = 222;
+const TITLE_SCRUB_LEN = 214;
 
 /**
  * 標題影片綁捲動播放（字粉末化消失）的區間，原本沿用 1217 前標題淡入完成處（T3 + 60）到原本文字標題退場結束，
- * 1217 再整段往後挪 TITLE_SHIFT（長度不變）。
+ * 1217 整段往後挪 100vh，1218 依比例拉長（見 TITLE_HOLD）。
  * 這段之前標題停在第一格（完整的字）。捲得快、4-3 播完時已捲進或捲過這段的，直接顯示目前位置對應的那一格
  * （設計師回饋 1217，確認接受）。往回捲會倒著播
  */
-export const HERO_TITLE_SCRUB = range(T3 + 60 + TITLE_SHIFT, T3 + 215 + TITLE_SHIFT);
+export const HERO_TITLE_SCRUB = range(T3 + TITLE_HOLD, T3 + TITLE_HOLD + TITLE_SCRUB_LEN);
 
 export type HeroLocale = 'zh' | 'en';
 

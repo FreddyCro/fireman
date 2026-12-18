@@ -52,8 +52,9 @@ const FIRE_IN: [number, number] = [0, 60];
 const STAIR_IN: [number, number] = [170, 230];
 /** 樓梯長圖由上往下看 */
 const STAIR_PAN: [number, number] = [260, 520];
-/** 3 腳踩水：淡入後依時間輪播（同火燒工廠、水簾洞，見 LOOP_XF） */
+/** 3 腳踩水：淡入後綁捲動播一次 */
 const FEET_IN: [number, number] = [500, 540];
+const FEET_PLAY: [number, number] = [540, 700];
 /**
  * 3 → 4：樓梯＋腳先淡到黑，走廊再淡入（設計師回饋：前面背景還沒淡出、下一張就疊上來）。
  * 樓梯是滿高的長圖、走廊只有 550 高，交叉淡化時樓梯會從走廊上下露出來，淡入完成那一刻再硬切消失
@@ -284,15 +285,18 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
         opacity({ fadeIn: STAIR_IN, fadeOut: STAIR_OUT }),
       ),
     },
-    // 3 腳踩水：PNG 疊在樓梯底上，依時間輪播、幻燈片淡入淡出（同火燒工廠、水簾洞；使用者 2026-12-17 確認，
-    // 原本綁捲動播一次、交叉淡化 24vh），走廊淡入蓋滿後連底圖一起消失。
+    // 3 腳踩水：PNG 疊在樓梯底上，捲動播一次（逐格交叉淡化），走廊淡入蓋滿後連底圖一起消失。
+    // 1217 曾改成依時間輪播，設計師回饋（1218）不要循環，改回捲動淡入淡出換圖。
     // 1217 交件已照播放順序命名（3-1 抬腳 → 3-2 踩下 → 3-3 離開），不再重排（舊交件見 FEEDBACK_1 超哥-5）
     {
       id: 'feet',
       ...edge,
       sprite: sprite('feet', files(3, 'foot', 3, d, 'png'), s.scene),
-      frameMode: 'time',
-      timeCrossfade: LOOP_XF,
+      frameMode: 'scroll',
+      range: range(...FEET_PLAY),
+      crossfade: at(FRAME_XF),
+      loop: 'clamp',
+      maxStepPerTick: 0,
       keyframes: keys(
         [{ p: 0, x: 0.5, y: 0.5, layer: 3 }],
         opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
