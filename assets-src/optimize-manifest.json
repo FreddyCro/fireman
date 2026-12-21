@@ -30,15 +30,27 @@
     "ext": ".jpg"
   },
   "ending/photo-chengzhong-sleep2": {
-    "src": "2c84191b5c9f87ea",
-    "webp": "5785a6edc54951a1",
-    "fallback": "8cb40ae7f8159d11",
+    "src": "65a9859f8b6a0eb7",
+    "webp": "769db0cbd1753f7d",
+    "fallback": "7e6e0695113c42ed",
+    "ext": ".jpg"
+  },
+  "ending/photo-chengzhong-sleep2-mob": {
+    "src": "370ead2c8b66bd08",
+    "webp": "a398134a15f19850",
+    "fallback": "1c17738afb5180d7",
     "ext": ".jpg"
   },
   "ending/photo-feili": {
-    "src": "a341405c8a2d85a0",
-    "webp": "173d42d49dfed1f5",
-    "fallback": "ce4ecb24ec3e8ead",
+    "src": "0d38796a913df12e",
+    "webp": "8dcdf40b8df87bdf",
+    "fallback": "1bd4d7d44473ee5d",
+    "ext": ".jpg"
+  },
+  "ending/photo-feili-mob": {
+    "src": "69ec917cca15efb4",
+    "webp": "be7d339d65d6aef5",
+    "fallback": "087abb0a32c80486",
     "ext": ".jpg"
   },
   "ending/photo-jingpeng-gear": {
@@ -210,9 +222,9 @@
     "ext": ".jpg"
   },
   "manpower/pic0303": {
-    "src": "0e97851c4b797438",
-    "webp": "c7b9feb39381edc6",
-    "fallback": "4018122028743572",
+    "src": "68ba7898e85e8bc9",
+    "webp": "84a9d01fa64e6193",
+    "fallback": "3989178e300626d2",
     "ext": ".jpg"
   },
   "manpower/pic0304": {
@@ -684,9 +696,9 @@
     "ext": ".png"
   },
   "no-trapped/pic0102": {
-    "src": "30903ee8d814a057",
-    "webp": "9259945492f0ea53",
-    "fallback": "5bd7784caf0ecce4",
+    "src": "a754087005cc7a27",
+    "webp": "85de5088a704ee1b",
+    "fallback": "a754087005cc7a27",
     "ext": ".png"
   },
   "no-trapped/pic0103": {
@@ -918,15 +930,15 @@
     "ext": ".jpg"
   },
   "violation/pic0203a": {
-    "src": "7bb8bdf897e2cc86",
-    "webp": "1490bccbc7e3994c",
-    "fallback": "907aa6868fc18038",
+    "src": "85942e9a76232493",
+    "webp": "0da6875309f224c1",
+    "fallback": "d3891cad04a2fc1e",
     "ext": ".jpg"
   },
   "violation/pic0203b": {
-    "src": "43196c248d50cf38",
-    "webp": "99e60bff2307e9f6",
-    "fallback": "12f7e2491a08a196",
+    "src": "ecfe46d4e8b2d4f9",
+    "webp": "4caa56f3bb6bc9f7",
+    "fallback": "8e7bd3ff8f875eb5",
     "ext": ".jpg"
   },
   "violation/pic0204": {
