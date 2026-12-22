@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
 import {
+  HERO_C4_3_PUSH,
   HERO_FIRST_IMAGE,
   HERO_SCROLL,
   HERO_SEQUENCE,
@@ -202,7 +203,7 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
   });
 
-  // 火熄滅（4-3 播完）標題才出現；設計師回饋（1217）4-3 不綁捲動、一律原速播（沒有 push 快轉）
+  // 火熄滅（4-3 播完：原速播完或捲到 push 終點）標題才出現，依時間淡入
   it('等 4-3 播完才出現（時間淡入），之後綁捲動播放到原本標題退場結束', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
@@ -212,15 +213,27 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(t3);
   });
 
-  // 4-3 最後約 0.6 秒火已熄、幾乎全黑：播到火熄滅就當播完，不讓停下來看的人對著全黑等
-  it.each(devices)('%s：4-3 原速播、不 push，在影片結束前（火熄滅時）就當播完', (d) => {
+  // 4-3 在 4.0 秒火幾乎熄滅後，4.167～4.417 秒底部又冒出一小團火（回光返照，設計師 1222 確認要看得到），
+  // 4.5 秒剩一個小點、4.542 秒全黑：播到回光返照結束才當播完，片尾約 0.03 秒全黑不必等
+  // 1222 改回綁捲動（1217 前的 push）：捲得比影片快就跟著捲動往前推，推到 push 終點時一定已播完回光返照
+  it.each(devices)('%s：4-3 綁捲動往前推（push），推到終點時已播完回光返照（4.5 秒後），影片結束前就當播完', (d) => {
     const c43 = heroScene(d).elements.find((e) => e.id === '4-3')!;
     const pb = c43.playback;
     if (pb?.mode !== 'trigger') throw new Error('4-3 應由序列觸發播放');
-    expect(pb.push).toBeUndefined();
+    expect(pb.push).toEqual(HERO_C4_3_PUSH);
+    expect(pb.push![0]).toBe(t3);
     const info = readMp4(readFileSync(resolve(__dirname, '../public', `.${c43.sprite.src}`)));
-    expect(pb.endAt).toBeGreaterThan(3.5);
-    expect(pb.endAt).toBeLessThan(info.duration / info.timescale);
+    const duration = info.duration / info.timescale;
+    expect(pb.endAt).toBeGreaterThan(4.5);
+    expect(pb.endAt).toBeLessThan(duration);
+    // push 終點對應的秒數（scrubTime 停在最後一格前）：回光返照結束之後
+    expect(scrubTime(pb.push!, pb.push![1], duration)).toBeGreaterThan(4.5);
+  });
+
+  // 原本（1217 前）只推 40vh，回光返照只佔約 2vh、一捲就過；拉長到 120vh，回光返照約佔 6.6vh
+  it('4-3 推進的捲動距離至少 100vh，推完後粉末化前至少留 100vh 給完整的標題', () => {
+    expect(vh(HERO_C4_3_PUSH[1]) - vh(t3)).toBeGreaterThanOrEqual(100);
+    expect(vh(HERO_TITLE_SCRUB[0]) - vh(HERO_C4_3_PUSH[1])).toBeGreaterThanOrEqual(100);
   });
 });
 
@@ -249,6 +262,27 @@ describe('hero 標題在 4-3 播完後一定出現（不看捲動位置）', () 
     expect(s.stateOf('title')?.opacity).toBe(1);
     // 還沒捲到粉末化：標題影片停在第一格（完整的字）
     expect(scrubTime(HERO_TITLE_SCRUB, still, 5)).toBe(0);
+  });
+
+  // 1222 改回綁捲動：一直往下捲的人，火跟著捲動熄滅，捲到 push 終點（火熄滅）標題才依時間淡入
+  it('邊捲邊看：push 區間內 4-3 還在、標題看不到；捲到 push 終點序列當 4-3 播完，標題 400ms 內淡入', () => {
+    const s = new PaperScene(scene, new Map());
+    s.pending.add(c43Src); // 影片還沒播完（node 沒有 video，以載入中模擬）
+    const [a, b] = HERO_C4_3_PUSH;
+    tick(s, a + (b - a) * 0.5, 0);
+    tick(s, a + (b - a) * 0.95, 200);
+    expect(s.sequence).toMatchObject({ step: 1, phase: 'playing' });
+    expect(s.stateOf('4-3')?.opacity).toBe(1);
+    expect(s.stateOf('title')?.opacity).toBe(0);
+    tick(s, b, 400);
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('4-3')?.opacity).toBe(0);
+    tick(s, b, 400 + TITLE_AFTER_C4.durationMs / 2);
+    expect(s.stateOf('title')?.opacity).toBeCloseTo(0.5);
+    tick(s, b, 400 + TITLE_AFTER_C4.durationMs);
+    expect(s.stateOf('title')?.opacity).toBe(1);
+    // 還沒捲到粉末化：停在第一格（完整的字）
+    expect(scrubTime(HERO_TITLE_SCRUB, b, 5)).toBe(0);
   });
 
   it('捲回 T3 前：序列重置，標題隱藏；再往下捲 4-3 重播，播完才又出現', () => {

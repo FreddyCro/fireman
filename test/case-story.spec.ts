@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CASES as NO_TRAPPED } from '../app/utils/02.no-trapped/cases';
 import { CASES as VIOLATION } from '../app/utils/03.violation/cases';
 import { isMedia, stepAt } from '../app/utils/case-story';
 import zhNoTrapped from '../app/locales/zh/section-no-trapped.json';
 import zhViolation from '../app/locales/zh/section-violation.json';
+
+const PUBLIC = resolve(__dirname, '../public');
 
 describe('stepAt', () => {
   it('中線還沒到圖上緣（負進度）停在第一張', () => {
@@ -37,6 +41,17 @@ describe('案例版面與文案對應', () => {
 
       it(`${name}/${c.id}：至少一個會 active 的素材`, () => {
         expect(c.items.some(isMedia)).toBe(true);
+      });
+
+      it(`${name}/${c.id}：引用的圖（含英文版 en.src）都在 public/`, () => {
+        const paths = c.items.flatMap((it) => {
+          if (it.kind === 'doc') return [it.src, it.focus];
+          if (it.kind === 'steps') return it.srcs;
+          if (it.kind === 'photo') return [it.src, ...(it.en ? [it.en.src] : []), ...(it.arrows ?? []).map((a) => a.src)];
+          return [];
+        });
+        // focusPcPadOnly 的焦點圖檔名本身就帶 _pcpad，路徑照寫，不用另外補後綴
+        expect(paths.filter((p) => !existsSync(resolve(PUBLIC, `.${p}`)))).toEqual([]);
       });
     }
   }

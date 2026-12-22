@@ -1,4 +1,5 @@
-// ?qa：設計師檢查用。中英文切換（整頁換頁）後回到同一個位置，不跳回頁首；一般讀者不帶 ?qa，行為不變。
+// 中英文切換（整頁換頁）後回到同一個位置，不跳回頁首。所有讀者預設啟用（原本只在 ?qa 設計師檢查模式，1222 改成預設）；
+// 檔名與 Qa 前綴是當時留下的名字。
 //
 // 中英文頁面總高度不同（英文字比較長），不能記像素。改記「捲動位置落在哪個版面區塊」：
 // 從 <body> 往下，每層找包住參考線（視窗頂端）的子元素，記下它在父層的第幾個與標籤＋第一個 class，
@@ -13,12 +14,7 @@
 //
 // 演算法只吃 QaBox（座標系由呼叫端決定），測試不需要 DOM；DOM 版（domBox）只沿著路徑往下量，不量整棵樹。
 
-export const QA_PARAM = 'qa';
 export const QA_STORAGE_KEY = 'fireman:qa-scroll';
-
-export function isQa(search: string): boolean {
-  return new URLSearchParams(search).has(QA_PARAM);
-}
 
 /** 版面區塊：top 與參考線同一個座標系（DOM 版是視窗座標）；skip＝sticky／fixed，不當作包住參考線 */
 export interface QaBox {
@@ -45,12 +41,16 @@ export const QA_MAX_DEPTH = 10;
 
 const contains = (b: QaBox, y: number) => !b.skip && b.height > 0 && y >= b.top && y < b.top + b.height;
 
+/** index 只數非 skip 的子區塊：fixed／sticky 本來就不會進路徑，
+ *  也不能讓它們影響兄弟的 index（開場 Loading 遮罩換頁後還在、點切換時已移除，數進去整條路徑就錯位） */
+const flowChildren = (b: QaBox) => b.children().filter((c) => !c.skip);
+
 /** 參考線 y → 錨點 */
 export function captureAnchor(root: QaBox, y: number): QaAnchor {
   const path: QaStep[] = [];
   let box = root;
   for (let depth = 0; depth < QA_MAX_DEPTH; depth++) {
-    const children = box.children();
+    const children = flowChildren(box);
     const index = children.findIndex((c) => contains(c, y));
     if (index < 0) break;
     box = children[index]!;
@@ -65,7 +65,7 @@ export function captureAnchor(root: QaBox, y: number): QaAnchor {
 export function resolveAnchor(root: QaBox, anchor: QaAnchor): number {
   let box = root;
   for (const step of anchor.path) {
-    const next = box.children()[step.index];
+    const next = flowChildren(box)[step.index];
     if (!next || next.key !== step.key) return box.top;
     box = next;
   }

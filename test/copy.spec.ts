@@ -52,4 +52,13 @@ describe('文案中英對照', () => {
     const total = Number.parseInt(load('zh', 'section-hero.json').count[0]);
     expect(load(lang, 'section-hero.json').roll.names).toHaveLength(total);
   });
+
+  // #129：英文人名每個詞、連字號後的音節首字母都大寫（Chan Neng-Chieh，不是 Chan Neng-chieh）
+  it('en：hero 殉職名單與開頭兩段內文的人名，連字號後首字母大寫', () => {
+    const hero = load('en', 'section-hero.json');
+    const names: string[] = hero.roll.names.map((n: { name: string }) => n.name);
+    for (const name of names) expect(name).toMatch(/^[A-Z][a-z]+( [A-Z][a-z]+(-[A-Z][a-z]+)?)+$/);
+    expect(hero.mask).toContain('Chan Neng-Chieh');
+    expect(hero.victim).toContain('Chan Neng-Chieh');
+  });
 });

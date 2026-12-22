@@ -1,6 +1,6 @@
-// ?qa：中英文切換後回到同一個位置（utils/qa-scroll.ts）
+// 中英文切換後回到同一個位置（utils/qa-scroll.ts），所有讀者預設啟用
 import { describe, expect, it } from 'vitest';
-import { captureAnchor, isQa, keyOf, resolveAnchor, type QaBox } from '../app/utils/qa-scroll';
+import { captureAnchor, keyOf, resolveAnchor, type QaBox } from '../app/utils/qa-scroll';
 
 /** 依序往下排的區塊：[key, 高度, 子區塊?, skip?] */
 type Spec = [string, number, Spec[]?, boolean?];
@@ -17,16 +17,6 @@ const page = (specs: Spec[]): QaBox => {
   const height = children.reduce((s, c) => s + c.height, 0);
   return { top: 0, height, key: 'body', children: () => children };
 };
-
-describe('isQa', () => {
-  it('網址有 qa 才啟用，可以和其他參數並存', () => {
-    expect(isQa('?qa')).toBe(true);
-    expect(isQa('?debug&qa')).toBe(true);
-    expect(isQa('?qa=1')).toBe(true);
-    expect(isQa('?debug')).toBe(false);
-    expect(isQa('')).toBe(false);
-  });
-});
 
 describe('keyOf', () => {
   it('只取標籤＋第一個 class（捲動中動態加上的狀態 class 不影響比對）', () => {
@@ -79,6 +69,19 @@ describe('captureAnchor／resolveAnchor', () => {
       ['section.sec-no-trapped', 1800, [['p.other', 1800]]],
     ]);
     expect(resolveAnchor(changed, a)).toBe(60 + 2000);
+  });
+
+  it('fixed 浮層（開場 Loading）只在其中一邊出現：不影響後面區塊的 index，照樣對得回去', () => {
+    // 點 CH｜EN 時 Loading 已經移除；換頁後跳轉時 Loading 遮罩還在，排在 header 前面
+    const withLoading = page([
+      ['div.app-loading', 0, undefined, true], // fixed，不佔版面高度
+      ['header.app-header', 60, undefined, true],
+      ['section.sec-hero', 2000, [['div.paper-stage', 2000, [['div.paper-stage__stage', 800, undefined, true]]]]],
+      ['section.sec-no-trapped', 1800, [['p.lead', 450], ['div.track', 1000], ['p.body', 350]]],
+    ]);
+    const zhTrackTop = 60 + 2000 + 300;
+    const a = captureAnchor(zh, zhTrackTop + 400);
+    expect(resolveAnchor(withLoading, a)).toBeCloseTo(60 + 2000 + 450 + 400);
   });
 
   it('參考線落在 sticky header（不往下鑽）：只用整頁比例還原，仍在頁首附近', () => {

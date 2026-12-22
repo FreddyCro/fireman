@@ -50,6 +50,8 @@ const items = computed(() =>
     if (it.kind !== 'photo') return { ...it, index, copy };
     return {
       ...it,
+      // 英文版另有照片（en.src、en.ratio）就換掉
+      ...(locale.value === 'en' ? it.en : undefined),
       index,
       copy,
       overlayText: it.overlayText && forLocale(it.overlayText, locale.value),

@@ -1,5 +1,5 @@
 // 案例區（ui/CaseStory.vue）的版面資料型別：02 no-trapped、03 violation 的 cases.ts 共用。
-// 版面（素材路徑、比例、疊字位置）中英文共用，放各 section 的 utils；文字放 locales，以 id 對應。
+// 版面（素材路徑、比例、疊字位置）中英文共用（英文不同的用各欄位的 en 覆蓋），放各 section 的 utils；文字放 locales，以 id 對應。
 //
 // 右欄由上到下排一串 item，捲到視窗中線的那個 media 是 active：
 // ・doc（文件）：400 → 500 寬，並換成焦點圖（灰底只留螢光重點句）
@@ -63,6 +63,8 @@ export type CaseItem =
       ratio: string;
       overlayText?: CaseOverlayText;
       arrows?: CaseOverlayArrow[];
+      /** 英文版另用一張照片（英文疊字較長，設計師另外交件）；疊字、箭頭的百分比要照這張的比例換算 */
+      en?: { src: string; ratio: string };
     }
   | {
       kind: 'steps';

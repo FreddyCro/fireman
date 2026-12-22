@@ -17,11 +17,14 @@ const props = withDefaults(
      * 跑道上在進度 p 的位置各一條標記線，兩線重疊時捲動進度正好是 p
      */
     markers?: { p: number; label: string }[];
+    /** 把首段素材的載入進度回報給開場 Loading（只有 hero 開，見 composables/useLoading.ts） */
+    reportLoading?: boolean;
   }>(),
   {
     trackVh: 600,
     debug: false,
     lazy: false,
+    reportLoading: false,
   },
 );
 
@@ -37,6 +40,7 @@ const { target, progress, fps, viewport, designRect, elements, showClips, sequen
   scene: props.scene,
   assetUrl,
   lazy: props.lazy,
+  onLoadProgress: props.reportLoading ? useLoading().report : undefined,
 });
 
 if (props.gaView) useGaViewAt(progress, props.gaView.term, props.gaView.at);

@@ -119,21 +119,67 @@ export const ESCAPE_DARK_CUES: EscapeCue[] = ['run'];
 /** 置中對齊的字幕（PC 分鏡；Pad／Mob 一律靠左） */
 export const ESCAPE_CENTER_CUES: EscapeCue[] = ['run'];
 
+/** Mob 垂直置中的字幕（Figma「MOB_story5-6」：黑畫面爆炸，字塊在畫面正中間）；PC／Pad 照下面的位置 */
+export const ESCAPE_MIDDLE_CUES: EscapeCue[] = ['explosion'];
+
+export type EscapeLang = 'zh' | 'en';
+
+/** 字幕框：設計畫布 px 的 [左, 上, 寬] */
+type CaptionBox = [number, number, number];
+
 /**
- * PC 字幕位置（設計畫布 1280×720 的 px：左、上、寬），照分鏡；Pad／Mob 沒有稿，用 CSS 預設（上方置中）。
- * run 照 Figma「All_story6-1」（1920×1080 的 x 670、y 101、寬 580.5，等比換成 1280×720），文字置中（見 ESCAPE_CENTER_CUES）。
+ * PC 字幕位置（設計畫布 1280×720），中英文各一套。
+ * 設計師回饋 1222 #136「超哥文字位置」：照 Figma「建議調整後」（中英文｜超哥故事）的 PC 欄量的，
+ * 樓梯到關門改成靠左一條線（「位置錯誤 要左移」「要上移」）、工廠大火往上移（「目前壓圖太多 要上移」）。
+ * 英文字較多，框的位置、寬度和中文不同；寬度決定換行，英文寬度取「換行和稿一樣」的範圍內
+ * （走廊、關門的英文稿是照句子手動斷行，這裡用寬度自然換行，行數相同、斷點不同）。
+ * 火燒工廠中文、爆炸中文、逃跑（中英文置中，見 ESCAPE_CENTER_CUES）沿用原本的分鏡位置；
+ * run 照 Figma「All_story6-1」（1920×1080 的 x 670、y 101、寬 580.5，等比換成 1280×720）。
  */
-export const ESCAPE_CAPTION_PC: Record<EscapeCue, [number, number, number]> = {
-  fire: [432, 40, 441],
-  stair: [337, 120, 303],
-  acid: [135, 382, 441],
-  corridor: [519, 165, 283],
-  labels: [156, 209, 387],
-  closeDoor: [185, 350, 387],
-  explosion: [447, 300, 387],
-  run: [447, 67, 387],
-  burn: [447, 140, 387],
+export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>> = {
+  zh: {
+    fire: [432, 40, 441],
+    stair: [152, 162, 303],
+    acid: [152, 281, 303],
+    corridor: [152, 174, 303],
+    labels: [152, 174, 303],
+    closeDoor: [152, 174, 303],
+    explosion: [447, 300, 387],
+    run: [447, 67, 387],
+    burn: [453, 116, 387],
+  },
+  en: {
+    fire: [372, 33, 548],
+    stair: [136, 118, 387],
+    acid: [136, 328, 376],
+    corridor: [136, 164, 376],
+    labels: [136, 163, 444],
+    closeDoor: [136, 163, 376],
+    explosion: [373, 280, 540],
+    run: [447, 67, 387],
+    burn: [403, 78, 490],
+  },
 };
+
+/**
+ * Pad 字幕位置（設計畫布 768×1024），中英文共用（Figma 只有英文的 pad_內文圖）。
+ * 只有火燒工廠、水簾洞、腳踩水、爆炸有稿；其他段落沒有稿，交給 CSS 預設（上方、左右各留 10%）
+ */
+export const ESCAPE_CAPTION_PAD: Partial<Record<EscapeCue, CaptionBox>> = {
+  fire: [164, 170, 440],
+  stair: [74, 182, 368],
+  acid: [136, 170, 486],
+  explosion: [164, 409, 440],
+};
+
+/** 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）；沒有位置（Mob、Pad 沒稿的段落）回 undefined，用 CSS 預設 */
+export function escapeCaptionBox(d: EscapeDevice, lang: EscapeLang, c: EscapeCue) {
+  const box = d === 'pc' ? ESCAPE_CAPTION_PC[lang][c] : d === 'pad' ? ESCAPE_CAPTION_PAD[c] : undefined;
+  if (!box) return undefined;
+  const { w: W, h: H } = SPEC[d].design;
+  const [x, y, w] = box;
+  return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%` };
+}
 
 // ── 素材 ──
 

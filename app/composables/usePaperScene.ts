@@ -20,6 +20,11 @@ export interface UsePaperSceneOptions {
   assetUrl: (path: string) => string;
   /** 跑道接近畫面（前 LAZY_MARGIN）才開始載素材；給頁面中段、素材很大的場景用 */
   lazy?: boolean;
+  /**
+   * 首段素材（不含 SpriteConfig.loadFrom 延後載入的）每載完一個（成功或失敗）回報一次 done／total，
+   * 一開始先回報 0／total。給開場 Loading 用（見 composables/useLoading.ts）
+   */
+  onLoadProgress?: (done: number, total: number) => void;
 }
 
 
@@ -125,6 +130,10 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     const sprites = [...new Map(opts.scene.elements.map((e) => [e.sprite.src, e.sprite])).values()];
     // 排隊中的也算 pending：場景靠它判斷「還在載」，不然影片序列會把還沒輪到的當成載入失敗跳過
     const pending = new Set(sprites.map((s) => s.src));
+    // 開場 Loading 的進度：只算首段（不含延後載入的），成功、失敗都算載完一個
+    const eager = new Set(sprites.filter((s) => s.loadFrom === undefined).map((s) => s.src));
+    let eagerDone = 0;
+    opts.onLoadProgress?.(0, eager.size);
     const loadOne = async (s: SpriteConfig) => {
       const url = toUrl(s.src);
       try {
@@ -145,6 +154,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       } finally {
         pending.delete(s.src);
         scene?.pending.delete(s.src);
+        if (eager.has(s.src) && !disposed) opts.onLoadProgress?.(++eagerDone, eager.size);
       }
     };
     const first = sprites.filter((s) => s.priority).map(loadOne);

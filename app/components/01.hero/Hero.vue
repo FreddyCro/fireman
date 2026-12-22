@@ -3,6 +3,7 @@
 import { deviceOfWidth, type Device } from '~/utils/get-device';
 import { webpOf } from '~/utils/webp';
 import {
+  HERO_C4_3_PUSH,
   HERO_FIRST_IMAGE,
   HERO_SEQUENCE,
   HERO_TITLE_SCRUB,
@@ -52,9 +53,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 
 // 除錯面板在手機上會蓋住半個畫面，網址加 ?debug 才開；prerender 時不知道 query，掛載後才判斷以免 hydration 不一致
 const debug = ref(false);
-// ?debug 時的 trigger line：標題在 4-3 播完後依時間淡入（不看捲動），粉末化動態綁捲動 HERO_TITLE_SCRUB
+// ?debug 時的 trigger line：4-3 綁捲動推進（HERO_C4_3_PUSH），熄滅後標題依時間淡入，粉末化動態綁捲動 HERO_TITLE_SCRUB
 const debugMarkers = [
-  { p: HERO_SEQUENCE.steps[1]!.trigger, label: '4-3 觸發（播完後標題淡入）' },
+  { p: HERO_SEQUENCE.steps[1]!.trigger, label: '4-3 觸發' },
+  { p: HERO_C4_3_PUSH[1], label: '4-3 熄滅（push 終點，標題淡入）' },
   { p: HERO_TITLE_SCRUB[0], label: '標題動態開始' },
   { p: HERO_TITLE_SCRUB[1], label: '標題動態結束' },
 ];
@@ -89,6 +91,7 @@ const fadeStyle = (cue: HeroCue, p: number) => {
       :debug="debug"
       :ga-view="{ term: 'hero_title', at: HERO_TITLE_SCRUB[0] }"
       :markers="debugMarkers"
+      report-loading
     >
       <template #default="{ progress, sequence }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">

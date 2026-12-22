@@ -1,8 +1,9 @@
-// ?qa：中英文切換後回到同一個位置（演算法見 utils/qa-scroll.ts）。
-// 切換連結（ui/AppMenuLangs.vue）點下去時把錨點存進 sessionStorage，換頁後這裡讀出來捲回去。
+// 中英文切換後回到同一個位置（演算法見 utils/qa-scroll.ts），所有讀者預設啟用。
+// 切換連結（ui/AppMenuLangs.vue）點下去時把錨點存進 sessionStorage，換頁後這裡讀出來捲回去；沒有錨點（一般進站）就什麼都不做。
+// 開場 Loading（ui/AppLoading.vue）用 overflow: hidden 鎖捲動，不擋程式捲動：跳轉在遮罩底下完成，淡出後就在原位置。
 // 等 hydration、字型、圖片都到位才捲：頁面沒有 ScrollTrigger pin（全是 CSS sticky、stable-vh），
 // 這之後高度不會再變；保險起見 400ms 後再校正一次，使用者已經自己捲了就不動。
-import { QA_STORAGE_KEY, domBox, isQa, resolveAnchor, type QaAnchor } from '~/utils/qa-scroll';
+import { QA_STORAGE_KEY, domBox, resolveAnchor, type QaAnchor } from '~/utils/qa-scroll';
 
 function readAnchor(): QaAnchor | null {
   const raw = sessionStorage.getItem(QA_STORAGE_KEY);
@@ -20,7 +21,6 @@ const whenLoaded = () =>
   document.readyState === 'complete' ? Promise.resolve() : new Promise<void>((r) => addEventListener('load', () => r(), { once: true }));
 
 export default defineNuxtPlugin(() => {
-  if (!isQa(location.search)) return;
   const anchor = readAnchor();
   if (!anchor) return;
   // 瀏覽器自己的捲動還原（重新整理時）會跟這裡搶

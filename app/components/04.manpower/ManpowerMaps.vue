@@ -11,6 +11,7 @@
 import { townsBbox, useTaiwanTowns } from '~/composables/04.manpower/useTaiwanTowns';
 import { fitBox, project, viewBoxStr } from '~/utils/04.manpower/geo';
 import { FIRE_COUNTS, FIRE_STATIONS, MAP_ARROW, REGION_START, REGIONS, fireColor } from '~/utils/04.manpower/maps';
+import { mapPopupAction } from '~/utils/04.manpower/mapPopup';
 import type { FireStation, RegionId } from '~/utils/04.manpower/maps';
 import { gaClickMap, toTerm, type GAMapArea } from '~/utils/tracking-event';
 import './ManpowerMaps.scss';
@@ -111,8 +112,15 @@ function showPopup(e: PointerEvent, t: { code: string; name: string; count?: num
   popup.value = { code: t.code, text: `${t.name}${count}`, x: e.clientX - box.left, y: e.clientY - box.top };
 }
 
+// 滑鼠 hover 顯示／移出隱藏；觸控只看 click，pointerleave 不隱藏，否則點一下會閃（#142，見 mapPopup.ts）
+function onTownHover(e: PointerEvent, offset: number, t: { code: string; name: string; count?: number }) {
+  if (offset !== 0) return;
+  const type = e.type === 'pointerenter' ? 'enter' : 'move';
+  if (mapPopupAction({ type, pointerType: e.pointerType }) === 'show') showPopup(e, t);
+}
+
 function hidePopup(e: PointerEvent) {
-  if (e.pointerType === 'mouse') popup.value = null;
+  if (mapPopupAction({ type: 'leave', pointerType: e.pointerType }) === 'hide') popup.value = null;
 }
 
 // 地圖帶是 overflow: hidden，彈出視窗不能超出：左右夾在帶內（留 8px），上方放不下就改放指標下方。
@@ -165,7 +173,8 @@ watch(
       </p>
     </figcaption>
 
-    <div ref="strip" class="mp-maps__strip" @pointerleave="popup = null">
+    <!-- 點中間鄉鎮的 click 會擋住冒泡；其他地方（空白、旁邊的圖、箭頭）的 click 關掉彈出視窗（觸控靠這個關） -->
+    <div ref="strip" class="mp-maps__strip" @pointerleave="hidePopup" @click="popup = null">
       <ul class="mp-maps__list">
         <li
           v-for="{ v, offset, region: r } in slots"
@@ -191,8 +200,8 @@ watch(
               :class="{ 'mp-maps__town--hover': popup?.code === t.code }"
               :d="t.d"
               :style="{ fill: t.fill }"
-              @pointerenter="offset === 0 && showPopup($event, t)"
-              @pointermove="offset === 0 && showPopup($event, t)"
+              @pointerenter="onTownHover($event, offset, t)"
+              @pointermove="onTownHover($event, offset, t)"
               @pointerleave="hidePopup"
               @click="onTownClick($event, offset, t)"
             />

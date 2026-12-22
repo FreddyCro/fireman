@@ -5,20 +5,24 @@
 -->
 <script setup lang="ts">
 import {
-  ESCAPE_CAPTION_PC,
   ESCAPE_CENTER_CUES,
   ESCAPE_CUES,
   ESCAPE_DARK_CUES,
+  ESCAPE_MIDDLE_CUES,
   ESCAPE_TRACK_VH,
+  escapeCaptionBox,
   escapeDeviceOf,
   escapePresence,
   escapeScene,
   type EscapeCue,
   type EscapeDevice,
+  type EscapeLang,
 } from '~/utils/02.no-trapped/escape';
 import './NoTrappedEscape.scss';
 
 const str = useCopy().noTrapped.escape;
+const { locale } = useI18n();
+const lang: EscapeLang = locale.value === 'en' ? 'en' : 'zh';
 
 // prerender 不知道寬度，先出 pc；掛載後依寬度決定，之後只在跨斷點時換
 const device = ref<EscapeDevice>('pc');
@@ -35,13 +39,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 
 const scene = computed(() => escapeScene(device.value));
 
-/** PC 照分鏡定位（設計畫布 1280×720 的比例）；Pad／Mob 交給 CSS */
+/** PC（中英文各一套）與 Pad 有稿的段落照 Figma 定位（設計畫布的比例）；其他交給 CSS */
 const captionStyle = (cue: EscapeCue, p: number) => {
   const v = escapePresence(cue, p);
   const base = { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
-  if (device.value !== 'pc') return base;
-  const [x, y, w] = ESCAPE_CAPTION_PC[cue];
-  return { ...base, left: `${(x / 1280) * 100}%`, top: `${(y / 720) * 100}%`, width: `${(w / 1280) * 100}%` };
+  const box = escapeCaptionBox(device.value, lang, cue);
+  return box ? { ...base, ...box, right: 'auto' } : base;
 };
 </script>
 
@@ -63,6 +66,7 @@ const captionStyle = (cue: EscapeCue, p: number) => {
           :class="{
             'no-trapped-escape__caption--dark': ESCAPE_DARK_CUES.includes(cue),
             'no-trapped-escape__caption--center': ESCAPE_CENTER_CUES.includes(cue),
+            'no-trapped-escape__caption--middle': ESCAPE_MIDDLE_CUES.includes(cue),
           }"
           :style="captionStyle(cue, progress)"
         >

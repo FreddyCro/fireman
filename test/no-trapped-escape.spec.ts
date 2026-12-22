@@ -4,12 +4,18 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import zh from '../app/locales/zh/section-no-trapped.json';
 import {
+  ESCAPE_CAPTION_PAD,
+  ESCAPE_CAPTION_PC,
   ESCAPE_CUES,
+  ESCAPE_MIDDLE_CUES,
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
+  escapeCaptionBox,
   escapeDeviceOf,
   escapeScene,
+  type EscapeCue,
   type EscapeDevice,
+  type EscapeLang,
 } from '../app/utils/02.no-trapped/escape';
 import { STAIR_EDGE } from '../app/utils/paper-scroll/edge-mask';
 import { fitTransform } from '../app/utils/paper-scroll/viewport';
@@ -271,6 +277,89 @@ describe('escape 字幕', () => {
       const cur = ESCAPE_TEXT[ESCAPE_CUES[i]!];
       expect(cur.in[0]).toBeGreaterThanOrEqual(prev.out[1]);
     }
+  });
+});
+
+// 設計師回饋 1222 #136「超哥文字位置」：Figma「建議調整後」中英文各一套 PC 位置，Pad 有稿的段落照稿，其他交給 CSS
+describe('escape 字幕位置', () => {
+  const langs: EscapeLang[] = ['zh', 'en'];
+
+  it('PC 中英文每個 cue 都有位置，且在設計畫布 1280×720 裡', () => {
+    for (const lang of langs) {
+      for (const c of ESCAPE_CUES) {
+        const [x, y, w] = ESCAPE_CAPTION_PC[lang][c];
+        expect(x, `${lang} ${c}`).toBeGreaterThanOrEqual(0);
+        expect(y, `${lang} ${c}`).toBeGreaterThanOrEqual(0);
+        expect(x + w, `${lang} ${c}`).toBeLessThanOrEqual(1280);
+        expect(y, `${lang} ${c}`).toBeLessThan(720);
+      }
+    }
+  });
+
+  it('PC 樓梯到關門的字幕靠左對齊同一條線（「位置錯誤 要左移」）；中文一行 15 字', () => {
+    const story: EscapeCue[] = ['stair', 'acid', 'corridor', 'labels', 'closeDoor'];
+    const left = { zh: ESCAPE_CAPTION_PC.zh.stair[0], en: ESCAPE_CAPTION_PC.en.stair[0] };
+    for (const lang of langs) {
+      for (const c of story) expect(ESCAPE_CAPTION_PC[lang][c][0], `${lang} ${c}`).toBe(left[lang]);
+      expect(left[lang]).toBeLessThan(200);
+    }
+    // 18px、字距 10% → 一字 19.8px，15 字放得下、16 字放不下
+    for (const c of story) {
+      const w = ESCAPE_CAPTION_PC.zh[c][2];
+      expect(w, c).toBeGreaterThanOrEqual(15 * 19.8 - 1.8);
+      expect(w, c).toBeLessThan(16 * 19.8 - 1.8);
+    }
+  });
+
+  it('PC 走廊、鋼瓶標示、關門的字幕在畫面上半（「位置錯誤 要上移」）', () => {
+    for (const lang of langs) {
+      for (const c of ['corridor', 'labels', 'closeDoor'] as EscapeCue[]) {
+        expect(ESCAPE_CAPTION_PC[lang][c][1], `${lang} ${c}`).toBeLessThan(200);
+      }
+    }
+  });
+
+  it('PC 工廠大火字幕往上移（「目前壓圖太多 要上移」）', () => {
+    for (const lang of langs) expect(ESCAPE_CAPTION_PC[lang].burn[1], lang).toBeLessThanOrEqual(120);
+  });
+
+  it('爆炸（黑畫面）字幕水平置中：PC 中英文、Pad', () => {
+    for (const lang of langs) {
+      const [x, , w] = ESCAPE_CAPTION_PC[lang].explosion;
+      expect(Math.abs(x + w / 2 - 640), lang).toBeLessThanOrEqual(10);
+    }
+    const [x, , w] = ESCAPE_CAPTION_PAD.explosion!;
+    expect(Math.abs(x + w / 2 - 384)).toBeLessThanOrEqual(2);
+  });
+
+  it('Pad 只有有稿的段落給位置（設計畫布 768×1024），其他交給 CSS 預設', () => {
+    expect(Object.keys(ESCAPE_CAPTION_PAD).sort()).toEqual(['acid', 'explosion', 'fire', 'stair']);
+    for (const [c, [x, y, w]] of Object.entries(ESCAPE_CAPTION_PAD)) {
+      expect(x, c).toBeGreaterThanOrEqual(0);
+      expect(x + w, c).toBeLessThanOrEqual(768);
+      expect(y, c).toBeLessThan(1024);
+    }
+  });
+
+  it('escapeCaptionBox 換成設計畫布的百分比；Mob、Pad 沒稿的段落回 undefined', () => {
+    const [x, y, w] = ESCAPE_CAPTION_PC.en.corridor;
+    expect(escapeCaptionBox('pc', 'en', 'corridor')).toEqual({
+      left: `${(x / 1280) * 100}%`,
+      top: `${(y / 720) * 100}%`,
+      width: `${(w / 1280) * 100}%`,
+    });
+    const [px, py, pw] = ESCAPE_CAPTION_PAD.fire!;
+    expect(escapeCaptionBox('pad', 'zh', 'fire')).toEqual({
+      left: `${(px / 768) * 100}%`,
+      top: `${(py / 1024) * 100}%`,
+      width: `${(pw / 768) * 100}%`,
+    });
+    expect(escapeCaptionBox('pad', 'en', 'corridor')).toBeUndefined();
+    expect(escapeCaptionBox('mob', 'zh', 'fire')).toBeUndefined();
+  });
+
+  it('Mob 爆炸字幕垂直置中', () => {
+    expect(ESCAPE_MIDDLE_CUES).toEqual(['explosion']);
   });
 });
 

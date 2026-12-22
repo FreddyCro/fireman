@@ -1,7 +1,8 @@
 // 02「超哥故事」捲動動畫的字幕 overlay。舞台（canvas）樣式在 ui/PaperStage.vue。
-// 字幕：1203 稿分鏡（CH 頁 story 畫格）是 Inter Regular 18/40、字距 10%、靠左，白底段 #000；
-// 中文字由 Figma 以替代字型顯示，這裡用 Inter 打頭、Noto Sans TC 補中文重現。Pad／Mob 沒有稿，字級縮小、暫放上方置中。
-$inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+// 字幕：設計師回饋 1222 #136，照 Figma「建議調整後」（中英文｜超哥故事）的標註：
+// 中文 Noto Sans TC、英文 Noto Sans（$font-sans 依頁面語系切換），Regular 18/40，字距中文 10%、英文 5%，靠左，白底段 #000。
+// 三載具同字級（Pad、Mob 稿量起來也是 18/40）。位置：PC 與 Pad 有稿的段落由元件依稿給 left／top／width，
+// 其他（Pad 沒稿的段落、Mob）用這裡的預設：上方、左右留邊；Mob 爆炸垂直置中（MOB_story5-6）。
 
 .no-trapped-escape {
   // 滿版：抵銷 .sec-no-trapped 的左右 padding。不寫 margin-top：接在引言後面往上疊（NoTrapped.scss __chain）
@@ -19,9 +20,9 @@ $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     left: 6.28%;
     right: 6.28%;
     margin: 0;
-    font-family: $inter;
-    font-size: 15px;
-    line-height: 2;
+    font-family: $font-sans;
+    font-size: 18px;
+    line-height: 40px;
     letter-spacing: 0.1em;
     color: #fff;
     text-align: left;
@@ -31,19 +32,40 @@ $inter: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
     @include rwd-min('tablet') {
       left: 10%;
       right: 10%;
-      font-size: 16px;
-    }
-
-    // PC 的 left／top／width 由元件依分鏡給
-    @include rwd-min('pc') {
-      right: auto;
-      font-size: 18px;
-      line-height: 40px;
     }
 
     &:lang(en) {
-      letter-spacing: 0;
+      letter-spacing: 0.05em;
     }
+  }
+
+  // Pad：設計畫布 contain 進舞台常常小於 768 寬（直拿扣掉網址列約 0.9 倍、橫拿約 0.7 倍），
+  // 字級固定 18px 會換行變多、壓到圖（設計師回饋 1222「調整文寬」「目前壓圖太多 要上移」），
+  // 所以跟著畫布縮放（overlay 是 size container，100cqw ＝ 畫布寬），換行和稿一樣；太小時保底 13px
+  &--pad &__caption {
+    font-size: max(13px, calc(18 / 768 * 100cqw));
+    line-height: calc(40 / 18 * 1em);
+  }
+
+  // Mob 英文：18/40 時火燒工廠 5～7 行、工廠大火 4～6 行，畫面越矮圖越往上（smart fit，圖頂約在畫面高 34%），
+  // 字會壓到圖（1222 模擬：375×812 壓 16px、375×667 壓 56px、360×640 壓 63px）。
+  // 依畫面（overlay 是 size container）高度分兩段縮行高，字級不變；414×896 以上維持 40px。
+  // 34px：≤860 高（780～844 的主流手機）不壓圖；28px（約 1.55 倍）：≤700 高（640～667）不壓圖。
+  // 更矮的（約 560～600，App 內建瀏覽器、iPhone SE 一代）仍會壓 20～40px，字有陰影、可讀
+  &--mob &__caption:lang(en) {
+    @container (max-height: 860px) {
+      line-height: 34px;
+    }
+
+    @container (max-height: 700px) {
+      line-height: 28px;
+    }
+  }
+
+  // Mob 爆炸（黑畫面）：字塊垂直置中。PC／Pad 由元件給 top，不套
+  &--mob &__caption--middle {
+    top: 50%;
+    transform: translateY(-50%);
   }
 
   &__caption--dark {

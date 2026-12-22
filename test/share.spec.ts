@@ -19,6 +19,33 @@ const expected: Record<string, string | undefined> = {
   en: productionUrl && `${productionUrl}en/`,
 };
 
+// 設計師回饋 #144（1222）：SEO 標題、描述、關鍵字照交件文案。app.vue 的 useSeoMeta 直接用整串，
+// 沒有 titleTemplate 自動加後綴，所以 json 裡的值就是最終 <title>／og:title／twitter:title。
+const seo: Record<string, { metaTitle: string; metaDesc: string; metaKeywords: string }> = {
+  zh: {
+    metaTitle: '消防員之死 火場救災致命環節 | 專題 | 聯合報',
+    metaDesc:
+      '培訓消防員不易，生命更是可貴，從管理制度到一線的現場救援，台灣應廣泛推行以消防員「生命安全」為首要準則。',
+    metaKeywords: '消防員,殉職,大火,工廠,倉庫,無人受困,人力短缺,違章工廠,人力佈署,消防分隊,聯合報',
+  },
+  en: {
+    metaTitle: 'Firefighter Deaths: The System Behind the Risks',
+    metaDesc:
+      'Training firefighters takes time and effort, and their lives are invaluable. Taiwan should make firefighter safety the top priority, from institutional policies to frontline rescue operations.',
+    metaKeywords:
+      'Firefighters, line-of-duty deaths, major fires, factories, warehouses, no one trapped, staffing shortages, illegal factories, personnel deployment, fire stations, United Daily News',
+  },
+};
+
+describe('SEO 文案', () => {
+  it.each(['zh', 'en'])('%s 的 metaTitle、metaDesc、metaKeywords 照交件文案', (lang) => {
+    const meta = loadMeta(lang);
+    expect(meta.metaTitle).toBe(seo[lang]!.metaTitle);
+    expect(meta.metaDesc).toBe(seo[lang]!.metaDesc);
+    expect(meta.metaKeywords).toBe(seo[lang]!.metaKeywords);
+  });
+});
+
 describe('分享網址', () => {
   it('.env.production.example 有正式站網址，且以 / 結尾', () => {
     expect(productionUrl).toMatch(/^https:\/\/.+\/$/);
