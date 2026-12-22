@@ -1,48 +1,63 @@
 // 04 四縣市地圖（ManpowerMaps.vue）
-// 設計稿：說明 25/48 → 導言 18/36 → 圖例 15/20（間距都 20），文字欄寬；地圖帶滿版 pc 1280×500、pad 768×500、mob 414×325，
-// 單張地圖寬 620（pc），旁邊兩張 opacity 30%；箭頭 16×16 在中間那張左右
+// 設計稿（1218 版「修改｜四縣市地圖」，#142 調整順序）：
+//   導言 18/36（接在內文後、像內文最後一段，空一行 36）→ 間距約 60 → 縣市名稱 25/40 Bold → 說明 15/24
+//   → 20 → 地圖帶 → 20 → 圖例 15/20（「下放」到地圖下方）→ 下一段小標（__block 的 80）。
+//   名稱、說明、圖例的欄寬比內文窄：mob 同文字欄 362、pad 440、pc 約 464，置中（稿上量的）。
+// 地圖帶滿版 pc 1280×500、pad 768×500、mob 414×325；單張地圖寬 620（pc）、520（pad），旁邊兩張 opacity 30%；
+// mob 地圖本身同文字欄寬（414 稿 362），一張一個畫面寬，左右不露出其他地圖（設計註記）；箭頭 16×16 在中間那張左右
 @use './ManpowerTokens' as *;
 
-.mp-maps {
-  margin: $mp-gap-m 0 0;
+$maps-col-pad: 440px;
+$maps-col-pc: 464px;
 
-  &__head {
-    display: flex;
-    flex-direction: column;
-    gap: $mp-gap-s;
-    margin-bottom: $mp-gap-s;
+.mp-maps {
+  // 導言接在內文段落後：同內文段落間距（空一行）
+  margin: 36px 0 0;
+
+  // 導言（四縣市共用，不跟著切換）
+  &__intro {
+    margin: 0;
     @include mp-column;
+    @include mp-body;
   }
 
-  &__captions {
+  &__figure {
+    margin: 60px 0 0;
+  }
+
+  &__head {
+    margin-bottom: $mp-gap-s;
+    @include mp-column($maps-col-pad, $maps-col-pc);
+  }
+
+  &__regions {
     display: grid;
   }
 
-  &__caption {
+  &__region {
     grid-area: 1 / 1;
-    margin: 0;
-    font-family: $mp-sans;
-    font-size: 25px;
-    line-height: 48px;
-    color: $mp-text;
     visibility: hidden;
-
-    // 英文 pc 稿 25/40
-    &:lang(en) {
-      @include rwd-min('pc') {
-        line-height: 40px;
-      }
-    }
 
     &--active {
       visibility: visible;
     }
   }
 
-  // 導言（四縣市共用，不跟著切換）
-  &__intro {
+  &__name {
     margin: 0;
-    @include mp-body;
+    font-family: $mp-sans;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 40px;
+    color: $mp-text;
+  }
+
+  &__caption {
+    margin: 8px 0 0;
+    font-family: $mp-sans;
+    font-size: 15px;
+    line-height: 24px;
+    color: $mp-text;
   }
 
   &__legend {
@@ -50,13 +65,14 @@
     flex-wrap: wrap;
     gap: $mp-gap-s;
     align-items: center;
-    margin: 0;
+    margin: $mp-gap-s auto 0;
     font-family: $mp-sans;
     font-size: 15px;
     line-height: 20px;
     color: $mp-text;
     // 窄手機放不下時，只在「（2024年資料）」前換行，不從括號中間切斷
     word-break: keep-all;
+    @include mp-column($maps-col-pad, $maps-col-pc);
   }
 
   &__legend-scale,
@@ -83,10 +99,14 @@
   }
 
   // ── 地圖帶 ──
+  // mob：地圖寬＝文字欄（畫面寬 − 左右 26），間距 52 → 每張剛好隔一個畫面寬，
+  // 停下來時鄰圖完全在畫面外（#142 不露出左右地圖），切換時只看到滑出、滑入的兩張。
+  // 用 cqw（地圖帶本身當 container）：寬度與 transform 都吃同一個值；100vw 在有捲軸的桌機會多算捲軸寬
   &__strip {
-    --item: 300px;
-    --gap: 16px;
+    --item: calc(100cqw - #{2 * $mp-gutter});
+    --gap: #{2 * $mp-gutter};
 
+    container-type: inline-size;
     position: relative;
     height: 325px;
     overflow: hidden;

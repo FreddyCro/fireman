@@ -1,7 +1,7 @@
 // 案例區（ui/CaseStory.vue），設計稿 1110 定版。
 // mob（≤767）：文字欄 362、殉職人數置中；素材欄滿版（最寬 414），素材 262 → active 414。
-// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 500，素材 400 → active 500，情境圖 362 → 400。
-// pc（≥1280）：左 500（頂端在右欄文件小字分隔線下 10，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材同 pad，排列間距 20。
+// pad（768–1279）：文字欄 530、殉職人數置中；素材欄 600，素材 400 → active 600（設計師回饋 #138），情境圖 362 → 600（使用者決定 1222）。
+// pc（≥1280）：左 500（頂端在右欄文件小字分隔線下 10，捲到置中才 sticky）＋ 間距 40 ＋ 右 500；素材 400 → active 500，情境圖 362 → 400，排列間距 20。
 // 字（1203 稿文字節點；預設是 03 屏東、桃園，各案例差異用 .case-story--<id> 覆蓋）：
 // 日期 Serif Bold 18/40（中文 pad、pc 18/35）、標題 Serif Bold 30/40（中文 pad、pc 35/45），字距 10%；
 // 內文 Light 16/25 字距 10% 靠左（中文 pad、mob 是 Inter，pc 是 Noto Sans TC）、重點 Medium；
@@ -38,20 +38,24 @@ $ease: 0.3s ease;
   margin: 0 auto 40px;
   color: $text;
 
+  // pad、pc 素材欄寬固定，素材寬直接寫 px；active＝素材欄滿寬（pad 600、pc 500）
   @include rwd-min('tablet') {
-    --list-w: 500px;
-    --w-idle: 80%; // 400 / 500
-    --w-wide: 80%;
+    --list-w: 600px; // 設計師回饋 #138（1222）：pad 放大後 600（原同 pc 500）
+    --w-steps-active: 600px; // 情境圖放大後也 600（使用者決定 1222）
+    --w-idle: 400px;
+    --w-wide: 400px;
     --gap-grow: 20px;
     margin-bottom: 60px;
   }
 
   @include rwd-min('pc') {
+    --list-w: 500px;
+    --w-steps-active: 400px;
     display: grid;
     grid-template-columns: 500px 500px;
     column-gap: 40px;
     justify-content: center;
-    margin-bottom: 80px;
+    margin-bottom: 100px; // 80 ＋ 最後一張不留的 20（見 __item--active:last-child），下一段位置不變
     padding-top: 107px;
   }
 
@@ -279,8 +283,8 @@ $ease: 0.3s ease;
     width: var(--w-wide);
 
     @include rwd-min('tablet') {
-      --w-active: 80%; // 400 / 500
-      width: 72.4%; // 362 / 500
+      --w-active: var(--w-steps-active);
+      width: 362px;
     }
   }
 
@@ -288,6 +292,14 @@ $ease: 0.3s ease;
   &__item--active {
     width: var(--w-active, 100%);
     margin: var(--gap-grow) 0;
+  }
+
+  // pc 收尾齊底（設計師回饋「案件區尾端底部沒有完全對齊」）：左欄 sticky 只能黏到 __aside 底＝list 底，
+  // 最後一張 active 的下邊距會讓左欄比右欄最後一張低 20，這裡拿掉（少的 20 加到根的 margin-bottom）
+  &__item--active:last-child {
+    @include rwd-min('pc') {
+      margin-bottom: 0;
+    }
   }
 
   // 引述只有 PC 稿有
@@ -383,7 +395,8 @@ $ease: 0.3s ease;
   }
 
   // 英文版報紙翻譯（EN 設計稿 2813:579）：剪報放大到 500 寬時，底部滿版框、Sans Regular 12/20、白字、
-  // 內距 4 / 17 / 4 / 16；底色 #525252 80% multiply。字級隨剪報寬度縮放（12 / 500），手機最小 10px。
+  // 內距 4 / 17 / 4 / 16；底色 #525252 80% multiply。字級隨剪報寬度縮放（12 / 500，pad 放大到 600 時 14.4），手機最小 10px。
+  // 疊在圖上，跟著圖等比放大，蓋住的範圍才和稿一致。
   // 只在 active 出現：平常的剪報太小（mob 262 寬）讀不了。
   // 底色與文字分開淡入：opacity 若加在整個框上，框會自成一層先合成，底色的 multiply 碰不到後面的剪報
   // （同 FEEDBACK_1 ending 導購火的黑框問題）。
@@ -434,7 +447,8 @@ $ease: 0.3s ease;
 
   // 照片圖說（台中列隊敬禮照）：1211 設計師回饋改放照片下方、不壓在圖上（無底色）、白字靠左對齊照片。
   // 平常收合不佔高度，active（放大）時才展開、淡入，避免未放大時照片間多出空白。
-  // cqw 以照片寬換算：pad／pc 放大後 500 寬（字 14/25、英文 12/20，與照片間距 8），mob 放大後 414 寬
+  // cqw 以照片寬換算：pc 放大後 500 寬（字 14/25、英文 12/20，與照片間距 8），mob 放大後 414 寬；
+  // pad 放大後 600 寬（#138），圖說是照片外的文字，字級、間距維持稿上的 14／12／8，不跟著照片放大
   &__caption {
     display: grid;
     grid-template-rows: 0fr;
@@ -448,6 +462,10 @@ $ease: 0.3s ease;
       padding-top: 1.93cqw; // 8 / 414
 
       @include rwd-min('tablet') {
+        padding-top: 1.333cqw; // 8 / 600
+      }
+
+      @include rwd-min('pc') {
         padding-top: 1.6cqw; // 8 / 500
       }
     }
@@ -470,6 +488,10 @@ $ease: 0.3s ease;
     transition: opacity $ease;
 
     @include rwd-min('tablet') {
+      font-size: max(10px, 2.333cqw); // 14 / 600
+    }
+
+    @include rwd-min('pc') {
       font-size: max(10px, 2.8cqw); // 14 / 500
     }
 
@@ -478,6 +500,10 @@ $ease: 0.3s ease;
       line-height: calc(20 / 12);
 
       @include rwd-min('tablet') {
+        font-size: max(10px, 2cqw); // 12 / 600
+      }
+
+      @include rwd-min('pc') {
         font-size: max(10px, 2.4cqw); // 12 / 500
       }
     }

@@ -5,9 +5,11 @@
   兩張背景相同、套同一個 transform，橫移時背景始終對齊（見 utils/04.manpower/illustration.ts）。
   進段時依分鏡播一次（時間驅動，比照屏東地圖）：往下捲照設計的順序，往回捲或跳段直接補間到該段的狀態。
   外框四邊做顆粒淡出（同超哥故事的 STAIR_EDGE），遮罩固定在框上、不跟鏡頭縮放，放大後邊緣也不會變銳利。
+  #140 內文跟上：量插畫框下方的空白寫進 --mp-illus-tail，跑道用負 margin 吃掉，pin 放開時下一段內文在插畫下方 80。
 -->
 <script setup lang="ts">
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useStepTrack } from '~/composables/04.manpower/useStepTrack';
 import {
   FULL,
@@ -19,6 +21,7 @@ import {
   cameraTransform,
   sameCamera,
   squadPicSrc,
+  squadStageTail,
 } from '~/utils/04.manpower/illustration';
 import type { Camera, SquadPic } from '~/utils/04.manpower/illustration';
 import { STAIR_EDGE, edgeMaskCanvas } from '~/utils/paper-scroll/edge-mask';
@@ -28,6 +31,8 @@ import './ManpowerIllustration.scss';
 const props = defineProps<{ lines: string[] }>();
 
 const track = ref<HTMLElement | null>(null);
+const stage = ref<HTMLElement | null>(null);
+const caption = ref<HTMLElement | null>(null);
 const frame = ref<HTMLElement | null>(null);
 const { progress } = useStepTrack(track, 1);
 const active = computed(() => beatAt(progress.value));
@@ -70,6 +75,26 @@ function updateMask() {
   });
 }
 const frameStyle = computed(() => (maskUrl.value ? { '--mask': `url(${maskUrl.value})` } : undefined));
+
+// ── #140 內文跟上插畫：框下方的空白（說明行數隨語言、寬度、字型變，只能量）──
+// 直接寫在跑道上（不走 reactive style）：onMounted 當下就生效，後面段落建 ScrollTrigger 時版面已經是對的；
+// 之後字型載入、轉向等改變了空白，下方段落位置跟著動，要 refresh 觸發點
+let tail: number | null = null;
+let tailObs: ResizeObserver | null = null;
+function updateTail() {
+  const el = track.value;
+  const st = stage.value;
+  const fr = frame.value;
+  if (!el || !st || !fr) return;
+  // 用 rect 保留小數（offset 是整數，間距會差 1px）；舞台與框本身沒有 transform（鏡頭在框內的疊層）
+  const s = st.getBoundingClientRect();
+  const next = squadStageTail(s.height, fr.getBoundingClientRect().bottom - s.top);
+  if (next === tail) return;
+  const changed = tail !== null;
+  tail = next;
+  el.style.setProperty('--mp-illus-tail', `${next}px`);
+  if (changed) ScrollTrigger.refresh();
+}
 
 /**
  * 把 pic 淡入到最上層，完成後其他圖歸零。
@@ -162,10 +187,14 @@ onMounted(() => {
   updateMask();
   maskObs = new ResizeObserver(updateMask);
   if (frame.value) maskObs.observe(frame.value);
+  updateTail();
+  tailObs = new ResizeObserver(updateTail);
+  for (const el of [stage.value, caption.value, frame.value]) if (el) tailObs.observe(el);
 });
 onBeforeUnmount(() => {
   io?.disconnect();
   maskObs?.disconnect();
+  tailObs?.disconnect();
   if (maskUrl.value) URL.revokeObjectURL(maskUrl.value);
   stopAll();
 });
@@ -173,8 +202,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="track" class="mp-illustration" :style="{ '--steps': SQUAD_TRACK_WEIGHT, '--step-vh': SCROLL_TIMING.manpower.squadStepVh }">
-    <figure class="mp-illustration__stage">
-      <figcaption class="mp-illustration__lines">
+    <figure ref="stage" class="mp-illustration__stage">
+      <figcaption ref="caption"class="mp-illustration__lines">
         <p
           v-for="(line, i) in lines"
           :key="i"

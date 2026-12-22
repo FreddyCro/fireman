@@ -37,8 +37,11 @@
       max-width: 520px;
     }
 
+    // 設計師回饋 #130：pc 以 1280 為一倍、照視窗寬等比放大到 1920 封頂（$pc-scale）。
+    // 用 scale 不改排版尺寸：大標都是 pin 模式，在 100svh 舞台正中央放大，不會推擠前後段落
     @include rwd-min('pc') {
       max-width: 640px;
+      scale: $pc-scale;
     }
   }
 

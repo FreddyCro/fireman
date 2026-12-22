@@ -87,8 +87,15 @@ const RUN_IN: [number, number] = [1820, 1860];
 const RUN_PLAY: [number, number] = [1840, 2240];
 /** 逃跑序列：6-1 重複一格（見上） */
 const RUN_ORDER = [0, 0, 1, 2];
-/** 6-3 與白底一起淡到黑（40vh，同其他段落淡到黑），淡完剛好接工廠大火淡入 */
+/** 6-3 淡到黑（40vh，同其他段落淡到黑），淡完剛好接工廠大火淡入 */
 const RUN_OUT: [number, number] = [RUN_PLAY[1], RUN_PLAY[1] + 40];
+/**
+ * 設計師回饋 #135「最後轉場黑色，試試看網頁背景是黑色，圖片直接透明度 100 → 0%」（試做）：
+ * 白底在 6-3 開始淡出那一刻切成黑，只有圖的透明度 1 → 0。原本白底跟著圖一起從白漸變到黑，
+ * 暗的 6-3（中央亮度約 30）疊在變灰的底上，淡出途中先變亮（約 77）再變黑。
+ * 逃跑圖是不透明 JPG、cover 整個舞台，切換那一刻被圖蓋住看不到。要改回「連同白底一起淡到黑」：改成 false
+ */
+const RUN_OUT_BLACK_UNDER = true;
 /** 8 工廠大火：跑道尾端原地淡到黑再鬆開 */
 const BURN_IN: [number, number] = [2280, 2340];
 const BURN_OUT: [number, number] = [2560, 2620]; // 不能超過 ESCAPE_TRACK_VH − 100
@@ -178,33 +185,27 @@ interface PadAnchor {
   el: string;
   /** 字框 [左, 寬]（設計 px）；省略 ＝ 同插畫格 */
   span?: [number, number];
-  /** 字幕底（設計 px）；省略 ＝ 插畫格頂 − ESCAPE_PAD_GAP */
-  bottom?: number;
 }
 
 /**
  * Pad 字底靠插畫的段落（設計師回饋 1222「文字的位置不是算 absolute top，而是根據中間插畫往上推算」，
- * 使用者決定只改 Pad）：字幕底部貼在插畫格頂端往上 ESCAPE_PAD_GAP，字多就往上長。原本用 CSS 預設 top 6%，
- * 插畫在畫布中間（走廊格頂 273／1024），字和圖差 130～460px。
+ * 使用者決定只改 Pad）：字幕底部貼在插畫格頂端（PAD_ILLUSTRATION_TOP）往上 ESCAPE_PAD_GAP ＝ 333，字多就往上長。
  * - 走廊、鋼瓶標示、關門沒有稿：寬度同插畫格、左緣對齊（照 Pad 水簾洞稿：文字框 x 74、寬 620；使用者 1222 決定）
- * - 火燒工廠：插畫改回置中（使用者 1222 反悔「不要往下移動，和其他的插圖位置一樣」），稿的 top 170 會壓到圖
- *   （英文 4 行到 330），改成依插畫往上推算，水平維持稿的 x 164、寬 440
- * - 工廠大火：照 Figma Pad 稿（定版1106 (CH) pad_story，只有中文）字從 x 185 起、一行 19 字斷在「玻璃」後，
- *   兩行 287～367。稿的插畫是舊素材（約 505 見方的方圖），跟現在 620×478 格子的透明邊不同，
- *   所以字底直接固定在稿的 367、不依格子推算；寬 390 讓中文 18px／字距 0.1em 一行剛好 19 字（376.2～396）。
- *   英文沒有稿、共用這份位置，行數多就往上長（不會往下壓到火）
+ * - 火燒工廠：水平照稿 x 164、寬 440（英文 4 行 173～333，跟稿一樣）
+ * - 工廠大火：水平照 Figma Pad 中文稿（定版1106 (CH) pad_story）字從 x 185 起；寬 390 讓中文 18px／字距 0.1em
+ *   一行剛好 19 字（376.2～396），斷在「玻璃」後，跟稿一樣
  */
 const PAD_ANCHOR: Partial<Record<EscapeCue, PadAnchor>> = {
   fire: { el: 'fire', span: [164, 440] },
   corridor: { el: 'walk' },
   labels: { el: 'door' },
   closeDoor: { el: 'closed' },
-  burn: { el: 'burn', span: [185, 390], bottom: 367 },
+  burn: { el: 'burn', span: [185, 390] },
 };
 
 /**
- * 字幕底 → 插畫格頂的間距（Pad 設計畫布 px，跟著畫布縮放）。照 Figma Pad「火燒工廠」：
- * 字框底約 333、插畫格（620×478）Y 373。腳踩水量到約 33、水簾洞約 14（長圖，字壓在圖上），有稿的段落維持原位置
+ * 字幕底 → 插畫格頂的間距（Pad 設計畫布 px，跟著畫布縮放）。照 Figma Pad 的自動排版（字幕 → 40 → 插畫）。
+ * 照稿的水簾洞（字底約 342 → 露出段頂 373，約 31）、腳踩水（字底約 330 → 框頂 373，約 43）維持稿的位置
  */
 export const ESCAPE_PAD_GAP = 40;
 
@@ -228,7 +229,7 @@ export function escapeCaptionBox(
     const anchor = PAD_ANCHOR[c]!;
     const cell = escapeIllustrationRect(d, anchor.el);
     const [left, width] = anchor.span ?? [cell.left, cell.width];
-    const bottom = anchor.bottom ?? cell.top - ESCAPE_PAD_GAP;
+    const bottom = cell.top - ESCAPE_PAD_GAP;
     return {
       left: `${(left / W) * 100}%`,
       top: `${ESCAPE_CAPTION_MIN_TOP * 100}%`,
@@ -298,15 +299,17 @@ interface DeviceSpec {
   fullBleed?: boolean;
   /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火）。樓梯同寬，不另外放大（設計師回饋：腳接走廊時走廊看起來變小） */
   fire: Cell;
-  /** 火燒工廠插畫中心（畫布高的比例）；省略 = 0.56（字幕在上方，圖稍微往下） */
-  fireY?: number;
+  /**
+   * 插畫格頂（設計畫布 px）：火、腳、效果框、走廊、門、暗燈關門、工廠大火的格頂都對齊這裡，樓梯露出段也從這裡開始。
+   * 省略 = 火燒工廠、工廠大火中心在畫布高 0.56（字幕在上方，圖稍微往下），其他置中
+   */
+  illustrationTop?: number;
   stair: Cell;
   /** 腳、走廊、門（含暗燈關門） */
   scene: Cell;
   /**
-   * 樓梯只露出設計畫布中間這麼高（設計畫布 px，見 ElementConfig.designFade.window）；省略 = 整張畫布。
-   * PC 的樓梯露出範圍就是畫布（720），是插畫格（550）的 720/550 倍；Pad 畫布 1024 比插畫格 478 高太多，
-   * 樓梯會比其他段落高一大截（設計師回饋 1217：高度要和其他步驟一樣，邏輯參考 PC），所以照同樣倍數開一段
+   * 樓梯只露出設計畫布上這麼高的一段（設計畫布 px，見 ElementConfig.designFade.window），
+   * 有 illustrationTop 時從格頂開始、否則置中；省略 = 整張畫布（PC 露出整張畫布 720，Mob 滿版）
    */
   stairWindow?: number;
   /**
@@ -319,10 +322,24 @@ interface DeviceSpec {
   burn: Cell;
 }
 
-/** Pad 樓梯露出段高：插畫格 478 × PC 的 720/550（見 DeviceSpec.stairWindow） */
-const PAD_STAIR_WINDOW = Math.round((478 * 720) / 550);
+/**
+ * Pad 插畫格頂（設計畫布 768×1024 px）。使用者 1223 決定：照 Figma Pad 稿，「字幕 → 40 → 620×478 插畫」整塊垂直置中，
+ * 英文 4 行稿的插畫格頂都在 373（中心約 0.598，「中間偏下」）；水簾洞稿約 363，也統一用 373。
+ * 所有 Pad 插畫格、效果框、樓梯露出段、錨定字幕（字底 ＝ 373 − ESCAPE_PAD_GAP）都由這個值推算
+ */
+export const PAD_ILLUSTRATION_TOP = 373;
+/** Pad 插畫格 */
+const PAD_CELL: Cell = { w: 620, h: 478 };
+/**
+ * Pad 樓梯露出段高 ＝ 插畫格（使用者 1223 決定；設計師回饋 1217「高度要和其他步驟一樣」，Figma Pad 水簾洞也是 620×478）。
+ * 1217～1222 照 PC 的 720/550 開到 626，比其他步驟高一截
+ */
+const PAD_STAIR_WINDOW = PAD_CELL.h;
 /** Pad 長圖的水面位置（1x 格內 px）：素材 1240×2600 的第 1219 列 */
 const PAD_STAIR_WATER = (1219 / 2600) * 1300;
+/** Pad 樓梯露出段底、效果框上緣（設計畫布 px） */
+const PAD_STAIR_BOTTOM = PAD_ILLUSTRATION_TOP + PAD_STAIR_WINDOW;
+const PAD_FRAME_TOP = PAD_ILLUSTRATION_TOP;
 
 const SPEC: Record<EscapeDevice, DeviceSpec> = {
   // 「1920 尺寸插畫文字位置不變也不放大，螢幕自己將黑背景左右延伸」
@@ -338,21 +355,19 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
   },
   pad: {
     design: { w: 768, h: 1024 },
-    fire: { w: 620, h: 478 },
-    // 置中，同走廊、門、暗燈關門（格頂 273）。使用者 1222 曾決定照 Figma 往下移到格頂 373，後來反悔：
-    // 「不要往下移動，和其他的插圖位置一樣」；字幕改成依插畫往上推算（PAD_ANCHOR）
-    fireY: 0.5,
+    fire: PAD_CELL,
+    illustrationTop: PAD_ILLUSTRATION_TOP,
     // 長圖只取素材（1240×2600 → 1x 620×1300）最上面 h 高，在 stairWindow 裡由上往下看到底（底對齊露出段的底）。
     // 設計師回饋 1222「調整位置不要露出梯子，水可以多一點」：腳踩水時水面（素材第 1219 列 → 609.5）要在效果框上緣
-    // 以上 30px（框外塗黑），框裡只看到水：h ＝ 露出段底 825 − 框上緣 273 ＋ 609.5 ＋ 30 ≈ 1192。
-    // 框下緣對到素材約第 1118 列，還在底部暗角（約 1186）之前。
-    // 1217 是取素材同比例（PC 1337 ／ 1600 → 1086），水面落在框上緣下方約 76px，框裡看得到樓梯底部的扶手
-    stair: { w: 620, h: Math.round((1024 + PAD_STAIR_WINDOW) / 2 - (1024 - 478) / 2 + PAD_STAIR_WATER + 30) },
+    // 以上 30px（框外塗黑），框裡只看到水：h ＝ 露出段底 − 框上緣 ＋ 609.5 ＋ 30。
+    // 露出段和框都從 PAD_ILLUSTRATION_TOP 開始、同高（478），h ＝ 478 ＋ 609.5 ＋ 30 ≈ 1118；
+    // 框下緣對到素材約第 1118 列，還在底部暗角（約 1186）之前
+    stair: { w: PAD_CELL.w, h: Math.round(PAD_STAIR_BOTTOM - PAD_FRAME_TOP + PAD_STAIR_WATER + 30) },
     stairWindow: PAD_STAIR_WINDOW,
-    scene: { w: 620, h: 478 },
-    frame: { w: 620, h: 478 },
+    scene: PAD_CELL,
+    frame: PAD_CELL,
     run: { w: 768, h: 1024 },
-    burn: { w: 620, h: 478 },
+    burn: PAD_CELL,
   },
   mob: {
     design: { w: 414, h: 736 },
@@ -403,8 +418,12 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
   const s = SPEC[d];
   const H = s.design.h;
   const stairH = s.stair.h;
-  /** 樓梯露出的一段 [上, 下]（設計畫布高的比例），置中；沒設 stairWindow = 整張畫布 */
-  const stairWin: [number, number] = s.stairWindow ? [(H - s.stairWindow) / 2 / H, (H + s.stairWindow) / 2 / H] : [0, 1];
+  const top = s.illustrationTop;
+  /** 插畫格中心 y（畫布高的比例）：有 illustrationTop 時格頂對齊它，否則用 fallback */
+  const cellY = (cell: Cell, fallback: number) => (top === undefined ? fallback : (top + cell.h / 2) / H);
+  /** 樓梯露出的一段 [上, 下]（設計畫布高的比例）：從 illustrationTop 開始（省略則置中）；沒設 stairWindow = 整張畫布 */
+  const stairWinTop = s.stairWindow ? (top ?? (H - s.stairWindow) / 2) : 0;
+  const stairWin: [number, number] = s.stairWindow ? [stairWinTop / H, (stairWinTop + s.stairWindow) / H] : [0, 1];
   /** 樓梯靠上對齊露出段的頂 → 底對齊露出段的底（長圖比露出段矮就不動） */
   const stairStartY = stairWin[0];
   const stairEndY = Math.min(stairStartY, stairWin[1] - stairH / H);
@@ -431,7 +450,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       frameMode: 'time',
       timeCrossfade: LOOP_XF,
       keyframes: keys(
-        [{ p: 0, x: 0.5, y: s.fireY ?? 0.56, layer: 1 }],
+        [{ p: 0, x: 0.5, y: cellY(s.fire, 0.56), layer: 1 }],
         opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] }),
       ),
     },
@@ -462,7 +481,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       loop: 'clamp',
       maxStepPerTick: 0,
       keyframes: keys(
-        [{ p: 0, x: 0.5, y: 0.5, layer: 3 }],
+        [{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 3 }],
         opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
       ),
     },
@@ -476,7 +495,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
             sprite: sprite('frame', [`${DIR}/frame_${d}.png`], s.frame),
             frameMode: 'hold',
             holdFrame: 0,
-            keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.8 }], opacity({ fadeIn: FEET_IN, fadeOut: CLOSED_OUT })),
+            keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.frame!, 0.5), layer: 5.8 }], opacity({ fadeIn: FEET_IN, fadeOut: CLOSED_OUT })),
           } satisfies ElementConfig,
         ]
       : []),
@@ -487,7 +506,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       sprite: sprite('walk', files(4, 'walk', 1, d, 'jpg'), s.scene),
       frameMode: 'hold',
       holdFrame: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 4 }], opacity({ fadeIn: WALK_IN, hideAt: DOOR_IN[1] })),
+      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 4 }], opacity({ fadeIn: WALK_IN, hideAt: DOOR_IN[1] })),
     },
     // 5 開關門：5-1 → 5-2 → 5-3 → 5-3 → 5-2 → 5-1（5-3 重複一格＝停兩格；同一張圖之間的交叉淡化看不出來）
     {
@@ -499,7 +518,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       crossfade: at(FRAME_XF),
       loop: 'clamp',
       maxStepPerTick: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5 }], opacity({ fadeIn: DOOR_IN, hideAt: CLOSED_IN[1] })),
+      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 5 }], opacity({ fadeIn: DOOR_IN, hideAt: CLOSED_IN[1] })),
     },
     // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑
     {
@@ -508,7 +527,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       sprite: sprite('closed', [`${DIR}/story5-4_closedoor_${d}.jpg`], s.scene),
       frameMode: 'hold',
       holdFrame: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
+      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
     },
     // 7 逃跑：白底上 6-1 淡入（停兩格）→ 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起淡到黑
     {
@@ -529,7 +548,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       sprite: sprite('burn', files(7, 'fireloop', 3, d, 'png'), s.burn),
       frameMode: 'time',
       fps: LOOP_FPS,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 8 }], opacity({ fadeIn: BURN_IN, fadeOut: BURN_OUT })),
+      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.burn, 0.56), layer: 8 }], opacity({ fadeIn: BURN_IN, fadeOut: BURN_OUT })),
     },
   ];
 
@@ -542,8 +561,15 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       { p: 0, color: '#000000' },
       { p: at(WHITE[0]), color: '#000000' },
       { p: at(WHITE[1]), color: '#ffffff' },
-      { p: at(RUN_OUT[0]), color: '#ffffff' },
-      { p: at(RUN_OUT[1]), color: '#000000' },
+      ...(RUN_OUT_BLACK_UNDER
+        ? [
+            { p: at(RUN_OUT[0]) - EPS, color: '#ffffff' },
+            { p: at(RUN_OUT[0]), color: '#000000' },
+          ]
+        : [
+            { p: at(RUN_OUT[0]), color: '#ffffff' },
+            { p: at(RUN_OUT[1]), color: '#000000' },
+          ]),
     ],
     elements,
   };

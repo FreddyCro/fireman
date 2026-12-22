@@ -155,12 +155,20 @@ export function cellRect(sprite: SpriteConfig, state: DrawState, design: { w: nu
   return { x: state.x * design.w - ax * w, y: state.y * design.h - ay * h, w, h };
 }
 
-/** cover: 'stage' 元素的縮放：格子蓋滿舞台；'stage-contain' 整格放進舞台（CSS px） */
+/**
+ * cover: 'stage' 元素的縮放：格子蓋滿舞台；'stage-contain' 整格放進舞台（CSS px）。
+ * stage-contain 加 containWidth：只看舞台寬、寬度封頂在 maxW，格子中間 keepH 的高度不超出舞台
+ */
 export function stageCoverScale(
   sprite: SpriteConfig,
   stage: { w: number; h: number },
   mode: NonNullable<ElementConfig['cover']> = 'stage',
+  containWidth?: ElementConfig['containWidth'],
 ): number {
+  if (mode === 'stage-contain' && containWidth) {
+    const { maxW, keepH } = containWidth;
+    return Math.min(Math.min(stage.w, maxW) / sprite.cellW, stage.h / (sprite.cellH * keepH));
+  }
   const fit = mode === 'stage-contain' ? Math.min : Math.max;
   return fit(stage.w / sprite.cellW, stage.h / sprite.cellH);
 }
@@ -420,7 +428,7 @@ export class PaperScene {
 
       ctx.save();
       if (r.cfg.cover) {
-        const s = stageCoverScale(r.cfg.sprite, stage, r.cfg.cover) * r.state.scale;
+        const s = stageCoverScale(r.cfg.sprite, stage, r.cfg.cover, r.cfg.containWidth) * r.state.scale;
         ctx.globalAlpha = r.state.opacity;
         ctx.translate(stage.w / 2, stage.h / 2);
         ctx.scale(s, s);

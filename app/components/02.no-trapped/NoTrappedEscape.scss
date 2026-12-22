@@ -68,7 +68,7 @@
   }
 
   // Pad 字底靠插畫的段落（火燒工廠、走廊、鋼瓶標示、關門、工廠大火）：依插畫往上推算。元件給 top（最小值 6%）與 bottom
-  // （插畫格頂往上 40 設計 px；工廠大火照稿固定，escapeCaptionBox），字靠底排、貼著插畫；字比空間多時 safe 讓它改從 top 往下排，
+  // （插畫格頂 373 往上 40 設計 px，escapeCaptionBox），字靠底排、貼著插畫；字比空間多時 safe 讓它改從 top 往下排，
   // 不會跑出畫面頂或鑽進 header（不支援 safe 的瀏覽器退回 flex-end，最多往上多出一兩行）
   &__caption--anchored {
     display: flex;

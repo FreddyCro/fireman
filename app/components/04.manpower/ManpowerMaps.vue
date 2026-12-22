@@ -1,6 +1,7 @@
 <!--
-  04 分隊駐點的四縣市地圖（設計稿 pc 2423:5605、pad 2423:26598、mob 2423:16361）。
-  上方：目前縣市的說明＋圖例（文字欄寬）；下方：滿版地圖帶輪播，中間那張全亮、左右 30%，左右箭頭切換，點旁邊的圖也能切。
+  04 分隊駐點的四縣市地圖（設計稿 pc 2423:5605、pad 2423:26598、mob 2423:16361；1218 版「修改｜四縣市地圖」調整順序）。
+  由上而下：導言（接在內文後，像內文最後一段）→ 目前縣市的名稱、說明 → 滿版地圖帶 → 圖例（#142：圖例「下放」到地圖下方）。
+  地圖帶輪播：中間那張全亮、左右 30%，左右箭頭切換，點旁邊的圖也能切；手機一張一個畫面寬，左右不露出鄰圖（#142）。
   循環輪播：最後一張的下一張接回第一張，兩側永遠有鄰圖、箭頭不停用。
   做法：pos 是不設上限的虛擬位置（目前縣市 = pos mod 4），只畫 pos 前後各 SPAN 張、以虛擬位置當 key；
   每張依「與 pos 的距離」平移，捲動時既有的圖各自滑動、畫面外的一端補新圖另一端移除，不會倒捲回第一張。
@@ -145,21 +146,94 @@ watch(
 </script>
 
 <template>
-  <figure class="mp-maps">
-    <figcaption class="mp-maps__head">
-      <!-- 四個縣市的說明疊在同一格，高度取最長的，切換時下方不跳動 -->
-      <div class="mp-maps__captions" aria-live="polite">
+  <div class="mp-maps">
+    <!-- 導言（四縣市共用）：設計稿排在內文最後一段的位置，在縣市名稱之前 -->
+    <p class="mp-maps__intro">{{ data.intro }}</p>
+
+    <figure class="mp-maps__figure">
+      <figcaption class="mp-maps__head">
+        <!-- 四個縣市的名稱＋說明疊在同一格，高度取最長的，切換時下方不跳動 -->
+        <div class="mp-maps__regions" aria-live="polite">
+          <div
+            v-for="(r, i) in regions"
+            :key="r.id"
+            class="mp-maps__region"
+            :class="{ 'mp-maps__region--active': i === active }"
+            :aria-hidden="i !== active"
+          >
+            <p class="mp-maps__name">{{ r.name }}</p>
+            <p v-if="r.caption" class="mp-maps__caption">{{ r.caption }}</p>
+          </div>
+        </div>
+      </figcaption>
+
+      <!-- 點中間鄉鎮的 click 會擋住冒泡；其他地方（空白、旁邊的圖、箭頭）的 click 關掉彈出視窗（觸控靠這個關） -->
+      <div ref="strip" class="mp-maps__strip" @pointerleave="hidePopup" @click="popup = null">
+        <ul class="mp-maps__list">
+          <li
+            v-for="{ v, offset, region: r } in slots"
+            :key="v"
+            class="mp-maps__item"
+            :class="{ 'mp-maps__item--active': offset === 0 }"
+            :style="{ '--o': offset }"
+            :aria-hidden="offset !== 0"
+            @click="offset !== 0 && go(offset, 'side')"
+          >
+            <svg
+              v-if="r.viewBox"
+              class="mp-maps__svg"
+              :viewBox="r.viewBox"
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+              :aria-label="r.name"
+            >
+              <path
+                v-for="t in r.towns"
+                :key="t.code"
+                class="mp-maps__town"
+                :class="{ 'mp-maps__town--hover': popup?.code === t.code }"
+                :d="t.d"
+                :style="{ fill: t.fill }"
+                @pointerenter="onTownHover($event, offset, t)"
+                @pointermove="onTownHover($event, offset, t)"
+                @pointerleave="hidePopup"
+                @click="onTownClick($event, offset, t)"
+              />
+              <!-- 據點：白邊＋灰點（同圖例） -->
+              <path class="mp-maps__pin mp-maps__pin--ring" :d="r.pins" />
+              <path class="mp-maps__pin" :d="r.pins" />
+            </svg>
+          </li>
+        </ul>
+
         <p
-          v-for="(r, i) in regions"
-          :key="r.id"
-          class="mp-maps__caption"
-          :class="{ 'mp-maps__caption--active': i === active }"
-          :aria-hidden="i !== active"
+          v-if="popup"
+          ref="popupEl"
+          class="mp-maps__popup"
+          :class="{ 'mp-maps__popup--below': popupPos?.below }"
+          :style="{ left: `${popupPos?.left ?? popup.x}px`, top: `${popup.y}px`, visibility: popupPos ? undefined : 'hidden' }"
         >
-          {{ r.name }}<template v-if="r.caption">｜{{ r.caption }}</template>
+          {{ popup.text }}
         </p>
+
+        <button
+          type="button"
+          class="mp-maps__arrow mp-maps__arrow--prev"
+          :aria-label="data.prev"
+          @click="go(-1, 'arrow')"
+        >
+          <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
+        </button>
+        <button
+          type="button"
+          class="mp-maps__arrow mp-maps__arrow--next"
+          :aria-label="data.next"
+          @click="go(1, 'arrow')"
+        >
+          <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
+        </button>
       </div>
-      <p class="mp-maps__intro">{{ data.intro }}</p>
+
       <p class="mp-maps__legend">
         <span class="mp-maps__legend-scale">
           <span>{{ data.legend.min }}</span>
@@ -171,73 +245,6 @@ watch(
           {{ data.legend.stations }}
         </span>
       </p>
-    </figcaption>
-
-    <!-- 點中間鄉鎮的 click 會擋住冒泡；其他地方（空白、旁邊的圖、箭頭）的 click 關掉彈出視窗（觸控靠這個關） -->
-    <div ref="strip" class="mp-maps__strip" @pointerleave="hidePopup" @click="popup = null">
-      <ul class="mp-maps__list">
-        <li
-          v-for="{ v, offset, region: r } in slots"
-          :key="v"
-          class="mp-maps__item"
-          :class="{ 'mp-maps__item--active': offset === 0 }"
-          :style="{ '--o': offset }"
-          :aria-hidden="offset !== 0"
-          @click="offset !== 0 && go(offset, 'side')"
-        >
-          <svg
-            v-if="r.viewBox"
-            class="mp-maps__svg"
-            :viewBox="r.viewBox"
-            preserveAspectRatio="xMidYMid meet"
-            role="img"
-            :aria-label="r.name"
-          >
-            <path
-              v-for="t in r.towns"
-              :key="t.code"
-              class="mp-maps__town"
-              :class="{ 'mp-maps__town--hover': popup?.code === t.code }"
-              :d="t.d"
-              :style="{ fill: t.fill }"
-              @pointerenter="onTownHover($event, offset, t)"
-              @pointermove="onTownHover($event, offset, t)"
-              @pointerleave="hidePopup"
-              @click="onTownClick($event, offset, t)"
-            />
-            <!-- 據點：白邊＋灰點（同圖例） -->
-            <path class="mp-maps__pin mp-maps__pin--ring" :d="r.pins" />
-            <path class="mp-maps__pin" :d="r.pins" />
-          </svg>
-        </li>
-      </ul>
-
-      <p
-        v-if="popup"
-        ref="popupEl"
-        class="mp-maps__popup"
-        :class="{ 'mp-maps__popup--below': popupPos?.below }"
-        :style="{ left: `${popupPos?.left ?? popup.x}px`, top: `${popup.y}px`, visibility: popupPos ? undefined : 'hidden' }"
-      >
-        {{ popup.text }}
-      </p>
-
-      <button
-        type="button"
-        class="mp-maps__arrow mp-maps__arrow--prev"
-        :aria-label="data.prev"
-        @click="go(-1, 'arrow')"
-      >
-        <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
-      </button>
-      <button
-        type="button"
-        class="mp-maps__arrow mp-maps__arrow--next"
-        :aria-label="data.next"
-        @click="go(1, 'arrow')"
-      >
-        <img :src="assetUrl(MAP_ARROW)" alt="" width="17" height="18" />
-      </button>
-    </div>
-  </figure>
+    </figure>
+  </div>
 </template>

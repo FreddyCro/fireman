@@ -13,6 +13,7 @@ import {
   ESCAPE_PAD_GAP,
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
+  PAD_ILLUSTRATION_TOP,
   escapeCaptionAnchored,
   escapeCaptionBox,
   escapeCaptionText,
@@ -23,6 +24,7 @@ import {
   type EscapeLang,
 } from '../app/utils/02.no-trapped/escape';
 import { STAIR_EDGE } from '../app/utils/paper-scroll/edge-mask';
+import { sampleColor } from '../app/utils/paper-scroll/keyframes';
 import { fitTransform } from '../app/utils/paper-scroll/viewport';
 
 const devices: EscapeDevice[] = ['pc', 'pad', 'mob'];
@@ -133,8 +135,10 @@ describe.each(devices)('escape 場景（%s）', (d) => {
 
   // 1209 交件：白色爆炸 3 張都滿版（Figma「All_story6-1～3」）；FEEDBACK_1 超哥-3 不用 zoom
   // 設計師回饋（1217）：6-1 多停一格（重複同一張，交叉淡化看不出來），讓 6-1 上的字幕有時間讀
-  // 設計師回饋（1217）「逃跑的黑色也要改淡入淡出」：6-3 播完連同白底一起淡到黑（原本硬切），淡完才接工廠大火
-  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，播完連同白底一起淡到黑', () => {
+  // 設計師回饋（1217）「逃跑的黑色也要改淡入淡出」：6-3 播完淡到黑（原本硬切），淡完才接工廠大火。
+  // #135「最後轉場黑色，試試看網頁背景是黑色，圖片直接透明度 100 → 0%」：白底在 6-3 開始淡出那一刻切成黑，
+  // 不跟著圖一起從白漸變到黑（漸變時暗的 6-3 疊在變灰的底上，會先變亮再變黑）
+  it('逃跑 6-1（停兩格）→ 6-2 → 6-3 滿版、不放大，播完只有圖淡到黑（白底先切黑）', () => {
     const run = scene.elements.find((e) => e.id === 'run')!;
     expect(run.cover).toBe('stage');
     expect(run.sprite.srcs!.map((s) => s.match(/story6-(\d)/)![1])).toEqual(['1', '1', '2', '3']);
@@ -146,10 +150,15 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(lastFull!.p).toBeCloseTo(run.range![1], 6);
     const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
     expect(vh(gone!.p - lastFull!.p)).toBe(40);
-    // 背景白 → 黑跟 6-3 同一段
+    // 背景：6-3 淡出前一刻還是白，淡出一開始就是黑（整段淡出都是黑底，沒有白 → 黑的漸變）
     const bg = scene.background!;
-    expect(bg.find((b) => b.p === lastFull!.p)?.color).toBe('#ffffff');
-    expect(bg.find((b) => b.p === gone!.p)?.color).toBe('#000000');
+    expect(sampleColor(bg, lastFull!.p - 1e-4)).toBe('#ffffff');
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      expect(sampleColor(bg, lastFull!.p + t * (gone!.p - lastFull!.p)), `t ${t}`).toBe('#000000');
+    }
+    // 逃跑圖是不透明 JPG、cover 整個舞台：白底切黑的那一刻被圖蓋住看不到
+    expect(run.sprite.srcs!.every((s) => s.endsWith('.jpg'))).toBe(true);
+    expect(run.edgeMask).toBeUndefined();
     // 淡完才接工廠大火
     const burn = scene.elements.find((e) => e.id === 'burn')!;
     const burnStart = burn.keyframes.filter((k) => k.opacity === 0)[1]!.p;
@@ -377,13 +386,13 @@ describe('escape 字幕位置', () => {
       return k.y! * H - (el.sprite.anchor?.[1] ?? 1) * el.sprite.cellH * (k.scale ?? 1);
     };
     // [段落, 插畫, 字框 [左, 寬]]：沒稿的段落同插畫格（照 Pad 水簾洞稿 x 74、寬 620，使用者 1222 決定）；
-    // 火燒工廠插畫改回置中（使用者 1222 反悔「不要往下移動，和其他的插圖位置一樣」），
-    // 照稿的 top 170 會壓到圖，改成依插畫往上推算，水平維持稿的 x 164、寬 440
+    // 火燒工廠水平維持稿的 x 164、寬 440；工廠大火維持 Figma 中文稿的 x 185、寬 390（一行 19 字斷在「玻璃」後）
     const anchored: [EscapeCue, string, [number, number]][] = [
       ['fire', 'fire', [164, 440]],
       ['corridor', 'walk', [74, 620]],
       ['labels', 'door', [74, 620]],
       ['closeDoor', 'closed', [74, 620]],
+      ['burn', 'burn', [185, 390]],
     ];
 
     it('間距 40 設計 px（Figma Pad 火燒工廠）', () => {
@@ -396,6 +405,7 @@ describe('escape 字幕位置', () => {
         expect(box, `${lang} ${c}`).toBeDefined();
         const bottomPx = (1 - parseFloat(box.bottom!) / 100) * H;
         expect(bottomPx + ESCAPE_PAD_GAP).toBeCloseTo(cellTop(id), 6);
+        expect(bottomPx).toBeCloseTo(PAD_ILLUSTRATION_TOP - ESCAPE_PAD_GAP, 6);
         // 最小 top：同 CSS 預設 6%，字太多時從這裡往下排、不會跑出畫面頂或鑽進 header
         expect(box.top).toBe(`${ESCAPE_CAPTION_MIN_TOP * 100}%`);
         expect(ESCAPE_CAPTION_MIN_TOP).toBe(0.06);
@@ -405,27 +415,18 @@ describe('escape 字幕位置', () => {
       }
     });
 
-    it('插畫格就是 620×478（火燒工廠、走廊、門、暗燈關門置中；工廠大火 y 0.56）', () => {
-      for (const id of ['fire', 'walk', 'door', 'closed']) expect(cellTop(id), id).toBeCloseTo((1024 - 478) / 2, 6);
-      expect(cellTop('burn')).toBeCloseTo(0.56 * 1024 - 478 / 2, 6);
+    // 使用者 1223 決定：Pad 插畫統一格頂 373（Figma 英文 4 行稿「字幕 → 40 → 620×478 插畫」整塊垂直置中的位置），
+    // 所有插畫格、效果框、工廠大火都一樣
+    it('Pad 每個插畫格都是 620×478、格頂 PAD_ILLUSTRATION_TOP（373）', () => {
+      expect(PAD_ILLUSTRATION_TOP).toBe(373);
+      for (const id of ['fire', 'feet', 'frame', 'walk', 'door', 'closed', 'burn']) {
+        const el = pad.elements.find((e) => e.id === id)!;
+        expect([el.sprite.cellW, el.sprite.cellH], id).toEqual([620, 478]);
+        expect(cellTop(id), id).toBeCloseTo(PAD_ILLUSTRATION_TOP, 6);
+      }
     });
 
-    // Figma Pad 工廠大火（定版1106 (CH) pad_story，只有中文）：字從 x 185 起、一行 19 字斷在「玻璃」後，
-    // 兩行 287～367。字底固定在稿的位置、不依插畫格推算（稿的插畫是舊素材，格子透明邊不同）；
-    // 英文行數多，往上長（共用一份位置，不另開英文版）
-    it('工廠大火照 Figma：左 185、寬 390、字底固定 367（不依插畫格推算），英文往上長', () => {
-      for (const lang of langs) {
-        const box = escapeCaptionBox('pad', lang, 'burn')!;
-        expect(box, lang).toBeDefined();
-        expect(parseFloat(box.left!)).toBeCloseTo((185 / 768) * 100, 6);
-        expect(parseFloat(box.width!)).toBeCloseTo((390 / 768) * 100, 6);
-        const bottomPx = (1 - parseFloat(box.bottom!) / 100) * H;
-        expect(bottomPx).toBeCloseTo(367, 6);
-        expect(bottomPx + ESCAPE_PAD_GAP).not.toBeCloseTo(cellTop('burn'), 0);
-        expect(box.top).toBe(`${ESCAPE_CAPTION_MIN_TOP * 100}%`);
-        expect(escapeCaptionAnchored('pad', 'burn')).toBe(true);
-      }
-      // 中文 18px、字距 0.1em → 一字 19.8px：19 字放得下、20 字放不下（換行和稿一樣）
+    it('工廠大火中文一行 19 字（18px、字距 0.1em → 一字 19.8px，換行和稿一樣）', () => {
       expect(390).toBeGreaterThanOrEqual(19 * 19.8);
       expect(390).toBeLessThan(20 * 19.8);
     });
@@ -497,8 +498,9 @@ describe('escape 載具與縮放', () => {
     expect(escapeScene('pad').fit).toBe('contain');
   });
 
-  // 設計師回饋（1217）Pad 滴水長圖：同 PC 露出範圍、高度和其他步驟一樣（邏輯參考 PC）
-  it('Pad 樓梯照 PC 比例：露出段高 = 插畫格 × 720/550，在露出段裡往下看到底', () => {
+  // 設計師回饋（1217）Pad 滴水長圖「高度要和其他步驟一樣」；使用者 1223 決定露出段 = 插畫格（Figma Pad 水簾洞也是 620×478），
+  // 維持直邊（不套圓角框），在露出段裡往下看到底
+  it('Pad 樓梯露出段 = 插畫格 [373, 851]，在露出段裡往下看到底；上下淡出帶維持露出段的 15%', () => {
     const pc = escapeScene('pc');
     const pad = escapeScene('pad');
     const pcStair = pc.elements.find((e) => e.id === 'stair')!;
@@ -508,8 +510,12 @@ describe('escape 載具與縮放', () => {
     // PC 露出整張畫布（不設 window）
     expect(pcStair.designFade!.window).toBeUndefined();
     const [w0, w1] = stair.designFade!.window!;
-    expect((w1 - w0) * H).toBeCloseTo((feet.sprite.cellH * pc.design.h) / 550, 0);
-    expect((w0 + w1) / 2).toBeCloseTo(0.5, 6);
+    expect(w0 * H).toBeCloseTo(PAD_ILLUSTRATION_TOP, 6);
+    expect(w1 * H).toBeCloseTo(PAD_ILLUSTRATION_TOP + feet.sprite.cellH, 6);
+    expect(w1 * H).toBeCloseTo(851, 6);
+    expect([stair.designFade!.top, stair.designFade!.bottom]).toEqual([0.15, 0.15]);
+    // 不套 edgeMask（素材左右畫好暗角）
+    expect(stair.edgeMask).toBeUndefined();
     const ys = stair.keyframes.filter((k) => k.y !== undefined).map((k) => k.y!);
     expect(ys[0]).toBeCloseTo(w0, 6);
     expect(ys.at(-1)! + stair.sprite.cellH / H).toBeCloseTo(w1, 6);
@@ -522,30 +528,32 @@ describe('escape 載具與縮放', () => {
     const frame = pad.elements.find((e) => e.id === 'frame')!;
     const H = pad.design.h;
     const endY = stair.keyframes.filter((k) => k.y !== undefined).at(-1)!.y! * H;
-    const frameTop = (H - frame.sprite.cellH) / 2;
+    const fk = frame.keyframes[0]!;
+    const frameTop = fk.y! * H - frame.sprite.cellH / 2;
     const frameBottom = frameTop + frame.sprite.cellH;
-    // 素材 1240×2600 → 格內 620×1300；水面在第 1219 列，樓梯扶手就在水面上方
+    expect(frameTop).toBeCloseTo(PAD_ILLUSTRATION_TOP, 6);
+    // 素材 1240×2600 → 格內 620×1300；水面在第 1219 列，樓梯扶手就在水面上方。
+    // 長圖高度照「水面在框上緣以上 30px」算（取整到 px，容差 1）
     const water = endY + (1219 / 2600) * 1300;
-    expect(water).toBeLessThan(frameTop - 20);
+    expect(Math.abs(water - (frameTop - 30))).toBeLessThanOrEqual(0.5);
     // 長圖不能超出素材，框下緣對到的素材列要在底部暗角（約 1x 第 1186 列）之前
     expect(stair.sprite.cellH).toBeLessThanOrEqual(1300);
     expect(frameBottom - endY).toBeLessThan(1186 - 40);
   });
 
-  // 使用者 1222 曾決定「照稿把圖往下移」到 Figma 的 Y 373，後來反悔：「不要往下移動，和其他的插圖位置一樣」
-  // → Pad 置中（y 0.5，格頂 273，同走廊、門、暗燈關門）。PC／Mob 不動
-  it('Pad 火燒工廠插畫置中（格頂 273，同其他插畫），PC／Mob 維持 y 0.56', () => {
-    const top = (d: EscapeDevice) => {
+  // 使用者 1223 決定 Pad 插畫統一格頂 373；PC／Mob 不動（火燒工廠、工廠大火 y 0.56，其他置中，樓梯露出整張畫布）
+  it('PC／Mob 插畫位置不變', () => {
+    for (const d of ['pc', 'mob'] as EscapeDevice[]) {
       const s = escapeScene(d);
-      const fire = s.elements.find((e) => e.id === 'fire')!;
-      const k = fire.keyframes[0]!;
-      return { y: k.y!, top: k.y! * s.design.h - (fire.sprite.anchor?.[1] ?? 1) * fire.sprite.cellH, h: s.design.h, cellH: fire.sprite.cellH };
-    };
-    const pad = top('pad');
-    expect(pad.y).toBe(0.5);
-    expect(pad.top).toBeCloseTo(273, 6);
-    expect(top('pc').y).toBe(0.56);
-    expect(top('mob').y).toBe(0.56);
+      const y = (id: string) => s.elements.find((e) => e.id === id)?.keyframes[0]!.y;
+      expect(y('fire'), d).toBe(0.56);
+      expect(y('burn'), d).toBe(0.56);
+      for (const id of ['feet', 'walk', 'door', 'closed', 'run']) expect(y(id), `${d} ${id}`).toBe(0.5);
+      if (d === 'pc') expect(y('frame')).toBe(0.5);
+      const stair = s.elements.find((e) => e.id === 'stair')!;
+      expect(stair.designFade?.window, d).toBeUndefined();
+      expect(stair.keyframes[0]!.y, d).toBe(0);
+    }
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {

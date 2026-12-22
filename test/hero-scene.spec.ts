@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
 import {
   HERO_C4_3_PUSH,
+  HERO_FAST,
   HERO_FIRST_IMAGE,
   HERO_SCROLL,
   HERO_SEQUENCE,
@@ -198,9 +199,9 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     const el = heroScene(d, l).elements.find((e) => e.id === 'title')!;
     expect(el.sprite.src).toBe(files[d][l]);
     expect(existsSync(resolve(__dirname, '../public', `.${el.sprite.src}`))).toBe(true);
-    // Mob「頂裝置寬」：放進設計畫布、寬度等於畫布寬；PC／Pad 整支放進舞台（不裁切，字不會超出視窗）
+    // Mob 頂高（#127）：放進設計畫布、高度等於畫布高，左右超出被裁（見 hero-title-scale.spec.ts）；PC／Pad 整支放進舞台（不裁切，字不會超出視窗）
     expect(el.cover).toBe(d === 'mob' ? undefined : 'stage-contain');
-    if (d === 'mob') expect(el.sprite.cellW).toBe(1080);
+    if (d === 'mob') expect(el.sprite.cellH).toBe(1920);
   });
 
   // 火熄滅（4-3 播完：原速播完或捲到 push 終點）標題才出現，依時間淡入
@@ -330,18 +331,96 @@ describe('hero 素材載入', () => {
     expect(heroScene(d).elements.find((e) => e.id === '3-1')!.sprite.src).toBe('/img/hero/3-1.jpg');
   });
 
-  it('3-6v 影片（整頁最大的素材）延後到捲近才載：在 2-2 之後、出現前至少 500vh', () => {
+  // 1222 #124 靜態圖改 2 倍速後，2-2 到 V0 只剩約 374vh：改成 2-2 淡入完成就開始載（下載期間看的內容和 1217 版 700vh 相同）
+  it('3-6v 影片（整頁最大的素材）延後到捲近才載：2-2 淡入完成後 1vh 內開始、出現前至少 350vh', () => {
     const el = scene.elements.find((e) => e.id === '3-6v')!;
     const shown = el.keyframes.find((k) => k.opacity === 1)!.p;
     expect(el.sprite.loadFrom).toBeDefined();
-    expect(vh(shown) - vh(el.sprite.loadFrom!)).toBeGreaterThanOrEqual(500);
-    const twoTwo = scene.elements.find((e) => e.id === '2-2')!;
-    expect(el.sprite.loadFrom!).toBeGreaterThan(twoTwo.keyframes.find((k) => k.opacity === 1)!.p);
+    expect(vh(shown) - vh(el.sprite.loadFrom!)).toBeGreaterThanOrEqual(350);
+    const twoTwo = vh(scene.elements.find((e) => e.id === '2-2')!.keyframes.find((k) => k.opacity === 1)!.p);
+    expect(vh(el.sprite.loadFrom!)).toBeGreaterThan(twoTwo);
+    expect(vh(el.sprite.loadFrom!)).toBeLessThanOrEqual(twoTwo + 1);
   });
 
   // cover 元素交叉淡化時直接把下一格疊上去（scene.ts draw），來源必須不透明
   it.each(devices.flatMap((d) => [[d, false], [d, true]] as const))('%s（mobCrop=%s）：cover 元素的來源都不透明（jpg／mp4）', (d, mobCrop) => {
     for (const el of heroScene(d, 'zh', mobCrop).elements.filter((e) => e.cover))
       for (const src of el.sprite.srcs ?? [el.sprite.src]) expect(src, el.id).toMatch(/\.(jpg|mp4)$/);
+  });
+});
+
+// 設計師回饋（1217、1222 #124）：C1～C3 靜態圖（1-1～3-6）連同事件文字、面罩字幕一起加快 HERO_FAST 倍（以設計稿反推的原始 vh 為 1 倍），
+// 圖文對位不變；3-6v 之後（scrub、黑底、C4、標題）長度不變、只往前平移
+describe('hero 靜態圖加速（HERO_FAST）', () => {
+  const kfs = (id: string) => scene.elements.find((e) => e.id === id)!.keyframes;
+  /** 淡入起點、完成點（vh） */
+  const fadeOf = (id: string) => {
+    const k = kfs(id).filter((x) => x.opacity !== undefined);
+    const a = k.findIndex((x, i) => x.opacity === 0 && k[i + 1]?.opacity === 1);
+    return [vh(k[a]!.p), vh(k[a + 1]!.p)] as const;
+  };
+  /** 被下一張蓋滿後隱藏的位置（vh）：最後一個 opacity 0 */
+  const hideOf = (id: string) => vh(kfs(id).filter((x) => x.opacity === 0).at(-1)!.p);
+  const stills = ['1-1', '1-2', '1-3', '2-1', '2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6'];
+  const v36 = scene.elements.find((e) => e.id === '3-6v')!;
+  const [v0, v1] = (v36.playback?.mode === 'scroll' ? v36.playback.range : [0, 0]).map(vh) as [number, number];
+  const c41 = scene.elements.find((e) => e.id === '4-1')!.playback;
+  const rollIn = vh(c41?.mode === 'trigger' ? c41.push![1] : 0);
+  /** 設計稿原始（1 倍）的 C3 起點：3-1 開始淡入 */
+  const C3_ORIGINAL = 629;
+
+  it('倍率是 2（以原始速度為 1）', () => {
+    expect(HERO_FAST).toBe(2);
+  });
+
+  it('C3 起點（3-1 開始淡入）＝ round(629 / HERO_FAST)', () => {
+    expect(fadeOf('3-1')[0]).toBe(Math.round(C3_ORIGINAL / HERO_FAST));
+  });
+
+  it('1-1～3-6 交叉淡化：每張都等下一張淡入完成才隱藏（沒有黑底空檔）', () => {
+    for (let i = 0; i < stills.length - 1; i++) {
+      const next = stills[i + 1]!;
+      expect(hideOf(stills[i]!), `${stills[i]} → ${next}`).toBeGreaterThanOrEqual(fadeOf(next)[1]);
+    }
+  });
+
+  it('2-2 停留接 3-1：停留長度是原始 102vh 的 1/HERO_FAST（不留洞、不重疊）', () => {
+    // C3 起點取整數，最多差 0.5vh
+    expect(Math.abs(fadeOf('3-1')[0] - fadeOf('2-2')[1] - 102 / HERO_FAST)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('3-6 停留接 3-6v：3-6 在 V0 硬切，停留長度是原始 68vh 的 1/HERO_FAST', () => {
+    expect(hideOf('3-6')).toBe(v0);
+    expect(v0 - fadeOf('3-6')[1]).toBeCloseTo(68 / HERO_FAST, 3);
+  });
+
+  it.each(['2-1', '2-2', '3-1', '3-2', '3-3', '3-4', '3-5', '3-6'])('%s 淡入長度是原始 68vh 的 1/HERO_FAST', (id) => {
+    const [a, b] = fadeOf(id);
+    expect(b - a).toBeCloseTo(68 / HERO_FAST, 3);
+  });
+
+  it('事件文字、面罩字幕的捲動長度是原始 329／296vh 的 1/HERO_FAST，與圖片對位不變', () => {
+    const [ia, ib] = HERO_SCROLL.incident.map(vh) as [number, number];
+    const [ma, mb] = HERO_SCROLL.mask.map(vh) as [number, number];
+    expect(ib - ia).toBeCloseTo(329 / HERO_FAST, 3);
+    expect(mb - ma).toBeCloseTo(296 / HERO_FAST, 3);
+    // 原始：事件文字 126（1-3 淡入前 10vh）起；面罩字幕在 3-1 淡入後 13vh 起
+    expect(ia).toBeCloseTo(126 / HERO_FAST, 3);
+    expect(ma - fadeOf('3-1')[0]).toBeCloseTo(13 / HERO_FAST, 3);
+  });
+
+  it('3-6v 之後長度不變：scrub 150、黑底 140、4-1 push 80、區 0 400、4-3 push 120、標題停格 222、粉末化 214、結尾 14', () => {
+    expect(v1 - v0).toBe(150);
+    expect(vh(t1) - v1).toBe(140);
+    expect(rollIn - vh(t1)).toBe(80);
+    expect(vh(t3) - vh(t1)).toBe(400);
+    expect(vh(HERO_C4_3_PUSH[1]) - vh(t3)).toBe(120);
+    expect(vh(HERO_TITLE_SCRUB[0]) - vh(t3)).toBe(222);
+    expect(vh(HERO_TITLE_SCRUB[1]) - vh(HERO_TITLE_SCRUB[0])).toBe(214);
+    expect(vh(1) - vh(HERO_TITLE_SCRUB[1])).toBe(14);
+  });
+
+  it('跑道 ＝ C3 起點 ＋ C3（原始 646vh）/HERO_FAST ＋ 3-6v 之後 1590 ＋ 一個畫面 100', () => {
+    expect(HERO_TRACK_VH).toBe(Math.round(C3_ORIGINAL / HERO_FAST) + 646 / HERO_FAST + 150 + 140 + 400 + 450 + 100);
   });
 });

@@ -5,8 +5,19 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FINALE, FIRE_LOOP, HERO, LAYOUTS, PHOTOS, SUPPORT_REVEAL, type Breakpoint } from '~/utils/05.ending/collage';
+import {
+  FINALE,
+  FIRE_LOOP,
+  HERO,
+  HERO_DOCK,
+  heroDockStartLine,
+  LAYOUTS,
+  PHOTOS,
+  SUPPORT_REVEAL,
+  type Breakpoint,
+} from '~/utils/05.ending/collage';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
+import { getDeviceTypeByResolution } from '~/utils/get-device';
 import { lineRootMargin, SCROLL_TIMING } from '~/utils/scroll-timing';
 import { webpOf } from '~/utils/webp';
 import { gaClickButton, gaSectionViewOnce } from '~/utils/tracking-event';
@@ -171,7 +182,14 @@ onMounted(() => {
       y: 0,
       scale: 1,
       ease: 'none',
-      scrollTrigger: { trigger: heroSpacer.value, start: 'top top', end: 'bottom 25%', scrub: true, invalidateOnRefresh: true },
+      // 區間見 collage.ts HERO_DOCK：pc、mob 是 top top → bottom 25%；pad 往前推 start，距離比照 PC 16:9
+      scrollTrigger: {
+        trigger: heroSpacer.value,
+        start: () => `top ${heroDockStartLine(getDeviceTypeByResolution(), innerHeight, heroSpacer.value!.offsetHeight)}px`,
+        end: `bottom ${HERO_DOCK.endLine * 100}%`,
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
     },
   ).scrollTrigger!;
 

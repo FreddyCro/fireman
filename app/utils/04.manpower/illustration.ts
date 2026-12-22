@@ -75,7 +75,8 @@ export const SQUAD_BEATS: SquadBeat[] = [
   { text: 4, pic: '0305', cam: FULL, weight: 1 },
   { text: 4, pic: '030502', cam: CAMERAS.ambulance, zoomIn: true, weight: 1.5 },
   { text: 5, pic: '0306', cam: CAMERAS.desk, weight: 1 },
-  { text: 6, pic: '0307', loop: '030702', cam: CAMERAS.desk, weight: 1.5 },
+  // 7-x 閃爍：原本 1.5 格讓循環看得到，#140 改 1 格（80vh），出現後少捲 40vh 就接到下一段內文
+  { text: 6, pic: '0307', loop: '030702', cam: CAMERAS.desk, weight: 1 },
 ];
 
 /** 時間（秒）：鏡頭補間比照屏東地圖（PINGTUNG_CAMERA.duration）；淡化同 $mp-fade-slow */
@@ -115,6 +116,15 @@ export function cameraTransform(c: Camera): string {
   const s = 1 / c.size;
   return `translate(${-c.x * s * 100}%, ${-c.y * s * 100}%) scale(${s})`;
 }
+
+/**
+ * 舞台底部、插畫框下方的空白（px）。舞台 100svh、說明＋插畫垂直置中，框下方留著約半個畫面的空白；
+ * 跑道用等量的負 margin-bottom 吃掉，pin 放開時下一段內文剛好在插畫下方 80（#140）。
+ * 說明行數隨語言、寬度、字型而變，CSS 算不出來，由元件量測（ManpowerIllustration.vue updateTail）。
+ * frameBottom：框底距舞台頂端；內容超出舞台時回傳 0（不把內文往下推）
+ */
+export const squadStageTail = (stageHeight: number, frameBottom: number) =>
+  Math.max(0, stageHeight - frameBottom);
 
 /** 兩個鏡頭是否相同（判斷要不要動鏡頭） */
 export const sameCamera = (a: Camera, b: Camera) => a.x === b.x && a.y === b.y && a.size === b.size;

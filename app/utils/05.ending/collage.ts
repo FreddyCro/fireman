@@ -1,8 +1,38 @@
 // 座標是各斷點設計稿上的 px，以大圖上緣為 y=0。
-import { ULTRA_BREAKPOINTS } from '~/utils/constants';
+
+/**
+ * PC 拼貼框的寬度上限（設計師回饋 143「PC 超過 16:9 要滿版」，原本封頂 ULTRA_BREAKPOINTS 1920）。
+ * 大圖起點是滿寬的空位（不封頂），縮回封頂、置中的拼貼框裡自己的格子（框的右上角）；縮小是線性的，
+ * 視窗寬在封頂以內時格子右緣＝視窗右緣，縮的過程右緣一直貼齊。超過封頂，右緣會退到框邊，右邊露黑、越縮越寬
+ * （2537 寬、封頂 1920 時縮完露 309px）。封頂提高到 2560（使用者決定，不完全拿掉）：常見寬螢幕都滿版，
+ * 照片在 2560 時約為素材 1:1。寬於 2560 仍會露黑，最多 (vw − 2560) / 2。
+ */
+export const COLLAGE_PC_MAX_W = 2560;
 
 /** 縮小後的位置是各斷點 stack 裡的 'hero' */
 export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519 };
+
+/**
+ * 大圖縮小定位的捲動區間（ScrollTrigger 以空位 `.sec-ending__hero` 為 trigger）：
+ * start = `top <heroDockStartLine()>px`、end = `bottom <endLine>`。
+ *
+ * PC、Mob：start 是 `top top`（空位貼頂才開始縮），距離＝空位高 − 25vh，PC 16:9 約 47vh。
+ * Pad（設計師回饋 143「PAD 第一張綁捲動縮小太快，要比照 PC」）：pad 畫面直長、空位矮（1024×1366 只有 30vh），
+ * 照 `top top` 只剩約 5vh 就縮完。改成 end 不變（縮完的位置同原本），往前推 start，讓距離固定為 padVh。
+ */
+export const HERO_DOCK = {
+  /** 結束：空位下緣捲到視窗這個比例的高度（三載具相同） */
+  endLine: 0.25,
+  /** pad 的縮小距離（vh）＝ PC 16:9 畫面的距離：空位高 519/1280 × 16/9 ≈ 72vh，減 endLine 25 */
+  padVh: 47,
+};
+
+/** 空位上緣碰到視窗這條線（px，0＝頂）時開始縮小；vh＝視窗高、spacerH＝空位高（px） */
+export function heroDockStartLine(bp: 'mob' | 'pad' | 'pc', vh: number, spacerH: number): number {
+  if (bp !== 'pad') return 0;
+  // end 時空位上緣在 vh × endLine − spacerH；往前推 padVh 就是 start。算出來小於 0（空位很高）時維持 top top，不會比原本縮得更快
+  return Math.max(0, vh * (HERO_DOCK.endLine + HERO_DOCK.padVh / 100) - spacerH);
+}
 
 /** 導購動態火：24fps、共 108 格（4.5 秒）；從頭播一次，之後在第 31 格（1 秒 07 格）～片尾（4 秒 12 格）循環 */
 export const FIRE_LOOP = { src: '/img/ending/fire-loop', w: 302, h: 406, loopFrom: 31 / 24 };
@@ -115,10 +145,10 @@ export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
     ],
   },
   // pc 稿：1280（EN 2464:2149 大圖滿版、2464:2276 大圖縮小後）、1920（2464:2987、2464:3011）＝ 1280 × 1.5，
-  // 所以拼貼隨視窗寬等比放大，到 1920 為止。
+  // 所以拼貼隨視窗寬等比放大，到 COLLAGE_PC_MAX_W（2560）為止。
   // 大圖縮小後落在原本大圖的右下角（y 322 + 高 196 ＝ 大圖底 518），框就從這裡開始
   pc: {
-    frame: { x: 0, y: 322, w: 1280, h: 1494, overlap: 196, maxW: ULTRA_BREAKPOINTS },
+    frame: { x: 0, y: 322, w: 1280, h: 1494, overlap: 196, maxW: COLLAGE_PC_MAX_W },
     stack: [
       { id: 'sleep', x: 65, y: 598, w: 198, h: 213 },
       { id: 'sleep2', x: 293, y: 1287, w: 374, h: 249 },

@@ -125,6 +125,12 @@ export interface ElementConfig {
    * 來源必須不透明（jpg、影片）：交叉淡化時直接把下一格疊在上面（見 scene.ts draw），透明圖會殘留前一格
    */
   cover?: 'stage' | 'stage-contain';
+  /**
+   * 只配 cover: 'stage-contain'：不再整格放進舞台，改成只依舞台寬度等比縮放——格子寬 = min(舞台寬, maxW)（CSS px）。
+   * 舞台比格子扁時上下會裁掉一點，但格子中間 keepH 比例的高度（字的範圍）一定留在舞台內（太扁就再縮小）。
+   * 例：PC 標題影片「1280 為一倍、等比放大到 1920 封頂」（設計師回饋 #130，見 utils/01.hero/scene.ts title()）
+   */
+  containWidth?: { maxW: number; keepH: number };
   /** 場景 sequence 最後一段播完前一律不顯示（opacity 0）；例：等收尾影片播完才出現的標題 */
   afterSequence?: boolean;
   /** afterSequence 的元素在序列播完後依時間淡入（序列自然播完才淡；捲回、跳轉造成的「已播完」直接顯示） */

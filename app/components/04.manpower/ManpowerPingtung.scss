@@ -186,6 +186,35 @@
     font-variant-numeric: tabular-nums;
   }
 
+  // Mob 英文（設計師回饋 #141）：英文最長段 9～11 行，18/36 時整組（文字＋20＋地圖）比舞台高，
+  // 文字頂、地圖底會被切掉（1223 實測：360×640 超出 80、320×568 超出 116、375×667 超出 30）。
+  // 稿的意思是先縮行高、不縮地圖：舞台當 size container，依舞台高分三段縮行高，字級 18 不變。
+  // 舞台矮於 653 時地圖高＝舞台高 − 300，文字只剩約 280 可用，所以行高要壓到「行數 × 行高 ≤ 約 260」：
+  //   ≤760 用 28：360 寬（10 行）在 701～760 也放得下（18/36 要 733＋）；375×667（9 行）上下各留 21
+  //   ≤660 用 26：360×640（10 行）上下各留 10
+  //   ≤600 用 24：320×568（11 行）上下各留 8
+  // 760 以上（375×812、390×844、414×896）維持 36。zh 最長 5～6 行，不用縮；Pad、PC 文字在地圖左邊，不受影響。
+  // 驗算見 test/manpower-pingtung-en-line-height.spec.ts
+  @include rwd-max('tablet') {
+    &__stage {
+      container-type: size;
+    }
+
+    &__text:lang(en) {
+      @container (max-height: 760px) {
+        line-height: 28px;
+      }
+
+      @container (max-height: 660px) {
+        line-height: 26px;
+      }
+
+      @container (max-height: 600px) {
+        line-height: 24px;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     &__text,
     &__town,

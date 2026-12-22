@@ -305,6 +305,28 @@ describe('stageCoverScale', () => {
     expect(s).toBeCloseTo(768 / 1364);
     expect(1024 * s).toBeLessThanOrEqual(1172);
   });
+
+  describe('stage-contain + containWidth：只看舞台寬、寬度封頂，中間 keepH 高度留在舞台內', () => {
+    const cw = { maxW: 1920, keepH: 0.6 };
+
+    it('格子寬 = 舞台寬（不看舞台高，比 16:9 扁的舞台不會因此縮小）', () => {
+      expect(1920 * stageCoverScale(landscape, { w: 1440, h: 760 }, 'stage-contain', cw)).toBeCloseTo(1440);
+      expect(1920 * stageCoverScale(landscape, { w: 1280, h: 650 }, 'stage-contain', cw)).toBeCloseTo(1280);
+    });
+
+    it('舞台比 maxW 寬：寬度停在 maxW', () => {
+      expect(1920 * stageCoverScale(landscape, { w: 2560, h: 1270 }, 'stage-contain', cw)).toBeCloseTo(1920);
+    });
+
+    it('舞台很扁：縮到格子中間 keepH 的高度剛好等於舞台高', () => {
+      const s = stageCoverScale(landscape, { w: 1600, h: 400 }, 'stage-contain', cw);
+      expect(1080 * 0.6 * s).toBeCloseTo(400);
+    });
+
+    it('cover: stage 不受 containWidth 影響', () => {
+      expect(stageCoverScale(landscape, { w: 2560, h: 1080 }, 'stage', cw)).toBeCloseTo(2560 / 1920);
+    });
+  });
 });
 
 describe('PaperScene.needsDraw（靜止時不重畫）', () => {

@@ -1,4 +1,5 @@
 @use 'sass:map';
+@use 'sass:math';
 @forward 'colors';
 @forward 'fonts';
 
@@ -40,6 +41,15 @@ $breakpoints: (
     @content;
   }
 }
+
+// ── PC 等比放大（設計師回饋 #130）──────────────────────────────────
+// 開頭標題動畫、章節標題的素材以 1280 寬為一倍：pc 斷點以上照視窗寬線性放大，1920 封頂（1.5 倍）。
+// 只在 rwd-min('pc') 裡用，給 scale（或乘在長度上）：
+//   @include rwd-min('pc') { scale: $pc-scale; }
+// CSS 不能直接 100vw / 1280px 得到無單位倍率，用 tan(atan2(長度, 長度)) 換算；
+// 不支援的瀏覽器整條宣告失效，維持一倍（跟改之前一樣）。
+// 標題影片畫在 canvas 裡，同一條規則在 utils/01.hero/scene.ts 的 HERO_TITLE_PC_FIT。
+$pc-scale: clamp(1, tan(atan2(100vw, #{bp('pc')})), #{math.div(bp('ultra'), bp('pc'))});
 
 // ── 固定高度單位 ────────────────────────────────────────────────────
 // App 內建瀏覽器（LINE 等 WebView）收合工具列時會改 WebView 高度，vh／lvh／svh 一起變，

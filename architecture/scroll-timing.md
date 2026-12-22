@@ -30,7 +30,7 @@
 
 | 段落 | 檔案 | 跑道 | 圖片交叉淡化 | 字幕淡入／淡出 | 綁捲動播放 |
 |---|---|---|---|---|---|
-| 01 Hero | `utils/01.hero/scene.ts` | 2305 | 1-1～2-2 為原本的 1/1.5（`fast()`）、其餘 68 | 25／25、標題依時間 400ms | 3-6v 火焰 150；4-3 熄滅 push 120；向上滾動字 296～329 |
+| 01 Hero | `utils/01.hero/scene.ts` | 1878 | 1-1～3-6 為原本的 1/2（`HERO_FAST`：`fast()`、`c3()`），淡入 30～34 | 25／25、標題依時間 400ms | 3-6v 火焰 150；4-3 熄滅 push 120；向上滾動字 事件 164.5、面罩 148、名單 320 |
 | 02 超哥故事 | `utils/02.no-trapped/escape.ts` | 2760 | 段落 60、淡到黑／白 40、逐格 24 | 30／30（火燒 40／30、逃跑 30／28、大火 30／60） | 腳 160、走廊 160、門 360、逃跑 400（6-1 兩格） |
 
 已經是「捲到第幾 vh」的設定，不另外抽；字幕淡入淡出長度不一致的地方列在下面的觀察。
@@ -42,7 +42,7 @@
 | 02 火災圖表 | `utils/02.no-trapped/fireChart.ts` `PHASES` | 權重 × 70 | 停留 42、35；動態 28～168 | 綁捲動 | `fireChartUnitVh` |
 | 03 火災圖表 | `utils/03.violation/fireChart.ts` `PHASES` | 權重 × 70 | 同上，無進退場淡化 | 綁捲動 | `fireChartUnitVh` |
 | 04 屏東地圖 | `ManpowerPingtung` | 100 | 5 | **時間動畫** 1.2 秒 | `manpower.pingtungStepVh` |
-| 04 小分隊插畫 | `ManpowerIllustration`、`illustration.ts` | 80（放大段 120） | 8 | **時間動畫** 鏡頭 1.2 秒、淡化 0.6 秒 | `manpower.squadStepVh` |
+| 04 小分隊插畫 | `ManpowerIllustration`、`illustration.ts` | 80（2-1、4-1、5-2 為 120；7-x 閃爍 80） | 8（共 9.5 格＝760） | **時間動畫** 鏡頭 1.2 秒、淡化 0.6 秒 | `manpower.squadStepVh` |
 | 04 人力長條圖 | `ManpowerChart`、`chartDots.ts` | 80（前 55％＝44 移動、36 停留） | 4（第 1 段不動） | 綁捲動 | `manpower.chartStepVh`、`chartMoveRatio` |
 
 ### D. 觸發線、可見比例
@@ -54,7 +54,7 @@
 | 05 結尾拼貼照片淡入 | 上緣過線 | 50％ | `focusLine` |
 | 案例區左欄文字、殉職人數淡入 | 可見比例（時間 transition） | 0.3 | `reveal.caseText` |
 | 02 消防員最在意的事淡入 | 可見比例（時間 transition 0.3s） | 0.5 | `reveal.priorities` |
-| 05 結尾大圖縮小定位 | ScrollTrigger | `top top` → `bottom 25%` | 未抽（版面計算） |
+| 05 結尾大圖縮小定位 | ScrollTrigger | PC、Mob `top top` → `bottom 25%`（PC 16:9 約 47vh）；Pad 終點相同、起點往前推，固定 47vh | `05.ending/collage.ts` `HERO_DOCK`、`heroDockStartLine()` |
 | 05 照片視差放大 | ScrollTrigger | 整個通過視窗 | 未抽（視差） |
 
 不列入：GA 的 `section_view` 門檻（`useGaViewAt`、`v-ga-view`）、資源預載的 `whenNear`、畫面外暫停的 IntersectionObserver，它們不影響手感。
@@ -92,5 +92,10 @@
 | 2026-12-17 | Hero 4-3、標題 | 4-3 拿掉 push 改原速、4.0 秒火熄即算播完（`endAt`）；標題改為 4-3 播完後依時間淡入；粉末化往後挪 100vh（`TITLE_SHIFT`） | 跑道 2080 → 2180。捲得很快仍可能錯過標題，留給設計師取捨；改回方式見同一份文件 |
 | 2026-12-22 | Hero 4-3 | `C4_3_FIRE_OUT_S` 4.0 → 4.55：播完回光返照（4.167～4.417 秒底部的小火）才算播完，設計師確認要看得到 | 捲動跑道不變；標題晚約 0.55 秒淡入 |
 | 2026-12-22 | Hero 4-3、標題 | 4-3 改回綁捲動：push `T3 → T3+120`（`HERO_C4_3_PUSH`，1217 前為 40），終點對應 4.55 秒、回光返照一定播過；標題仍在 4-3 播完（原速播完或捲到 push 終點）時依時間淡入 400ms | 跑道、粉末化區間不變；一直往下捲時標題固定在 T3+120 出現，粉末化前留約 100vh 完整標題。停住不捲時 4-3 照原速播完（push 只快轉、不停格）。見 `2026-12-17-hero-c4-title-timing-design.md` |
+| 2026-12-23 | Hero 靜態圖（#124） | `FAST` 改名 `HERO_FAST` = 2（以原始速度為 1）：C1～C2 從 1.5 倍再加快，C3（3-1～3-6）與面罩字幕也同倍率（`c3()`）；3-6v 之後長度不變、只往前移；跑道改由時間軸推出；`VIDEO_LOAD_FROM` 改成 2-2 淡入完成後 1vh | 跑道 2305 → 1878（C1～C2 −104、C3 −323）。3-6v 預載距離 700 → 約 374vh（下載期間看的內容相同）。改倍率只改 `HERO_FAST`，見 `2026-12-17-hero-c4-title-timing-design.md` |
 | 2026-12-17 | 04 小分隊插畫 4-1 → 4-2 | 新增 `SQUAD_TIMING.swapHold` = 0.3，4-1 到位後停 1 秒 → 0.3 秒才換 4-2；2-1、5-2 放大前的 `hold` 仍為 1 秒 | 捲動跑道不變（4-1 仍為 weight 1.5）。改回：`swapHold` 改回 1 |
 | 2026-12-17 | 02 超哥故事逃跑字幕 | 字幕只放在 6-1：序列改 6-1、6-1、6-2、6-3（`RUN_ORDER`），6-1 多停 100vh，字幕時間不變、在 6-1 → 6-2 交叉淡化前淡完 | 逃跑之後往後挪 100vh，跑道 2660 → 2760。改回：`RUN_ORDER` 改回 [0, 1, 2]、`RUN_PLAY` 終點 −100、`BURN_*`／burn 字幕 −100、跑道 −100 |
+| 2026-12-23 | 04 小分隊插畫 → 下一段內文（#140） | 跑道加負 `margin-bottom`＝插畫框下方的空白（`--mp-illus-tail`，元件量測，`squadStageTail`），與下一區塊 `margin-top` 80 合併；舞台 `pointer-events: none` | 跑道長度、分段不變；pin 放開時內文在插畫框下方 80（原本 136～457，依螢幕高與說明行數）。內文在最後一段（7-x，120vh）的最後「空白高度」px 就開始往上滑進插畫下方；之後的段落全部往上移同樣的 px |
+| 2026-12-23 | 04 小分隊插畫 7-x 閃爍（#140） | 最後一格 weight 1.5 → 1（`SQUAD_BEATS`） | 7-x 出現到 pin 放開 120 → 80vh；跑道 100svh＋800 → 100svh＋760，之後的段落往上 40vh；前面各段位置不變。改回：weight 改回 1.5 |
+| 2026-12-23 | 05 結尾大圖縮小定位（#143） | Pad 的起點從 `top top` 往前推（`heroDockStartLine()`），縮小距離固定 `HERO_DOCK.padVh` = 47vh（＝ PC 16:9 畫面的距離）；終點 `bottom 25%` 不變 | 跑道長度不變；Pad 1024×1366 縮小距離 68px（5vh）→ 648px（47vh），768×1024 49 → 484px，開始時大圖在畫面中段（空位上緣約在 42%）。PC、Mob 不變。改回：`heroDockStartLine` 對 pad 也回傳 0 |
+| 2026-12-23 | 05 結尾拼貼 PC 封頂（#143） | PC 拼貼框寬度上限 1920 → 2560（`collage.ts` `COLLAGE_PC_MAX_W`）：大圖起點滿寬、縮回封頂置中的框，視窗寬超過上限時右緣會退到框邊露黑（2537 寬原本縮完露 309px）；封頂內格子右緣＝視窗右緣 | 捲動觸發點不變；寬 1920～2560 時拼貼等比變大，頁面變長（2545 寬 +581px：框 +729、上疊 −96、下方留白 −53）；寬於 2560 仍露 (vw − 2560)/2。≤1920、Pad、Mob 不變。改回：`COLLAGE_PC_MAX_W` 改回 1920 |

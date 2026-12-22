@@ -13,6 +13,7 @@
 //
 // 時間軸一律寫「捲到第幾 vh」（捲動距離 = 跑道 − 一個畫面），再換成引擎用的進度 p。
 import { clamp01, EASE } from '../paper-scroll/keyframes';
+import { ULTRA_BREAKPOINTS } from '../constants';
 import type { Device } from '../get-device';
 import type { SequenceState } from '../paper-scroll/sequence';
 import type {
@@ -32,23 +33,25 @@ const W = 1080;
 const H = 1920;
 const CENTER: [number, number] = [0.5, 0.5];
 
-/** 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh） */
-// 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，標題提前接在 4-3 後面，跑道少 200vh
-// 設計師回饋（1217）C1～C2 靜態圖捲動加快 1.5 倍（見 fast()），跑道再少 210vh；標題動態往後挪 100vh（TITLE_SHIFT），跑道加 100vh
-// 設計師回饋（1218）標題段（T3 到跑道結束）325 → 450vh，停格／粉末化／結尾依原比例拉長（見 TITLE_HOLD），跑道加 125vh
-export const HERO_TRACK_VH = 2305;
-const DIST = HERO_TRACK_VH - 100;
-
-/** 捲動位置（vh）→ 進度 p */
+/** 捲動位置（vh）→ 進度 p；跑道 HERO_TRACK_VH 由時間軸推出來（見 T3 之後），DIST = 捲動距離 */
 const at = (vh: number) => vh / DIST;
 const range = (a: number, b: number): [number, number] => [at(a), at(b)];
 
 /**
- * 設計師回饋（1217）：C1～C2（1-1～2-2）靜態圖捲動太慢，圖跟事件文字一起加快 1.5 倍、彼此對位不變。
- * 這段的位置照舊寫原本由設計稿反推的 vh，用 fast() 換成實際位置；3-1 之後的位置已直接往前移 210vh（629 → 419）
+ * 靜態圖（1-1～3-6）的捲動倍率，以設計稿反推的原始 vh 為 1 倍。圖跟事件文字、面罩字幕一起加快，彼此對位不變。
+ * - 設計師回饋（1217）：C1～C2（1-1～2-2）加快 1.5 倍，C3 只往前平移。
+ * - 設計師回饋（1222 #124）：再加快到 2 倍，C3（3-1～3-6）也用同一個倍率。
+ * 位置照舊寫原始 vh：C1～C2 用 fast()、C3 用 c3() 換成實際位置；3-6v 之後長度不變、只跟著往前移。
+ * 調倍率只改這裡，跑道會跟著算（test/hero-scene.spec.ts 檢查沒有空檔、3-6v 之後長度不變）
  */
-const FAST = 1.5;
-const fast = (vh: number) => vh / FAST;
+export const HERO_FAST = 2;
+const fast = (vh: number) => vh / HERO_FAST;
+/** 設計稿原始（1 倍）的 C3 起點：3-1 開始淡入（C1～C2 原本 0 → 629） */
+const C3_FROM = 629;
+/** C3 實際起點（取整數）：C1～C2 縮完接著排 */
+const C3 = Math.round(fast(C3_FROM));
+/** C3 段內的原始位置（vh，以原始 3-1 淡入起點為 0）→ 實際位置 */
+const c3 = (vh: number) => C3 + fast(vh);
 
 /** 硬切、隱藏用的極小進度差 */
 const EPS = 0.0001;
@@ -146,15 +149,16 @@ function slide(id: string, sprite: SpriteConfig, o: SlideOpts): ElementConfig {
   return { id, sprite, frameMode: 'hold', holdFrame: 0, playback: o.playback, cover: o.cover, keyframes: kfs };
 }
 
-/** 3-6v 硬切出現、開始 scrub 的位置 */
-const V0 = 1065;
-/** 3-6v 的 scrub 長度：3.6 秒 36 格（10fps），約每 4vh 一格 */
+/** 3-6v 硬切出現、開始 scrub 的位置：3-6 淡入完成後停留（原始 68vh），C3 原始長 646vh */
+const V0 = c3(646);
+/** 3-6v 的 scrub 長度：3.6 秒 36 格（10fps），約每 4vh 一格；不跟 HERO_FAST 縮（設計師回饋 1222 #103：海浪已嫌太快） */
 const V_LEN = 150;
 /**
- * 3-6v 開始下載的位置：V0 前 700vh（365vh，2-2 之後、3-1 淡入前）。影片 6.9MB（mob 裁切版 2.9MB），4G 約 5～6 秒；
- * 700vh 一般閱讀要捲十幾秒，前面的幻燈片也已經載完、不會被它搶頻寬
+ * 3-6v 開始下載的位置：2-2 淡入完成後 1vh（2 倍速時 264.5vh，V0 前約 374vh）。影片 6.9MB（mob 裁切版 2.9MB），4G 約 5～6 秒。
+ * 下載期間讀者會看完 2-2、3-1～3-6 與面罩字幕，和 1217 版（V0 前 700vh，從 2-2 停留中開始）看的內容相同，只是捲動距離跟著縮短；
+ * 不再往前提早：前面的幻燈片才剛載完，不跟它們搶頻寬（test/hero-scene.spec.ts 要求在 2-2 之後）
  */
-const VIDEO_LOAD_FROM = V0 - 700;
+const VIDEO_LOAD_FROM = fast(527) + 1;
 /** 3-6v 到最後一格、硬切成全黑 */
 const V1 = V0 + V_LEN;
 /** 全黑空檔長度：「然而最後，他沒能再走出來。」在這段原地淡入淡出（設計稿 3-6 → 4-1 之間的黑底格） */
@@ -168,6 +172,21 @@ const T3 = T1 + 400;
  * 4-1 在這之前一定播完：捲得快時被捲動快轉（push），否則文字會晚出現、憑空冒在畫面中間
  */
 const ROLL_IN = T1 + 80;
+/**
+ * 標題段長度（vh），從 T3 算起：停格（第一格）→ 粉末化 scrub → 結尾到跑道結束。
+ * 1217 為 160／155／10（共 325）；1218 設計師要整段 450，依原比例分配成 222／214／14
+ */
+const TITLE_HOLD = 222;
+const TITLE_SCRUB_LEN = 214;
+const TITLE_TAIL = 14;
+
+/**
+ * 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh）。由時間軸推出來，調 HERO_FAST 會跟著變。
+ * 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，跑道少 200vh；（1217）C1～C2 加快 1.5 倍、標題動態往後挪 100vh，2290 → 2180；
+ * （1218）標題段 325 → 450vh，2305；（1222 #124）C1～C3 靜態圖改 2 倍速，2305 → 1878
+ */
+export const HERO_TRACK_VH = T3 + TITLE_HOLD + TITLE_SCRUB_LEN + TITLE_TAIL + 100;
+const DIST = HERO_TRACK_VH - 100;
 /**
  * 4-3 火真正熄滅的秒數（全長 4.583 秒，三載具相同）。逐格看：4.0 秒只剩殘火、4.083～4.125 秒全黑，
  * 4.167～4.417 秒底部又冒出一小團火往上竄（回光返照，設計師 1222 確認要看得到），4.5 秒剩一個小點、4.542 秒全黑。
@@ -199,10 +218,10 @@ export type HeroCue = keyof typeof HERO_TEXT;
  * 區間由設計稿各格的文字位置反推（文字欄 414×736，位置以該格幻燈片淡入完成時為準）。
  */
 export const HERO_SCROLL = {
-  /** 事件文字：1-3 時頂端在 556px（底距 48px）、2-1 時在 45px，2-2 蓋滿前已離開（1.5 倍速，見 fast()） */
+  /** 事件文字：1-3 時頂端在 556px（底距 48px）、2-1 時在 45px，2-2 蓋滿前已離開（HERO_FAST 倍速，見 fast()） */
   incident: range(fast(126), fast(455)),
-  /** 氧氣面罩字幕：3-1 時頂端在 578px、3-2 在 283px、3-3 在 29px */
-  mask: range(432, 728),
+  /** 氧氣面罩字幕：3-1 時頂端在 578px、3-2 在 283px、3-3 在 29px（HERO_FAST 倍速，見 c3()） */
+  mask: range(c3(13), c3(309)),
   /** 4-1 說明文字＋27 名＋殉職名單，片尾字幕式一起往上；可見與否另由 c4Mid 決定（4-1 播完才出現後面的文字） */
   roll: range(ROLL_IN, T3),
 } satisfies Record<string, [number, number]>;
@@ -227,13 +246,6 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
 export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
 
 /**
- * 標題段長度（vh），從 T3 算起：停格（第一格）→ 粉末化 scrub → 結尾到跑道結束。
- * 1217 為 160／155／10（共 325）；1218 設計師要整段 450，依原比例分配成 222／214／14
- */
-const TITLE_HOLD = 222;
-const TITLE_SCRUB_LEN = 214;
-
-/**
  * 標題影片綁捲動播放（字粉末化消失）的區間，原本沿用 1217 前標題淡入完成處（T3 + 60）到原本文字標題退場結束，
  * 1217 整段往後挪 100vh，1218 依比例拉長（見 TITLE_HOLD）。
  * 這段之前標題停在第一格（完整的字）。1222 起 4-3 最晚在 HERO_C4_3_PUSH 終點（這段前約 100vh）熄滅，
@@ -247,19 +259,40 @@ export type HeroLocale = 'zh' | 'en';
  * 標題影片（1116 交件 Title 動畫，已轉成逐格 keyframe）：Pad 與 Mob 共用 pad 版（2026-11-17 確認）。
  * PC（1920×1080）、Pad（1024×1364）整支放進舞台（stage-contain）：影片底是純黑，多出來的邊看不出來；
  * 原本 cover 時 Pad 直片放在橫式視窗（筆電 1024～1279 寬）會放大到字超出視窗上下。
- * Mob 依設計稿「手機版 影片頂裝置寬」放進設計畫布、寬度頂滿（直式畫布在手機上是 cover）。
+ * Mob 見 HERO_TITLE_MOB_H。
  * 4-3 播完（火熄滅：原速播到 C4_3_FIRE_OUT_S，或捲到 HERO_C4_3_PUSH 終點）就依時間淡入（afterSequence + TITLE_AFTER_C4）；
  * 捲回 T3 前序列重置，標題跟著隱藏。關鍵幀在 T3 前是 0 只是保險：4-3 在 T3 才觸發，之前不可能播完
  */
+/**
+ * 設計師回饋 #130：PC 標題等比放大，1280 為一倍（影片畫 1280 寬）、照寬度線性放大到 1920 封頂（1.5 倍），不看舞台高。
+ * keepH：中文直書的字佔影片高約 56%（英文約 34%），舞台再扁也留住中間 60%
+ */
+export const HERO_TITLE_PC_FIT = { maxW: ULTRA_BREAKPOINTS, keepH: 0.6 };
+
+/**
+ * 設計師回饋 #127「MOB是PAD版影片檔，頂高左右向內裁切」：Mob 用 Pad 版影片，高度頂滿、水平置中、左右裁掉。
+ * 格子高 = 設計畫布高，放在設計畫布中央：手機舞台比 9:16 直（100lvh 一定是），設計畫布 cover 時高度剛好等於舞台高，
+ * 影片寬（約 1.33 倍畫布寬）超出舞台的左右兩側被裁掉；字在影片中間（中文約佔寬 11%、英文 38%），360 寬也完整。
+ * 橫拿的手機設計畫布是 contain（高度頂滿、置中直欄），影片一樣高度頂滿、裁在直欄裡。
+ * 原本（1116～1222）照「影片頂裝置寬」寬度頂滿，字只有稿上的約 3/4 大
+ */
+export const HERO_TITLE_MOB_H = H;
+
 function title(d: Device, locale: HeroLocale): ElementConfig {
   const name = `title${locale === 'en' ? '_en' : ''}_${d === 'pc' ? 'pc' : 'pad'}`;
-  const sprite = d === 'pc' ? video(name, 1920, 1080) : d === 'pad' ? video(name, 1024, 1364) : video(name, W, (W * 1364) / 1024);
+  const sprite =
+    d === 'pc'
+      ? video(name, 1920, 1080)
+      : d === 'pad'
+        ? video(name, 1024, 1364)
+        : video(name, (HERO_TITLE_MOB_H * 1024) / 1364, HERO_TITLE_MOB_H);
   return {
     id: 'title',
     sprite,
     frameMode: 'hold',
     holdFrame: 0,
     cover: d === 'mob' ? undefined : 'stage-contain',
+    containWidth: d === 'pc' ? HERO_TITLE_PC_FIT : undefined,
     playback: { mode: 'scroll', range: HERO_TITLE_SCRUB },
     afterSequence: true,
     afterSequenceFade: TITLE_AFTER_C4,
@@ -288,7 +321,7 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
   anchor: { x: 0.5, y: 0.5 },
   background: [{ p: 0, color: '#000000' }],
   elements: [
-    // C1 窗內小火 → 越燒越旺（C1～C2 1.5 倍速，見 fast()）
+    // C1 窗內小火 → 越燒越旺（C1～C3 HERO_FAST 倍速：C1～C2 見 fast()、C3 見 c3()）
     slide('1-1', image('1-1', W, H, true), { layer: 1, hideAt: fast(136) }),
     slide('1-2', image('1-2'), { layer: 2, fadeIn: [fast(59.5), fast(119)], hideAt: fast(221) }),
     slide('1-3', image('1-3'), { layer: 3, fadeIn: [fast(136), fast(195.5)], hideAt: fast(425) }),
@@ -302,15 +335,16 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
       zoom: [[fast(323), 1], [fast(527), 1.6]],
       cover: 'stage',
     }),
-    slide('2-2', wide('2-2', mobCrop), { layer: 5, fadeIn: [fast(459), fast(527)], hideAt: 504, cover: 'stage' }),
-    // C3 人物剪影往畫面中心走，被前景火焰遮住
-    slide('3-1', wide('3-1', mobCrop), { layer: 6, fadeIn: [419, 487], hideAt: 589, cover: 'stage' }),
-    slide('3-2', wide('3-2', mobCrop), { layer: 7, fadeIn: [521, 589], hideAt: 674, cover: 'stage' }),
-    slide('3-3', wide('3-3', mobCrop), { layer: 8, fadeIn: [606, 674], hideAt: 759, cover: 'stage' }),
-    slide('3-4', wide('3-4', mobCrop), { layer: 9, fadeIn: [691, 759], hideAt: 844, cover: 'stage' }),
-    slide('3-5', wide('3-5', mobCrop), { layer: 10, fadeIn: [776, 844], hideAt: 997, cover: 'stage' }),
+    // 2-2 停留到 C3 起點（原始 102vh），3-1 蓋滿後再停一下才隱藏
+    slide('2-2', wide('2-2', mobCrop), { layer: 5, fadeIn: [fast(459), fast(527)], hideAt: c3(85), cover: 'stage' }),
+    // C3 人物剪影往畫面中心走，被前景火焰遮住（位置是以原始 3-1 淡入起點為 0 的原始 vh，見 c3()）
+    slide('3-1', wide('3-1', mobCrop), { layer: 6, fadeIn: [c3(0), c3(68)], hideAt: c3(170), cover: 'stage' }),
+    slide('3-2', wide('3-2', mobCrop), { layer: 7, fadeIn: [c3(102), c3(170)], hideAt: c3(255), cover: 'stage' }),
+    slide('3-3', wide('3-3', mobCrop), { layer: 8, fadeIn: [c3(187), c3(255)], hideAt: c3(340), cover: 'stage' }),
+    slide('3-4', wide('3-4', mobCrop), { layer: 9, fadeIn: [c3(272), c3(340)], hideAt: c3(425), cover: 'stage' }),
+    slide('3-5', wide('3-5', mobCrop), { layer: 10, fadeIn: [c3(357), c3(425)], hideAt: c3(578), cover: 'stage' }),
     // 3-6：從 3-5 淡入，在 V0 硬切成影片
-    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [929, 997], hideAt: V0, cover: 'stage' }),
+    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [c3(510), c3(578)], hideAt: V0, cover: 'stage' }),
     // 3-6v 橫式影片（1209 定稿 C03 轉場火焰 firewave，重新編碼成逐格 keyframe（-g 1、crf 24）才能順暢 scrub）：
     // 前後硬切、捲動 scrub，播完切成全黑（背景）；不跟場景的 smart，桌機滿版、平板手機高度頂滿左右裁。
     // 整頁最大的單一素材（6.9MB，mob 裁切版 2.9MB）：捲到 VIDEO_LOAD_FROM 才開始載，不跟前面的幻燈片、C4 影片搶頻寬

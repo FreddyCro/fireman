@@ -7,9 +7,15 @@
 .mp-illustration {
   // 每段長度 --step-vh 由元件帶入（utils/scroll-timing.ts）
   height: calc(stable-svh(100) + var(--steps) * stable-vh(var(--step-vh)));
+  // #140「示意圖滑完，下方內文要跟上去，距離下方文字 80」：舞台內容置中，插畫框下方留著一段空白，
+  // 負 margin 吃掉它（--mp-illus-tail 由元件量測），與下一個區塊的 margin-top 80（$mp-gap-l）合併成 80 − 空白：
+  // 內文在 pin 的最後一段往上滑進插畫下方的空白，pin 放開時剛好在插畫框下方 80，之後一起捲走。跑道長度、分段時間不變
+  margin-bottom: calc(-1 * var(--mp-illus-tail, 0px));
 
   &__stage {
     position: sticky;
+    // 舞台 100svh、比插畫高，放開後下緣蓋在疊上來的內文上：整個舞台不吃滑鼠，說明與插畫各自恢復
+    pointer-events: none;
     top: 0;
     display: flex;
     flex-direction: column;
@@ -38,6 +44,7 @@
   &__lines {
     display: grid;
     width: 100%;
+    pointer-events: auto;
 
     @include rwd-min('tablet') {
       max-width: $mp-col-pad;
@@ -69,6 +76,7 @@
     width: var(--mp-illus-w);
     aspect-ratio: 1;
     background: $mp-bg;
+    pointer-events: auto;
   }
 
   // 四邊顆粒淡出（遮罩由元件產生，見 ManpowerIllustration.vue updateMask）：邊緣順接黑底，放大後也不是銳利邊

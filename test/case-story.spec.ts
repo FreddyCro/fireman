@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CASES as NO_TRAPPED } from '../app/utils/02.no-trapped/cases';
@@ -55,4 +55,46 @@ describe('案例版面與文案對應', () => {
       });
     }
   }
+});
+
+describe('素材欄寬度（CaseStory.scss）', () => {
+  const scss = readFileSync(resolve(__dirname, '../app/components/ui/CaseStory.scss'), 'utf8');
+  // .case-story 根規則裡某個 rwd-min 區塊的內容（括號配對取出）
+  const rootBlock = (bp: string) => {
+    const root = scss.indexOf('.case-story {');
+    const start = scss.indexOf(`@include rwd-min('${bp}') {`, root);
+    let depth = 0;
+    for (let i = scss.indexOf('{', start); i < scss.length; i++) {
+      if (scss[i] === '{') depth++;
+      else if (scss[i] === '}' && --depth === 0) return scss.slice(start, i + 1);
+    }
+    return '';
+  };
+
+  it('#138 pad：放大後（active＝素材欄滿寬）600，平常 400', () => {
+    const pad = rootBlock('tablet');
+    expect(pad).toMatch(/--list-w:\s*600px/);
+    expect(pad).toMatch(/--w-idle:\s*400px/);
+  });
+
+  it('pc 維持 500 欄（放大後 500）', () => {
+    expect(rootBlock('pc')).toMatch(/--list-w:\s*500px/);
+  });
+
+  // 設計師回饋（FEEDBACK_1222 第 16、43、45 列）「案件區尾端底部沒有完全對齊」：收尾時左欄底＝list 底，
+  // 最後一張 active 的 margin-bottom 20 讓左欄比右欄低 20；pc 去掉，區塊下方 80 → 100 補回原本距離
+  it('pc 收尾齊底：最後一張 active 不留下邊距，案件區下方 100', () => {
+    const pc = rootBlock('pc');
+    expect(pc).toMatch(/margin-bottom:\s*100px/);
+    expect(scss).toMatch(
+      /&__item--active:last-child\s*\{\s*@include rwd-min\('pc'\)\s*\{\s*margin-bottom:\s*0;?\s*\}\s*\}/,
+    );
+  });
+
+  // 使用者決定（1222）：情境圖（屏東溫度計、桃園延燒路徑）pad 放大後也 600；pc 維持 400
+  it('#138 情境圖：pad 放大後 600、pc 400，steps 用這個變數', () => {
+    expect(rootBlock('tablet')).toMatch(/--w-steps-active:\s*600px/);
+    expect(rootBlock('pc')).toMatch(/--w-steps-active:\s*400px/);
+    expect(scss).toMatch(/--w-active:\s*var\(--w-steps-active\)/);
+  });
 });
