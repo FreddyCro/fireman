@@ -1,15 +1,29 @@
 <!--
   04 各國消防員服務比（設計稿 pc 2423:5630＋旁邊狀態 2423:6578、2423:7940、2423:10049；pad 2423:26623；mob 2426:35）。
   跑道四段、舞台 sticky 100svh。圓點用 Canvas 逐顆畫，跟著捲動在四個 stage 之間連續移動（版面計算在 utils/04.manpower/chartDots.ts）：
-    0 一位民眾 → 1 日本 724（大白點縮成第一格、其餘展開到方塊各格）→ 2 日本 vs 台灣（白底複製滑開、橘點落下疊上、+77%）
+    0 一位民眾 → 1 日本 724（分兩段：大白點先移到左下第一格、邊移邊縮成一般格點，到位後其餘點才從那一格展開、
+      數字才從 1 跳到 724；分界 SCROLL_TIMING.manpower.chartIntroSplit）
+    → 2 日本 vs 台灣（分兩段：日本方塊與台灣白底先滑到位、「台灣」同時淡入顯示 724，到位後橘點才從上方淡入落下、
+      數字才跳到 1280，最後出現 +77%；分界 chartCompareSplit）
     → 3 五國長條（重排成長條，台灣整條轉橘，其他三國從底部長出）
   轉場一律直接位移：所有點同時出發、沿直線移動，不錯開（設計師回饋：不要扭動的感覺）。
+  例外是上面兩次拆段（1223 設計回饋）：前段 easeInOut 停穩，後段 easeOut 一開始就在動，中間不空等。
   文字（標題、國名、數字）留在 HTML、跟著同一套座標移動；畫面是裝飾，另附一份給螢幕閱讀器的文字版。
   圖下方接註解與資料來源（不 pin）。
 -->
 <script setup lang="ts">
 import { useStepTrack } from '~/composables/04.manpower/useStepTrack';
-import { buildLayout, drawDots, lerpStage, STAGES, stagePos } from '~/utils/04.manpower/chartDots';
+import {
+  buildLayout,
+  chartCounts,
+  comparePhase,
+  drawDots,
+  easeOut,
+  introPhase,
+  lerpStage,
+  STAGES,
+  stagePos,
+} from '~/utils/04.manpower/chartDots';
 import type { ChartLayout } from '~/utils/04.manpower/chartDots';
 import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
@@ -109,9 +123,15 @@ onBeforeUnmount(() => {
 
 // ── 文字：透明度與位置跟著 pos ──
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
-const introOpacity = computed(() => clamp01(1 - pos.value * 2));
-// 問句先淡出（0～0.5），標題、國名才淡入，避免疊字
-const titleOpacity = computed(() => clamp01(pos.value * 2 - 1));
+// stage 0 → 1 兩段（introPhase）：問句在大白點移動時淡出（travel），大白點到位、小點開始長出來時
+// 標題與「日本」才淡入（跟小點同一條 easeOut，曲線走到一半就全亮）。兩段不重疊，不會疊字
+const intro = computed(() => introPhase(pos.value));
+const introOpacity = computed(() => 1 - intro.value.travel);
+const titleOpacity = computed(() => clamp01(easeOut(intro.value.grow) * 2));
+// stage 1 → 2 兩段（comparePhase）：「台灣」在白底滑動時淡入（先顯示 724），橘點落下時數字才跳
+const twOpacity = computed(() => comparePhase(pos.value).slide);
+// 大數字跟著點跳（chartCounts）：日本 1 → 724 跟小點、台灣 724 → 1280 跟橘點，同一條 easeOut
+const counts = computed(() => chartCounts(pos.value));
 
 const from = COUNTRIES.find((c) => c.id === COMPARE.from)!;
 const to = COUNTRIES.find((c) => c.id === COMPARE.to)!;
@@ -160,11 +180,13 @@ const labels = computed(() => {
   const t3 = clamp01(pos.value - 2); // 往長條縮的進度
   return COUNTRIES.map((c) => {
     const start = appearAt(c.id);
-    const opacity = clamp01((pos.value - (start - 1)) * 2 - 1);
-    // 數字跳動：日本 1 → 724（0→1）、台灣 724 → 1280（1→2），其他國家直接顯示
+    // 日本跟標題一起淡入、台灣在白底滑動時淡入；其他國家在 stage 2 → 3 轉場的後半淡入
+    const opacity =
+      start === 1 ? titleOpacity.value : start === 2 ? twOpacity.value : clamp01((pos.value - (start - 1)) * 2 - 1);
+    // 數字跳動：日本、台灣跟著點（chartCounts），其他國家直接顯示
     let value = c.perFirefighter;
-    if (c.id === from.id) value = Math.round(1 + (c.perFirefighter - 1) * clamp01(pos.value));
-    if (c.id === to.id) value = Math.round(from.perFirefighter + (c.perFirefighter - from.perFirefighter) * clamp01(pos.value - 1));
+    if (c.id === from.id) value = counts.value.jp;
+    if (c.id === to.id) value = counts.value.tw;
     return {
       id: c.id,
       name: props.data.countries[c.id],

@@ -43,7 +43,7 @@
 | 03 火災圖表 | `utils/03.violation/fireChart.ts` `PHASES` | 權重 × 70 | 同上，無進退場淡化 | 綁捲動 | `fireChartUnitVh` |
 | 04 屏東地圖 | `ManpowerPingtung` | 100 | 5 | **時間動畫** 1.2 秒 | `manpower.pingtungStepVh` |
 | 04 小分隊插畫 | `ManpowerIllustration`、`illustration.ts` | 80（2-1、4-1、5-2 為 120；7-x 閃爍 80） | 8（共 9.5 格＝760） | **時間動畫** 鏡頭 1.2 秒、淡化 0.6 秒 | `manpower.squadStepVh` |
-| 04 人力長條圖 | `ManpowerChart`、`chartDots.ts` | 80（前 55％＝44 移動、36 停留） | 4（第 1 段不動） | 綁捲動 | `manpower.chartStepVh`、`chartMoveRatio` |
+| 04 人力長條圖 | `ManpowerChart`、`chartDots.ts` | 80（前 55％＝44 移動、36 停留；stage 0 → 1、1 → 2 的移動再拆 45％前段（easeInOut）／55％後段（easeOut）） | 4（第 1 段不動） | 綁捲動 | `manpower.chartStepVh`、`chartMoveRatio`、`chartIntroSplit`、`chartCompareSplit` |
 
 ### D. 觸發線、可見比例
 
@@ -99,3 +99,5 @@
 | 2026-12-23 | 04 小分隊插畫 7-x 閃爍（#140） | 最後一格 weight 1.5 → 1（`SQUAD_BEATS`） | 7-x 出現到 pin 放開 120 → 80vh；跑道 100svh＋800 → 100svh＋760，之後的段落往上 40vh；前面各段位置不變。改回：weight 改回 1.5 |
 | 2026-12-23 | 05 結尾大圖縮小定位（#143） | Pad 的起點從 `top top` 往前推（`heroDockStartLine()`），縮小距離固定 `HERO_DOCK.padVh` = 47vh（＝ PC 16:9 畫面的距離）；終點 `bottom 25%` 不變 | 跑道長度不變；Pad 1024×1366 縮小距離 68px（5vh）→ 648px（47vh），768×1024 49 → 484px，開始時大圖在畫面中段（空位上緣約在 42%）。PC、Mob 不變。改回：`heroDockStartLine` 對 pad 也回傳 0 |
 | 2026-12-23 | 05 結尾拼貼 PC 封頂（#143） | PC 拼貼框寬度上限 1920 → 2560（`collage.ts` `COLLAGE_PC_MAX_W`）：大圖起點滿寬、縮回封頂置中的框，視窗寬超過上限時右緣會退到框邊露黑（2537 寬原本縮完露 309px）；封頂內格子右緣＝視窗右緣 | 捲動觸發點不變；寬 1920～2560 時拼貼等比變大，頁面變長（2545 寬 +581px：框 +729、上疊 −96、下方留白 −53）；寬於 2560 仍露 (vw − 2560)/2。≤1920、Pad、Mob 不變。改回：`COLLAGE_PC_MAX_W` 改回 1920 |
+| 2026-12-23 | 04 人力長條圖 stage 0 → 1 | 移動那 44vh 再拆兩段，分界 `manpower.chartIntroSplit` = 0.45：前段大白點移到日本方塊左下第一格、邊移邊縮成一般格點；後段其他點（日本 723＋台灣白底 724）才從那一格展開長出來，日本數字 1 → 724 也只在後段跳；問句在前段淡出，標題與「日本」在後段前半淡入 | 跑道長度、stage 1 終點、stage 1 → 2、2 → 3 不變。大白點移動 44 → 約 20vh、小點生長約 24vh。改回：`chartDots.ts` 的 `stageEase` 讓 k = 0 也用同一個進度、小點 stage 0 位置改回大白點圓心 |
+| 2026-12-23 | 04 人力長條圖 stage 1 → 2、兩段曲線 | stage 1 → 2 的 44vh 也拆兩段，分界 `manpower.chartCompareSplit` = 0.45：前段日本方塊與台灣白底滑到位，「台灣」同時淡入、數字停在 724；後段橘點才從上方 40px 淡入落下，數字 724 → 1280。兩次拆段的後段都改 easeOut（點、日本／台灣數字、標題淡入同一條），前段維持 easeInOut | 跑道長度、stage 2 終點、stage 2 → 3、+77%（1.7 → 1.95）不變。前段停穩到後段看得見的空檔約 11vh → 0。改回：`stageEase` k = 1 的橘點改用 slide；後段曲線把 `easeOut` 換回 `ease` |

@@ -1,11 +1,15 @@
 // 04 各國消防員服務比：圓點動畫的版面計算（純函式，ManpowerChart.vue 用 Canvas 畫）。
 // 每顆點有固定身分（國家＋序號），四個 stage 各有一組位置，捲動時在相鄰 stage 之間內插：
 //   0 一位民眾：日本第 0 顆是大白點，其餘點藏在它身上
-//   1 日本：大白點縮成日本方塊第一格，其餘 723 顆從它身上展開到方塊各格（一列 30 點）
-//   2 日本 vs 台灣：日本方塊左移；台灣前 724 顆（白）從日本方塊複製滑到右邊，556 顆橘點從上方落下疊上去
+//   1 日本：大白點先移到日本方塊左下第一格、邊移邊縮成一般格點；到位後其餘 723 顆（＋台灣白底 724 顆）才從那一格
+//     展開、長到方塊各格（一列 30 點）。兩段的分界是 SCROLL_TIMING.manpower.chartIntroSplit（1223 設計回饋）
+//   2 日本 vs 台灣：日本方塊左移；台灣前 724 顆（白）從日本方塊複製滑到右邊；滑到位後 556 顆橘點才從上方 40px 淡入落下疊上去
+//     （分界 SCROLL_TIMING.manpower.chartCompareSplit，1223 設計回饋）
+//   兩次拆段都是前段 easeInOut、後段 easeOut：前段停穩後，後段一開始就看得到在動，中間不會空等
 //   3 五國長條：全部重排成一列 10 點的長條、點變小；台灣整條轉成橘色（1210 設計回饋）；南韓、美國、新加坡從底部往上長出。
 //     長條點數四捨五入到整列（barCount），頂端是平的矩形：多的點在轉場中縮小消失、不夠的補點從底部一起長出（數字標籤仍顯示實際值）
 // 設計師回饋：轉場不要扭動的感覺，直接位移——所有點同時出發、沿直線移到下一個位置（不錯開起跑時間）。
+// 例外是拆兩段的轉場：stage 0 → 1 大白點先走（introPhase）、stage 1 → 2 橘點後走（comparePhase）；同一段裡的點仍然同時出發。
 import { COUNTRIES, COMPARE } from './staffing';
 import type { CountryId } from './staffing';
 import { ORANGE } from '../constants';
@@ -47,7 +51,14 @@ export interface ChartLayout {
   slotW: number;
   /** stage 3 第一條長條（日本）最左一欄點的左緣；「單位：人」註記靠它對齊 */
   barLeft: number;
+  /** stage 0 大白點（日本第 0 顆）在點清單裡的序號：stage 0 → 1 它先走，其他點後走 */
+  big: number;
+  /** 每顆點的分組（DOT_GROUP）：拆兩段的轉場依分組決定走前段還是後段 */
+  group: Uint8Array;
 }
+
+/** 點的分組：big 大白點（stage 0 → 1 走前段）、orange 台灣橘點（stage 1 → 2 走後段）、其他 normal */
+export const DOT_GROUP = { normal: 0, big: 1, orange: 2 } as const;
 
 const BLOCK_COLS = 30;
 const BAR_COLS = 10;
@@ -141,6 +152,10 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   const r1 = pitch * DOT_RATIO;
   const r3 = barPitch * DOT_RATIO;
   const jpCount = jp.perFirefighter;
+  // 日本方塊左下第一格：大白點落腳處，其他點從這裡展開
+  const [cornerX, cornerY] = blockPos(g.w / 2, 0, jpCount, BLOCK_COLS, pitch);
+  let big = 0;
+  const group = new Uint8Array(n);
 
   owners.forEach(({ id, i, count, bar }, k) => {
     // 長條是 bar 顆的滿矩形；超出 bar 的點縮進長條頂端消失
@@ -161,15 +176,22 @@ export function buildLayout(g: ChartGeom): ChartLayout {
     } else if (id === jp.id || (id === tw.id && i < jpCount)) {
       // 日本，以及台灣的白底（stage 0、1 與日本同位置，stage 2 才滑開）
       const [x1, y1] = blockPos(g.w / 2, i, jpCount, BLOCK_COLS, pitch);
-      const big = id === jp.id && i === 0;
-      set(stages[0]!, k, g.introX, g.introY, big ? INTRO_R : 0, big ? 1 : 0, 0);
+      const isBig = id === jp.id && i === 0;
+      if (isBig) {
+        big = k;
+        group[k] = DOT_GROUP.big;
+      }
+      // 大白點從 stage 0 佔位出發；其他點藏在左下第一格（大白點到位後才從那裡長出來）
+      if (isBig) set(stages[0]!, k, g.introX, g.introY, INTRO_R, 1, 0);
+      else set(stages[0]!, k, cornerX, cornerY, 0, 0, 0);
       set(stages[1]!, k, x1, y1, r1, 1, 0);
       const [x2, y2] =
         id === jp.id ? blockPos(pairJp, i, jpCount, BLOCK_COLS, pitch) : blockPos(pairTw, i, tw.perFirefighter, BLOCK_COLS, pitch);
       set(stages[2]!, k, x2, y2, r1, 1, 0);
       set(stages[3]!, k, bx, by, s3r, s3a, s3c);
     } else if (isTwTop) {
-      // 台灣橘點：stage 2 從上方落下
+      // 台灣橘點：stage 2 從上方落下（台灣白底到位後才走，見 comparePhase）
+      group[k] = DOT_GROUP.orange;
       const [x2, y2] = blockPos(pairTw, i, tw.perFirefighter, BLOCK_COLS, pitch);
       set(stages[0]!, k, x2, y2 - 40, r1, 0, 1);
       set(stages[1]!, k, x2, y2 - 40, r1, 0, 1);
@@ -186,7 +208,7 @@ export function buildLayout(g: ChartGeom): ChartLayout {
 
   const twTopRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
   const barLeft = slotX(COUNTRIES[0]!.id) - ((BAR_COLS - 1) / 2) * barPitch - r3;
-  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW, barLeft };
+  return { n, stages, labelX, labelTop, diffY: baseline - twTopRows * pitch, baseline, slotW, barLeft, big, group };
 }
 
 /** 捲動進度 → 連續的 stage 位置（0～3）：每段前 55% 是轉場、後面停住 */
@@ -197,7 +219,86 @@ export function stagePos(progress: number): number {
   return seg - 1 + Math.min(local / SCROLL_TIMING.manpower.chartMoveRatio, 1);
 }
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** easeInOutCubic：一般轉場、拆兩段的前段 */
+export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** easeOutCubic：拆兩段的後段，一開始就有速度，前段停穩後馬上看得到在動 */
+export const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+
+/**
+ * stage 0 → 1 的兩段進度（線性 0～1，pos ≥ 1 時都是 1）：
+ * travel 大白點移到角落（pos 0 → SPLIT），grow 其他點長出來、日本數字跳動（SPLIT → 1）
+ */
+export function introPhase(pos: number): { travel: number; grow: number } {
+  const split = SCROLL_TIMING.manpower.chartIntroSplit;
+  return { travel: clamp01(pos / split), grow: clamp01((pos - split) / (1 - split)) };
+}
+
+/**
+ * stage 1 → 2 的兩段進度（線性 0～1，pos ≤ 1 時都是 0、pos ≥ 2 時都是 1）：
+ * slide 日本方塊、台灣白底滑到位（pos 1 → 1+S），fall 橘點淡入落下、台灣數字跳動（1+S → 2）
+ */
+export function comparePhase(pos: number): { slide: number; fall: number } {
+  const split = SCROLL_TIMING.manpower.chartCompareSplit;
+  const t = pos - 1;
+  // t ≥ split 直接給 1：pos − 1 有浮點誤差（1.45 − 1 ≠ 0.45），分界點上白點要剛好停在 stage 2
+  return { slide: t >= split - 1e-9 ? 1 : clamp01(t / split), fall: clamp01((t - split) / (1 - split)) };
+}
+
+/** 大數字：日本 1 → 724（跟著小點長出來）、台灣 724 → 1280（跟著橘點落下），與點用同一條曲線 */
+export function chartCounts(pos: number): { jp: number; tw: number } {
+  const jp = COUNTRIES.find((c) => c.id === COMPARE.from)!.perFirefighter;
+  const tw = COUNTRIES.find((c) => c.id === COMPARE.to)!.perFirefighter;
+  return {
+    jp: Math.round(1 + (jp - 1) * easeOut(introPhase(pos).grow)),
+    tw: Math.round(jp + (tw - jp) * easeOut(comparePhase(pos).fall)),
+  };
+}
+
+/** 單顆點的狀態 */
+export interface DotState {
+  x: number;
+  y: number;
+  r: number;
+  a: number;
+  c: number;
+}
+
+function lerpDot(A: DotStates, B: DotStates, i: number, tt: number, out: DotState): DotState {
+  out.x = A.x[i]! + (B.x[i]! - A.x[i]!) * tt;
+  out.y = A.y[i]! + (B.y[i]! - A.y[i]!) * tt;
+  out.r = A.r[i]! + (B.r[i]! - A.r[i]!) * tt;
+  out.a = A.a[i]! + (B.a[i]! - A.a[i]!) * tt;
+  out.c = A.c[i]! + (B.c[i]! - A.c[i]!) * tt;
+  return out;
+}
+
+/**
+ * 兩個相鄰 stage 之間的緩動進度，依分組（DOT_GROUP 為索引）：
+ * stage 0 → 1 大白點走前段（travel，easeInOut）、其他點走後段（grow，easeOut）；
+ * stage 1 → 2 橘點走後段（fall，easeOut）、其他點走前段（slide，easeInOut）；stage 2 → 3 所有點共用同一個進度
+ */
+function stageEase(pos: number): { k: number; tt: [number, number, number] } {
+  const k = Math.min(Math.floor(pos), STAGES - 2);
+  if (k === 0) {
+    const { travel, grow } = introPhase(pos);
+    const g = easeOut(grow);
+    return { k, tt: [g, ease(travel), g] };
+  }
+  if (k === 1) {
+    const { slide, fall } = comparePhase(pos);
+    const s = ease(slide);
+    return { k, tt: [s, s, easeOut(fall)] };
+  }
+  const t = ease(pos - k);
+  return { k, tt: [t, t, t] };
+}
+
+/** 第 i 顆點在 pos 的狀態（寫進 out）；drawDots 用同一套規則 */
+export function dotAt(L: ChartLayout, pos: number, i: number, out: DotState): DotState {
+  const { k, tt } = stageEase(pos);
+  return lerpDot(L.stages[k]!, L.stages[k + 1]!, i, tt[L.group[i]!]!, out);
+}
 
 const WHITE = [255, 255, 255];
 // 主視覺橘拆成 RGB，跟白色依 c 值混色
@@ -205,22 +306,17 @@ const ORANGE_RGB = [1, 3, 5].map((i) => parseInt(ORANGE.slice(i, i + 2), 16));
 
 /** 畫一格：pos 是連續 stage 位置 */
 export function drawDots(ctx: CanvasRenderingContext2D, L: ChartLayout, pos: number) {
-  const k = Math.min(Math.floor(pos), STAGES - 2);
-  const t = pos - k;
+  // 同一組的點共用同一個進度：整群一起位移，不會因為起跑時間不同而扭動（拆兩段的分組見 stageEase）
+  const { k, tt } = stageEase(pos);
   const A = L.stages[k]!;
   const B = L.stages[k + 1]!;
-  // 所有點共用同一個進度：整群一起位移，不會因為起跑時間不同而扭動
-  const tt = ease(t);
 
   // 依顏色＋透明度分桶，一桶一個 Path2D，減少 fillStyle 切換
   const buckets = new Map<string, Path2D>();
+  const d: DotState = { x: 0, y: 0, r: 0, a: 0, c: 0 };
   for (let i = 0; i < L.n; i++) {
-    const r = A.r[i]! + (B.r[i]! - A.r[i]!) * tt;
-    const a = A.a[i]! + (B.a[i]! - A.a[i]!) * tt;
+    const { x, y, r, a, c } = lerpDot(A, B, i, tt[L.group[i]!]!, d);
     if (r < 0.2 || a < 0.02) continue;
-    const x = A.x[i]! + (B.x[i]! - A.x[i]!) * tt;
-    const y = A.y[i]! + (B.y[i]! - A.y[i]!) * tt;
-    const c = A.c[i]! + (B.c[i]! - A.c[i]!) * tt;
     const key = `${Math.round(c * 10)}|${Math.round(a * 10)}`;
     let p = buckets.get(key);
     if (!p) buckets.set(key, (p = new Path2D()));
@@ -235,9 +331,9 @@ export function drawDots(ctx: CanvasRenderingContext2D, L: ChartLayout, pos: num
   }
 }
 
-/** 標籤用：在兩個 stage 之間內插（與圓點同一條緩動曲線） */
+/** 標籤用：在兩個 stage 之間內插（與白點同一條緩動曲線；stage 1 → 2 日本標籤跟著方塊在前段滑完） */
 export function lerpStage(values: number[], pos: number): number {
   const k = Math.min(Math.floor(pos), STAGES - 2);
-  const t = ease(pos - k);
+  const t = k === 1 ? ease(comparePhase(pos).slide) : ease(pos - k);
   return values[k]! + (values[k + 1]! - values[k]!) * t;
 }
