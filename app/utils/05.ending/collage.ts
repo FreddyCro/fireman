@@ -39,8 +39,14 @@ export const PHOTOS: CollagePhoto[] = [
   { id: 'luzhou', src: '/img/ending/photo-luzhou.jpg', srcMob: '/img/ending/photo-luzhou-mob.jpg' },
   { id: 'quanzhou', src: '/img/ending/photo-quanzhou.jpg' },
   { id: 'search2', src: '/img/ending/photo-chengzhong-search2.jpg' },
-  { id: 'feili', src: '/img/ending/photo-feili.jpg' },
-  { id: 'sleep2', src: '/img/ending/photo-chengzhong-sleep2.jpg', zoom: true },
+  // 1221 補換：pcpad 版重新裁切；mob 另出一張（828×628、828×552＝mob 框 414 寬的 2 倍）
+  { id: 'feili', src: '/img/ending/photo-feili.jpg', srcMob: '/img/ending/photo-feili-mob.jpg' },
+  {
+    id: 'sleep2',
+    src: '/img/ending/photo-chengzhong-sleep2.jpg',
+    srcMob: '/img/ending/photo-chengzhong-sleep2-mob.jpg',
+    zoom: true,
+  },
   { id: 'gear', src: '/img/ending/photo-jingpeng-gear.jpg' },
 ];
 
