@@ -11,6 +11,7 @@ import {
   escapeScene,
   type EscapeDevice,
 } from '../app/utils/02.no-trapped/escape';
+import { STAIR_EDGE } from '../app/utils/paper-scroll/edge-mask';
 import { fitTransform } from '../app/utils/paper-scroll/viewport';
 
 const devices: EscapeDevice[] = ['pc', 'pad', 'mob'];
@@ -95,6 +96,13 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     const stair = scene.elements.find((e) => e.id === 'stair')!;
     expect(stair.designFade!.top).toBeGreaterThan(0);
     expect(stair.designFade!.bottom).toBeGreaterThan(0);
+  });
+
+  // 設計師回饋（1222）：上下遮罩改成像 mp-illustration 的顆粒淡出（同 STAIR_EDGE 的顆粒）
+  it.skipIf(d === 'mob')('樓梯上下緣是顆粒淡出，強度同 STAIR_EDGE', () => {
+    const stair = scene.elements.find((e) => e.id === 'stair')!;
+    expect(stair.designFade!.grain).toBe(STAIR_EDGE.grain);
+    expect(stair.designFade!.grain).toBeGreaterThan(0);
   });
 
   // 設計師回饋：引言原地淡出後，第一張插畫原地淡入（舞台疊上來時是透明的，不會蓋住還在淡出的引言）
@@ -289,8 +297,8 @@ describe('escape 載具與縮放', () => {
     expect(escapeScene('pad').fit).toBe('contain');
   });
 
-  // 設計師回饋（1217）Pad 滴水長圖：同 PC 露出範圍、腳要踩在水面上、高度和其他步驟一樣（邏輯參考 PC）
-  it('Pad 樓梯照 PC 比例：露出段高 = 插畫格 × 720/550，長圖取素材同比例，在露出段裡往下看到底', () => {
+  // 設計師回饋（1217）Pad 滴水長圖：同 PC 露出範圍、高度和其他步驟一樣（邏輯參考 PC）
+  it('Pad 樓梯照 PC 比例：露出段高 = 插畫格 × 720/550，在露出段裡往下看到底', () => {
     const pc = escapeScene('pc');
     const pad = escapeScene('pad');
     const pcStair = pc.elements.find((e) => e.id === 'stair')!;
@@ -302,17 +310,26 @@ describe('escape 載具與縮放', () => {
     const [w0, w1] = stair.designFade!.window!;
     expect((w1 - w0) * H).toBeCloseTo((feet.sprite.cellH * pc.design.h) / 550, 0);
     expect((w0 + w1) / 2).toBeCloseTo(0.5, 6);
-    // 長圖取素材的同一比例（PC 1337／1600，Pad 素材 1240×2600 → 620×1300）
-    expect(stair.sprite.cellH / 1300).toBeCloseTo(pcStair.sprite.cellH / 1600, 3);
     const ys = stair.keyframes.filter((k) => k.y !== undefined).map((k) => k.y!);
     expect(ys[0]).toBeCloseTo(w0, 6);
     expect(ys.at(-1)! + stair.sprite.cellH / H).toBeCloseTo(w1, 6);
-    // 腳踩水時（樓梯已看到底）水面（素材 1240×2600 的第 1219 列 → 格內 609.5）落在腳的格子上半，靴底（格高 63%）在水面下
-    const water = ys.at(-1)! * H + (1219 / 2600) * 1300;
-    const feetTop = (H - feet.sprite.cellH) / 2;
-    expect(water).toBeGreaterThan(feetTop);
-    expect(water).toBeLessThan(feetTop + feet.sprite.cellH * 0.3);
-    expect(feetTop + feet.sprite.cellH * 0.63).toBeGreaterThan(water);
+  });
+
+  // 設計師回饋（1222）Pad 腳踩水：「調整位置不要露出梯子，水可以多一點」
+  it('Pad 腳踩水時效果框裡只看到水：水面在框上緣以上，框下緣還沒到素材底部的暗角', () => {
+    const pad = escapeScene('pad');
+    const stair = pad.elements.find((e) => e.id === 'stair')!;
+    const frame = pad.elements.find((e) => e.id === 'frame')!;
+    const H = pad.design.h;
+    const endY = stair.keyframes.filter((k) => k.y !== undefined).at(-1)!.y! * H;
+    const frameTop = (H - frame.sprite.cellH) / 2;
+    const frameBottom = frameTop + frame.sprite.cellH;
+    // 素材 1240×2600 → 格內 620×1300；水面在第 1219 列，樓梯扶手就在水面上方
+    const water = endY + (1219 / 2600) * 1300;
+    expect(water).toBeLessThan(frameTop - 20);
+    // 長圖不能超出素材，框下緣對到的素材列要在底部暗角（約 1x 第 1186 列）之前
+    expect(stair.sprite.cellH).toBeLessThanOrEqual(1300);
+    expect(frameBottom - endY).toBeLessThan(1186 - 40);
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {

@@ -31,7 +31,7 @@ export function edgeRamp(t: number): number {
 
 /**
  * 設計畫布上下緣淡入底色（ElementConfig.designFade）的漸層停點：[位置 0～1（0 = 畫布邊）, 底色的不透明度]。
- * 曲線同 edgeRamp：靠邊幾乎全是底色、接近內側才快速露出圖。
+ * 曲線同 edgeRamp：靠邊幾乎全是底色、接近內側才快速露出圖。沒有 grain 時用（有 grain 見 designFadeAlpha）
  */
 export function designFadeStops(steps = 8): [number, number][] {
   return Array.from({ length: steps + 1 }, (_, i) => {
@@ -80,16 +80,33 @@ export function edgeMaskAlpha(w: number, h: number, m: EdgeMaskConfig): Uint8Cla
   return out;
 }
 
+export type DesignFadeSide = 'top' | 'bottom';
 
-/** w×h 的遮罩畫成 canvas（黑色、alpha＝遮罩）：canvas 合成用 destination-in，DOM 用 toBlob 當 CSS mask-image */
-export function edgeMaskCanvas(w: number, h: number, m: EdgeMaskConfig): HTMLCanvasElement {
+/**
+ * 顆粒版 designFade（ElementConfig.designFade.grain）的一條帶：w×h 的「底色」alpha（0～255），列優先。
+ * top 帶第 0 列、bottom 帶最後一列是畫布（或 window）的邊，往內淡到 0。
+ * 就是 edgeMaskAlpha 只淡一邊、帶寬＝整條帶，再反過來（圖的 alpha → 蓋在圖上的底色 alpha）：
+ * 曲線與顆粒跟 edgeMask（STAIR_EDGE、mp-illustration 外框）同一套
+ */
+export function designFadeAlpha(w: number, h: number, side: DesignFadeSide, grain = 0): Uint8ClampedArray {
+  const a = edgeMaskAlpha(w, h, { [side]: 1, grain });
+  for (let i = 0; i < a.length; i++) a[i] = 255 - a[i]!;
+  return a;
+}
+
+/** alpha 畫成黑色 canvas */
+export function alphaCanvas(w: number, h: number, alpha: Uint8ClampedArray): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d')!;
   const img = ctx.createImageData(w, h);
-  const alpha = edgeMaskAlpha(w, h, m);
   for (let i = 0; i < alpha.length; i++) img.data[i * 4 + 3] = alpha[i]!;
   ctx.putImageData(img, 0, 0);
   return c;
+}
+
+/** w×h 的遮罩畫成 canvas（黑色、alpha＝遮罩）：canvas 合成用 destination-in，DOM 用 toBlob 當 CSS mask-image */
+export function edgeMaskCanvas(w: number, h: number, m: EdgeMaskConfig): HTMLCanvasElement {
+  return alphaCanvas(w, h, edgeMaskAlpha(w, h, m));
 }

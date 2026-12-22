@@ -15,8 +15,11 @@ import type { ElementConfig, Keyframe, SceneConfig, SpriteConfig } from '../pape
  */
 export const ESCAPE_EDGE = STAIR_EDGE;
 
-/** 樓梯上下緣淡入底色的帶寬（設計畫布高的比例，見 ElementConfig.designFade） */
-export const STAIR_DESIGN_FADE = { top: 0.15, bottom: 0.15 };
+/**
+ * 樓梯上下緣淡入底色的帶寬（設計畫布高的比例，見 ElementConfig.designFade）。
+ * 設計師回饋 1222「上下遮罩改成像 mp-illustration 的遮罩，有顆粒感」：顆粒強度同 STAIR_EDGE（原本是平滑漸層）
+ */
+export const STAIR_DESIGN_FADE = { top: 0.15, bottom: 0.15, grain: STAIR_EDGE.grain };
 
 export type EscapeDevice = Device;
 
@@ -168,6 +171,11 @@ interface DeviceSpec {
   burn: Cell;
 }
 
+/** Pad 樓梯露出段高：插畫格 478 × PC 的 720/550（見 DeviceSpec.stairWindow） */
+const PAD_STAIR_WINDOW = Math.round((478 * 720) / 550);
+/** Pad 長圖的水面位置（1x 格內 px）：素材 1240×2600 的第 1219 列 */
+const PAD_STAIR_WATER = (1219 / 2600) * 1300;
+
 const SPEC: Record<EscapeDevice, DeviceSpec> = {
   // 「1920 尺寸插畫文字位置不變也不放大，螢幕自己將黑背景左右延伸」
   pc: {
@@ -183,11 +191,13 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
   pad: {
     design: { w: 768, h: 1024 },
     fire: { w: 620, h: 478 },
-    // 設計師回饋 1217「同 PC 露出範圍、腳要踩在水面上」：長圖取到素材的同一比例（PC 1337 ／ 素材 1600，Pad 素材 1300 → 1086），
-    // 在 stairWindow 裡由上往下看到底，腳踩水時水面落在效果框上緣下方約 76px（PC 62px）。
-    // 原本 1024 且露出整張畫布：不會往下看，腳踩在樓梯與水面交界
-    stair: { w: 620, h: Math.round((1300 * 1337) / 1600) },
-    stairWindow: Math.round((478 * 720) / 550),
+    // 長圖只取素材（1240×2600 → 1x 620×1300）最上面 h 高，在 stairWindow 裡由上往下看到底（底對齊露出段的底）。
+    // 設計師回饋 1222「調整位置不要露出梯子，水可以多一點」：腳踩水時水面（素材第 1219 列 → 609.5）要在效果框上緣
+    // 以上 30px（框外塗黑），框裡只看到水：h ＝ 露出段底 825 − 框上緣 273 ＋ 609.5 ＋ 30 ≈ 1192。
+    // 框下緣對到素材約第 1118 列，還在底部暗角（約 1186）之前。
+    // 1217 是取素材同比例（PC 1337 ／ 1600 → 1086），水面落在框上緣下方約 76px，框裡看得到樓梯底部的扶手
+    stair: { w: 620, h: Math.round((1024 + PAD_STAIR_WINDOW) / 2 - (1024 - 478) / 2 + PAD_STAIR_WATER + 30) },
+    stairWindow: PAD_STAIR_WINDOW,
     scene: { w: 620, h: 478 },
     frame: { w: 620, h: 478 },
     run: { w: 768, h: 1024 },

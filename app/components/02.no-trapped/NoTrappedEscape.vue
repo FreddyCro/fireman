@@ -1,6 +1,6 @@
 <!--
   02「超哥故事」捲動動畫：引言之後、美福倉儲之前。分鏡與時間軸在 utils/02.no-trapped/escape.ts，
-  設計見 architecture/2026-11-16-no-trapped-escape-design.md。
+  設計見 architecture/archive/2026-11-16-no-trapped-escape-design.md。
   三載具構圖不同，各有一份場景；斷點改變時以 :key 重掛 PaperStage。
 -->
 <script setup lang="ts">

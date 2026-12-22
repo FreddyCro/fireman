@@ -1,7 +1,7 @@
 // 場景核心。update() 把進度與 dt 變成每個元素的「格數 + 繪製狀態」，
 // draw() 依圖層排序後畫到 canvas。所有狀態都是進度的函數，往回捲自然可逆。
 import { Composer } from './compose';
-import { designFadeStops } from './edge-mask';
+import { designFadeStops, type DesignFadeSide } from './edge-mask';
 import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeBlend } from './frame';
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
@@ -509,6 +509,7 @@ export class PaperScene {
    * 設計畫布上下緣的底色漸層（ElementConfig.designFade）。
    * 不套設計畫布的 clip、往外多塗幾 px：畫布邊常落在半個像素上，圖與漸層各只畫到一半覆蓋率，
    * 會留下一條 1px 的亮線；畫布外本來就只有底色，多塗不影響。
+   * 有 grain 時改畫顆粒帶（Composer.fadeBand，依裝置像素尺寸快取）：帶固定在畫布／window 的邊上，不跟著圖平移
    */
   private drawDesignFade(
     ctx: CanvasRenderingContext2D,
@@ -520,23 +521,37 @@ export class PaperScene {
     const { w, h } = this.config.design;
     const [r, g, b] = hexToRgb(bg);
     const bleed = 4 / t.scale;
-    /** edge：畫布邊的 y；inner：帶的內側 y */
-    const band = (edge: number, inner: number) => {
-      const grad = ctx.createLinearGradient(0, edge, 0, inner);
-      for (const [s, a] of designFadeStops()) grad.addColorStop(s, `rgba(${r},${g},${b},${a})`);
-      ctx.fillStyle = grad;
-      const outer = inner > edge ? edge - bleed : edge + bleed;
-      ctx.fillRect(-bleed, Math.min(outer, inner), w + bleed * 2, Math.abs(inner - outer));
-    };
+    const grain = fade.grain ?? 0;
     ctx.save();
     ctx.translate(t.offsetX, t.offsetY);
     ctx.scale(t.scale, t.scale);
     ctx.globalAlpha = opacity;
+    /** 設計畫布 px → 裝置像素 */
+    const tr = ctx.getTransform();
+    const k = Math.hypot(tr.a, tr.b);
+    /** edge：畫布邊的 y；inner：帶的內側 y */
+    const band = (edge: number, inner: number, side: DesignFadeSide) => {
+      const outer = inner > edge ? edge - bleed : edge + bleed;
+      if (grain <= 0) {
+        const grad = ctx.createLinearGradient(0, edge, 0, inner);
+        for (const [s, a] of designFadeStops()) grad.addColorStop(s, `rgba(${r},${g},${b},${a})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(-bleed, Math.min(outer, inner), w + bleed * 2, Math.abs(inner - outer));
+        return;
+      }
+      // 畫布外的 bleed 塗實色，往帶裡多蓋 1 裝置像素（帶靠邊那列本來就幾乎全是底色），接縫不會透出亮線
+      const seam = inner > edge ? 1 / k : -1 / k;
+      ctx.fillStyle = bg;
+      ctx.fillRect(-bleed, Math.min(outer, edge + seam), w + bleed * 2, Math.abs(edge + seam - outer));
+      const bandH = Math.abs(inner - edge);
+      const img = this.composer.fadeBand(Math.round((w + bleed * 2) * k), Math.round(bandH * k), side, grain, bg);
+      ctx.drawImage(img, -bleed, Math.min(edge, inner), w + bleed * 2, bandH);
+    };
     const [w0, w1] = fade.window ?? [0, 1];
     const top = w0 * h;
     const bottom = w1 * h;
-    if (fade.top) band(top, top + fade.top * (bottom - top));
-    if (fade.bottom) band(bottom, bottom - fade.bottom * (bottom - top));
+    if (fade.top) band(top, top + fade.top * (bottom - top), 'top');
+    if (fade.bottom) band(bottom, bottom - fade.bottom * (bottom - top), 'bottom');
     ctx.restore();
   }
 

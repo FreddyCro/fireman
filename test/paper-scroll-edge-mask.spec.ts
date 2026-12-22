@@ -1,6 +1,6 @@
 // 邊緣遮罩：仿 Figma 樓梯圖（2486:540）畫在圖裡的暗角
 import { describe, expect, it } from 'vitest';
-import { STAIR_EDGE, designFadeStops, edgeAlpha, edgeMaskAlpha, edgeRamp } from '../app/utils/paper-scroll/edge-mask';
+import { STAIR_EDGE, designFadeAlpha, designFadeStops, edgeAlpha, edgeMaskAlpha, edgeRamp } from '../app/utils/paper-scroll/edge-mask';
 
 describe('edgeRamp', () => {
   it('0 → 1、單調遞增、區間外夾住', () => {
@@ -76,5 +76,48 @@ describe('designFadeStops', () => {
       expect(stops[i]![0]).toBeGreaterThan(stops[i - 1]![0]);
       expect(stops[i]![1]).toBeLessThanOrEqual(stops[i - 1]![1]);
     }
+  });
+});
+
+// 顆粒版 designFade（1222 設計師回饋：水簾洞上下遮罩改成像 mp-illustration 的顆粒淡出）
+describe('designFadeAlpha', () => {
+  const w = 40;
+  const h = 60;
+  const col = (a: Uint8ClampedArray, x: number) => Array.from({ length: h }, (_, y) => a[y * w + x]!);
+
+  it('top 帶：第 0 列（畫布邊）幾乎全是底色，最後一列完全露出圖，沒有顆粒時單調遞減', () => {
+    const a = col(designFadeAlpha(w, h, 'top'), 7);
+    expect(a[0]).toBeGreaterThanOrEqual(254);
+    expect(a.at(-1)).toBeLessThanOrEqual(1);
+    for (let y = 1; y < h; y++) expect(a[y]!).toBeLessThanOrEqual(a[y - 1]!);
+  });
+
+  it('bottom 帶是 top 帶上下翻過來', () => {
+    const top = designFadeAlpha(w, h, 'top');
+    const bottom = designFadeAlpha(w, h, 'bottom');
+    for (let y = 0; y < h; y++) expect(bottom[(h - 1 - y) * w + 3]).toBe(top[y * w + 3]);
+  });
+
+  it('沒有顆粒時等於 1 − edgeRamp（跟平滑漸層 designFadeStops 同一條曲線）', () => {
+    const a = col(designFadeAlpha(w, h, 'top'), 0);
+    for (let y = 0; y < h; y++) expect(a[y]! / 255).toBeCloseTo(1 - edgeRamp((y + 0.5) / h), 2);
+  });
+
+  it('有顆粒：同尺寸每次一樣；擾動只在帶中段，強度同 STAIR_EDGE', () => {
+    const g = STAIR_EDGE.grain!;
+    const plain = designFadeAlpha(w, h, 'top');
+    const grainy = designFadeAlpha(w, h, 'top', g);
+    expect(designFadeAlpha(w, h, 'top', g)).toEqual(grainy);
+    let diff = 0;
+    for (let i = 0; i < plain.length; i++) {
+      const d = Math.abs(grainy[i]! - plain[i]!);
+      const a = plain[i]! / 255;
+      // 擾動上限 g·4a(1−a)（再加四捨五入）
+      expect(d).toBeLessThanOrEqual(Math.ceil(g * 4 * a * (1 - a) * 255) + 1);
+      diff += d;
+    }
+    expect(diff).toBeGreaterThan(0);
+    // 畫布邊那列不被顆粒打出亮點
+    for (let x = 0; x < w; x++) expect(grainy[x]!).toBeGreaterThanOrEqual(250);
   });
 });

@@ -143,9 +143,11 @@ export interface ElementConfig {
    * 漸層畫在這個元素之上、之後的元素之下，不透明度跟元素一樣。
    * window：只露出設計畫布上的一段 [上, 下]（設計畫布高的比例），元素裁在這段裡、漸層畫在這段的上下緣，
    * top／bottom 改成這段高度的比例；省略 = 整張畫布。
-   * 用在設計畫布比其他段落高很多的載具（例：Pad 直式畫布 1024 高，樓梯照 PC「畫布高 ÷ 插畫高」的比例只露出中間一段）
+   * 用在設計畫布比其他段落高很多的載具（例：Pad 直式畫布 1024 高，樓梯照 PC「畫布高 ÷ 插畫高」的比例只露出中間一段）。
+   * grain：淡出帶的顆粒強度（同 EdgeMaskConfig.grain，見 edge-mask.ts designFadeAlpha）；0 或省略 = 平滑漸層。
+   * 顆粒帶依裝置像素尺寸產生一次、快取，固定在畫布／window 的邊上，不跟著圖平移
    */
-  designFade?: { top?: number; bottom?: number; window?: [number, number] };
+  designFade?: { top?: number; bottom?: number; window?: [number, number]; grain?: number };
   keyframes: Keyframe[];
   triggers?: Trigger[];
 }

@@ -3,7 +3,7 @@
 // 交叉淡化用 'lighter'（premultiplied 顏色相加）把兩格依權重 (1 − mix, mix) 疊在透明的暫存 canvas 上，
 // 結果正好是兩格的線性內插：不透明 JPG 不會在中段變暗，透明 PNG 也不會殘留前一格的完整身影。
 // 再視需要 destination-in 乘上遮罩，最後以元素的 opacity 畫回主畫布。
-import { edgeMaskCanvas, type EdgeMaskConfig } from './edge-mask';
+import { alphaCanvas, designFadeAlpha, edgeMaskCanvas, type DesignFadeSide, type EdgeMaskConfig } from './edge-mask';
 
 export interface ComposeLayer {
   source: CanvasImageSource;
@@ -24,8 +24,8 @@ export class Composer {
   private buffer: HTMLCanvasElement | null = null;
   private masks = new Map<string, HTMLCanvasElement>();
 
-  private mask(w: number, h: number, m: EdgeMaskConfig): HTMLCanvasElement {
-    const key = `${w}x${h}|${JSON.stringify(m)}`;
+  /** 遮罩 LRU：key 沒有就 make()，產生雜訊的成本只在尺寸改變時付一次 */
+  private lru(key: string, make: () => HTMLCanvasElement): HTMLCanvasElement {
     const hit = this.masks.get(key);
     if (hit) {
       // 移到最後＝最近用過
@@ -33,10 +33,47 @@ export class Composer {
       this.masks.set(key, hit);
       return hit;
     }
-    const c = edgeMaskCanvas(w, h, m);
+    const c = make();
     this.masks.set(key, c);
     if (this.masks.size > CACHE_LIMIT) this.masks.delete(this.masks.keys().next().value!);
     return c;
+  }
+
+  private mask(w: number, h: number, m: EdgeMaskConfig): HTMLCanvasElement {
+    return this.lru(`${w}x${h}|${JSON.stringify(m)}`, () => edgeMaskCanvas(w, h, m));
+  }
+
+  /** 上好底色的顆粒帶，每邊一張；遮罩或底色換了才重新上色 */
+  private tinted = new Map<DesignFadeSide, { canvas: HTMLCanvasElement; base: HTMLCanvasElement | null; color: string }>();
+
+  /**
+   * 顆粒版 designFade 的一條帶（裝置像素 w×h，見 edge-mask.ts designFadeAlpha），塗成底色 color。
+   * 雜訊（黑色 alpha 帶）依尺寸進遮罩 LRU；上色只是 source-in 填一次色，底色漸變時也不會重算雜訊。
+   * 呼叫端照設計畫布座標畫回去，寬高對到裝置像素（1:1，顆粒不糊）。
+   */
+  fadeBand(w: number, h: number, side: DesignFadeSide, grain: number, color: string): HTMLCanvasElement {
+    w = Math.max(1, Math.min(MAX_SIDE, w));
+    h = Math.max(1, Math.min(MAX_SIDE, h));
+    const base = this.lru(`${w}x${h}|fade-${side}|${grain}`, () => alphaCanvas(w, h, designFadeAlpha(w, h, side, grain)));
+    let t = this.tinted.get(side);
+    if (!t) this.tinted.set(side, (t = { canvas: document.createElement('canvas'), base: null, color: '' }));
+    if (t.base !== base || t.color !== color) {
+      const c = t.canvas;
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      const b = c.getContext('2d')!;
+      b.globalCompositeOperation = 'copy';
+      b.drawImage(base, 0, 0);
+      b.globalCompositeOperation = 'source-in';
+      b.fillStyle = color;
+      b.fillRect(0, 0, w, h);
+      b.globalCompositeOperation = 'source-over';
+      t.base = base;
+      t.color = color;
+    }
+    return t.canvas;
   }
 
   /** 有 key 的元素各自一張暫存 canvas，連同上次合成的參數；參數沒變就直接沿用（見 draw 的 key） */
