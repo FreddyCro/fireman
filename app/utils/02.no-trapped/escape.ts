@@ -164,22 +164,106 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
 
 /**
  * Pad 字幕位置（設計畫布 768×1024），中英文共用（Figma 只有英文的 pad_內文圖）。
- * 只有火燒工廠、水簾洞、腳踩水、爆炸有稿；其他段落沒有稿，交給 CSS 預設（上方、左右各留 10%）
+ * 水簾洞、腳踩水、爆炸照稿；火燒工廠、走廊、鋼瓶標示、關門、工廠大火字底靠插畫（見 PAD_ANCHOR），
+ * 逃跑交給 CSS（上方置中）
  */
 export const ESCAPE_CAPTION_PAD: Partial<Record<EscapeCue, CaptionBox>> = {
-  fire: [164, 170, 440],
   stair: [74, 182, 368],
   acid: [136, 170, 486],
   explosion: [164, 409, 440],
 };
 
-/** 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）；沒有位置（Mob、Pad 沒稿的段落）回 undefined，用 CSS 預設 */
-export function escapeCaptionBox(d: EscapeDevice, lang: EscapeLang, c: EscapeCue) {
+interface PadAnchor {
+  /** 插畫元素 id（取 escapeScene 的格子）：字幕底 ＝ 插畫格頂 − ESCAPE_PAD_GAP，左緣、寬度預設同插畫格 */
+  el: string;
+  /** 字框 [左, 寬]（設計 px）；省略 ＝ 同插畫格 */
+  span?: [number, number];
+  /** 字幕底（設計 px）；省略 ＝ 插畫格頂 − ESCAPE_PAD_GAP */
+  bottom?: number;
+}
+
+/**
+ * Pad 字底靠插畫的段落（設計師回饋 1222「文字的位置不是算 absolute top，而是根據中間插畫往上推算」，
+ * 使用者決定只改 Pad）：字幕底部貼在插畫格頂端往上 ESCAPE_PAD_GAP，字多就往上長。原本用 CSS 預設 top 6%，
+ * 插畫在畫布中間（走廊格頂 273／1024），字和圖差 130～460px。
+ * - 走廊、鋼瓶標示、關門沒有稿：寬度同插畫格、左緣對齊（照 Pad 水簾洞稿：文字框 x 74、寬 620；使用者 1222 決定）
+ * - 火燒工廠：插畫改回置中（使用者 1222 反悔「不要往下移動，和其他的插圖位置一樣」），稿的 top 170 會壓到圖
+ *   （英文 4 行到 330），改成依插畫往上推算，水平維持稿的 x 164、寬 440
+ * - 工廠大火：照 Figma Pad 稿（定版1106 (CH) pad_story，只有中文）字從 x 185 起、一行 19 字斷在「玻璃」後，
+ *   兩行 287～367。稿的插畫是舊素材（約 505 見方的方圖），跟現在 620×478 格子的透明邊不同，
+ *   所以字底直接固定在稿的 367、不依格子推算；寬 390 讓中文 18px／字距 0.1em 一行剛好 19 字（376.2～396）。
+ *   英文沒有稿、共用這份位置，行數多就往上長（不會往下壓到火）
+ */
+const PAD_ANCHOR: Partial<Record<EscapeCue, PadAnchor>> = {
+  fire: { el: 'fire', span: [164, 440] },
+  corridor: { el: 'walk' },
+  labels: { el: 'door' },
+  closeDoor: { el: 'closed' },
+  burn: { el: 'burn', span: [185, 390], bottom: 367 },
+};
+
+/**
+ * 字幕底 → 插畫格頂的間距（Pad 設計畫布 px，跟著畫布縮放）。照 Figma Pad「火燒工廠」：
+ * 字框底約 333、插畫格（620×478）Y 373。腳踩水量到約 33、水簾洞約 14（長圖，字壓在圖上），有稿的段落維持原位置
+ */
+export const ESCAPE_PAD_GAP = 40;
+
+/** 錨定的字幕最高到這裡（畫布高的比例，同 CSS 預設 top 6%）：字太多時從這裡往下排，不跑出畫面頂、不鑽進 header */
+export const ESCAPE_CAPTION_MIN_TOP = 0.06;
+
+export const escapeCaptionAnchored = (d: EscapeDevice, c: EscapeCue) => d === 'pad' && c in PAD_ANCHOR;
+
+/**
+ * 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）。
+ * PC 與 Pad 照稿的段落給 left／top／width；Pad 字底靠插畫的段落（PAD_ANCHOR）給 left／width ＋ top（最小值）＋ bottom，
+ * 元件加 --anchored（flex 靠底）；其他（Mob、逃跑）回 undefined，用 CSS 預設
+ */
+export function escapeCaptionBox(
+  d: EscapeDevice,
+  lang: EscapeLang,
+  c: EscapeCue,
+): { left?: string; top: string; width?: string; bottom?: string } | undefined {
+  const { w: W, h: H } = SPEC[d].design;
+  if (escapeCaptionAnchored(d, c)) {
+    const anchor = PAD_ANCHOR[c]!;
+    const cell = escapeIllustrationRect(d, anchor.el);
+    const [left, width] = anchor.span ?? [cell.left, cell.width];
+    const bottom = anchor.bottom ?? cell.top - ESCAPE_PAD_GAP;
+    return {
+      left: `${(left / W) * 100}%`,
+      top: `${ESCAPE_CAPTION_MIN_TOP * 100}%`,
+      width: `${(width / W) * 100}%`,
+      bottom: `${((H - bottom) / H) * 100}%`,
+    };
+  }
   const box = d === 'pc' ? ESCAPE_CAPTION_PC[lang][c] : d === 'pad' ? ESCAPE_CAPTION_PAD[c] : undefined;
   if (!box) return undefined;
-  const { w: W, h: H } = SPEC[d].design;
   const [x, y, w] = box;
   return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%` };
+}
+
+type IllustrationRect = { left: number; top: number; width: number };
+const illustrationRects = new Map<string, IllustrationRect>();
+
+/** 插畫格的左、上、寬（設計畫布 px），跟 paper-scroll cellRect 同算法；取第一個關鍵幀（這幾張不移動） */
+function escapeIllustrationRect(d: EscapeDevice, id: string): IllustrationRect {
+  const key = `${d}:${id}`;
+  let rect = illustrationRects.get(key);
+  if (rect === undefined) {
+    const el = escapeScene(d).elements.find((e) => e.id === id)!;
+    const k = el.keyframes[0]!;
+    const { w: W, h: H } = SPEC[d].design;
+    const scale = k.scale ?? 1;
+    const [ax, ay] = el.sprite.anchor ?? [1, 1];
+    const width = el.sprite.cellW * scale;
+    rect = {
+      left: (k.x ?? 0) * W - ax * width,
+      top: (k.y ?? 0) * H - ay * el.sprite.cellH * scale,
+      width,
+    };
+    illustrationRects.set(key, rect);
+  }
+  return rect;
 }
 
 /**
@@ -214,6 +298,8 @@ interface DeviceSpec {
   fullBleed?: boolean;
   /** 一般插畫格（火、腳、走廊、門、逃跑 6-1～2、大火）。樓梯同寬，不另外放大（設計師回饋：腳接走廊時走廊看起來變小） */
   fire: Cell;
+  /** 火燒工廠插畫中心（畫布高的比例）；省略 = 0.56（字幕在上方，圖稍微往下） */
+  fireY?: number;
   stair: Cell;
   /** 腳、走廊、門（含暗燈關門） */
   scene: Cell;
@@ -253,6 +339,9 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
   pad: {
     design: { w: 768, h: 1024 },
     fire: { w: 620, h: 478 },
+    // 置中，同走廊、門、暗燈關門（格頂 273）。使用者 1222 曾決定照 Figma 往下移到格頂 373，後來反悔：
+    // 「不要往下移動，和其他的插圖位置一樣」；字幕改成依插畫往上推算（PAD_ANCHOR）
+    fireY: 0.5,
     // 長圖只取素材（1240×2600 → 1x 620×1300）最上面 h 高，在 stairWindow 裡由上往下看到底（底對齊露出段的底）。
     // 設計師回饋 1222「調整位置不要露出梯子，水可以多一點」：腳踩水時水面（素材第 1219 列 → 609.5）要在效果框上緣
     // 以上 30px（框外塗黑），框裡只看到水：h ＝ 露出段底 825 − 框上緣 273 ＋ 609.5 ＋ 30 ≈ 1192。
@@ -341,7 +430,10 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       sprite: { ...sprite('fire', files(1, 'loop', 3, d, 'jpg'), s.fire), priority: true },
       frameMode: 'time',
       timeCrossfade: LOOP_XF,
-      keyframes: keys([{ p: 0, x: 0.5, y: 0.56, layer: 1 }], opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] })),
+      keyframes: keys(
+        [{ p: 0, x: 0.5, y: s.fireY ?? 0.56, layer: 1 }],
+        opacity({ fadeIn: FIRE_IN, hideAt: STAIR_IN[1] }),
+      ),
     },
     // 2 水簾洞：輪播＋長圖往下看。
     // 長圖比設計畫布高，舞台比設計比例高時上下會被畫布裁出硬邊：上下緣淡入底色，跟左右的暗角一樣揉邊（設計師回饋）

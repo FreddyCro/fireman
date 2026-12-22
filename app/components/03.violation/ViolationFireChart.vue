@@ -30,6 +30,7 @@ import {
   YEARS,
   type LayoutId,
 } from '~/utils/03.violation/fireChart';
+import { createCountFormat, formatDiff } from '~/utils/chart-format';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import { watchViewport } from '~/utils/paper-scroll/viewport';
 import './ViolationFireChart.scss';
@@ -37,12 +38,9 @@ import './ViolationFireChart.scss';
 const props = defineProps<{ copy: Copy['violation']['chart'] }>();
 
 const { locale } = useI18n();
-// 中文稿數字不分位（2947件），英文用千分位
-// formatter 建一次（Intl.NumberFormat 建構成本不低，fmt 每次捲動會呼叫好幾次）
-const formatter = computed(
-  () => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'zh-TW', { useGrouping: locale.value === 'en' }),
-);
-const fmt = (n: number) => formatter.value.format(n);
+// 數字中英文都千分位（#131：2,947件）；formatter 建一次，fmt 每次捲動會呼叫好幾次
+const formatter = computed(() => createCountFormat(locale.value));
+const fmt = (n: number) => formatter.value(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -68,11 +66,16 @@ const titleBottom = computed(() =>
 
 // ── 設計稿 1、2 的年份（增加到一半時交叉淡換）與標籤 ──
 const swap = computed(() => clamp01((state.value.grow - 0.4) / 0.2));
+// 增減（#132 英文稿 (Up 1,390)）：數字下一行，數到近 10 年才淡入（同 02 圖表）
+const diffOpacity = computed(() => clamp01((state.value.grow - 0.8) / 0.2));
 const labels = computed(() => {
   const counts = countsAt(state.value.grow);
+  const [before, after] = PERIODS;
   return SERIES.map((id) => ({
     id,
-    text: props.copy[id].count.replace('{n}', fmt(counts[id])),
+    name: props.copy[id].label,
+    count: props.copy[id].count.replace('{n}', fmt(counts[id])),
+    diff: formatDiff(after[id] - before[id], props.copy.diff, fmt),
     x: labelX(L.value, id),
   }));
 });
@@ -180,12 +183,25 @@ onBeforeUnmount(() => {
               class="violation-fire-chart__label"
               :style="{ top: `${L.dotsBottom + LABEL_GAP}px`, left: `${l.x}px` }"
             >
-              {{ l.text }}
+              <span class="violation-fire-chart__name">{{ l.name }}</span
+              ><span class="violation-fire-chart__value">{{ l.count }}</span
+              ><span class="violation-fire-chart__diff" :style="{ opacity: diffOpacity }">{{ l.diff }}</span>
             </p>
           </div>
 
-          <!-- 設計稿 4、5：22 年長條圖的框（長條在 Canvas）。圖例、座標軸、年份跟著長條平移，資料來源不動 -->
+          <!-- 設計稿 4、5：22 年長條圖的框（長條在 Canvas）。座標軸、年份跟著長條平移；標題、圖例、資料來源不動（#133） -->
           <div class="violation-fire-chart__chart" :style="{ opacity: state.chartOpacity }" aria-hidden="true">
+            <!-- 圖例放在平移的 plot 外面，mob 平移時固定在內文欄左緣（位置同 plot 的左上角） -->
+            <p class="violation-fire-chart__legend" :style="{ left: `${L.chart.x}px`, top: `${L.chart.top}px` }">
+              <span
+                v-for="id in SERIES"
+                :key="id"
+                class="violation-fire-chart__legend-item"
+                :style="{ '--swatch': COLOR[id] }"
+              >
+                {{ copy[id].legend }}
+              </span>
+            </p>
             <div
               class="violation-fire-chart__plot"
               :style="{
@@ -195,16 +211,6 @@ onBeforeUnmount(() => {
                 transform: `translateX(${-pan}px)`,
               }"
             >
-              <p class="violation-fire-chart__legend">
-                <span
-                  v-for="id in SERIES"
-                  :key="id"
-                  class="violation-fire-chart__legend-item"
-                  :style="{ '--swatch': COLOR[id] }"
-                >
-                  {{ copy[id].legend }}
-                </span>
-              </p>
               <span
                 v-for="t in ticks"
                 :key="t.v"

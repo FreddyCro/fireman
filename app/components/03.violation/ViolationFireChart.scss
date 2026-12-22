@@ -44,10 +44,12 @@
   }
 
   // 標題：靠左、以下緣定位（英文斷成多行時往上長，不壓到下面的點陣、圖例）
+  // 圖表標題 semibold（#131 設計稿 30/50 SemiBold）
   &__title {
     position: absolute;
     margin: 0;
     font-size: 30px;
+    font-weight: 600;
     line-height: 50px;
 
     // 英文 mob 稿 30/40
@@ -78,17 +80,39 @@
     }
   }
 
-  // 標籤置中在點陣下方；英文（Factory Fires／數字）分行，mob 兩組間距 200，寬度收在 190 內
+  // 標籤置中在點陣下方，字級同 02 圖表（#131：類別 20/44、數字 32/44、增減 18/35）。
+  // 中文類別與數字同一行（工廠：2,947件）；英文類別、數字各一行（Factories Fires／2,947）
   &__label {
     position: absolute;
     width: max-content;
-    max-width: 190px;
     margin: 0;
-    font-size: 25px;
-    line-height: 35px;
     text-align: center;
-    white-space: pre-line;
+    white-space: nowrap;
     transform: translateX(-50%);
+  }
+
+  &__name {
+    font-size: 20px;
+    line-height: 44px;
+  }
+
+  &__value {
+    font-size: 32px;
+    line-height: 44px;
+  }
+
+  &__name:lang(en),
+  &__value:lang(en) {
+    display: block;
+  }
+
+  // 增減（（增加1,390）／(Up 1,390)）：數字下一行，樣式同 02 圖表（#131 設計稿：18/35 #F0F0F0 透明度 60%）；
+  // 近 10 年才淡入（透明度由元件給）
+  &__diff {
+    display: block;
+    font-size: 18px;
+    line-height: 35px;
+    color: rgb(240 240 240 / 60%); // $text 透明度 60%
   }
 
   // ── 設計稿 4、5 ──
@@ -98,15 +122,15 @@
     will-change: transform;
   }
 
+  // 圖例：在平移的 plot 外面（位置由元件給，同 plot 左上角），mob 平移時不動（#133）
   &__legend {
     position: absolute;
-    top: 0;
-    left: 0;
     display: flex;
     gap: 20px;
     margin: 0;
-    font-size: 25px;
-    line-height: 35px;
+    // #131 設計稿：圖例 18/30，三個斷點、中英文相同（英文 Factories Fires／Warehouses Fires 寬約 328，mob 收在內文欄 362 內）
+    font-size: 18px;
+    line-height: 30px;
     white-space: nowrap;
   }
 

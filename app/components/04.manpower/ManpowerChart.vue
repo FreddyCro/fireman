@@ -15,6 +15,7 @@ import { COMPARE, COUNTRIES, SOURCES } from '~/utils/04.manpower/staffing';
 import type { CountryId, SourceId } from '~/utils/04.manpower/staffing';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import { SCROLL_TIMING } from '~/utils/scroll-timing';
+import { createCountFormat, formatDiff, type DiffCopy } from '~/utils/chart-format';
 import { gaClickButton } from '~/utils/tracking-event';
 import './ManpowerChart.scss';
 
@@ -25,6 +26,8 @@ const props = defineProps<{
     countries: Record<CountryId, string>;
     /** 人數樣板 "{count}人"：{count} 後面的字是單位，大數字旁用小字顯示；英文稿沒有單位，寫 "{count}" */
     count: string;
+    /** 增減樣板 {up:"增加{d}%", down:"減少{d}%"}，{d} 為百分比絕對值 */
+    diff: DiffCopy;
     /** 單位註記，每項一行；英文稿沒有，給 [] */
     unitNote: string[];
     note: string;
@@ -120,6 +123,9 @@ const appearAt = (id: CountryId) => (id === from.id ? 1 : id === to.id ? 2 : 3);
 // 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字（[大, 小]，依 1203 稿 2v2～4v2）
 // 字距跟著縮：國名 0.1em → 0、數字 0.05em → 0
 const { locale } = useI18n();
+// 數字中英文都千分位（#131：1,280）
+const formatter = computed(() => createCountFormat(locale.value));
+const fmt = (n: number) => formatter.value(n);
 const FONT = {
   pc: { name: [30, 20], value: [72, 32], unit: 30 },
   pad: { name: [32, 20], value: [72, 32], unit: 32 },
@@ -234,11 +240,11 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
               <!-- 數字對國名置中（設計師 1208 回饋）：左邊放一個隱形的等寬單位抵銷右邊的「人」 -->
               <span class="mp-chart__value" :style="l.valueStyle"
                 ><span v-if="unit" class="mp-chart__unit mp-chart__unit--ghost" :style="l.unitStyle">{{ unit }}</span
-                >{{ l.value }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span></span
+                >{{ fmt(l.value) }}<span v-if="unit" class="mp-chart__unit" :style="l.unitStyle">{{ unit }}</span></span
               >
             </div>
 
-            <p class="mp-chart__diff" :style="diffStyle">+{{ diffPct }}%</p>
+            <p class="mp-chart__diff" :style="diffStyle">{{ formatDiff(diffPct, data.diff, fmt) }}</p>
             <p v-if="data.unitNote.length" class="mp-chart__unit-note" :style="unitNoteStyle">
               <template v-for="(line, i) in data.unitNote" :key="i"><br v-if="i > 0" />{{ line }}</template>
             </p>
@@ -249,7 +255,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
             <p>{{ data.intro.label }}{{ data.intro.question }}</p>
             <p>{{ data.title }}</p>
             <ul>
-              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ data.count.replace('{count}', String(c.perFirefighter)) }}</li>
+              <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ data.count.replace('{count}', fmt(c.perFirefighter)) }}</li>
             </ul>
           </div>
         </div>

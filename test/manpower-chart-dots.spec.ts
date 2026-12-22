@@ -29,6 +29,40 @@ describe('barCount（長條四捨五入到整列）', () => {
   });
 });
 
+// #131：每一排都要填滿，餘數只在最上面那排，而且跟 02、03 一樣靠左（原本靠右）
+describe('stage 1、2 方塊的餘數排', () => {
+  /** stage 的看得見的點，依 y 分排（由下往上） */
+  const rowsAt = (stage: number, pick: (x: number) => boolean) => {
+    const s = layout.stages[stage]!;
+    const rows = new Map<number, number[]>();
+    for (let k = 0; k < layout.n; k++) {
+      if (s.r[k]! <= 0.2 || s.a[k]! <= 0.02 || !pick(s.x[k]!)) continue;
+      const key = Math.round(s.y[k]! * 100);
+      rows.set(key, [...(rows.get(key) ?? []), s.x[k]!]);
+    }
+    return [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, xs]) => xs);
+  };
+
+  it('stage 1 日本 724 顆：每排 30 顆，最上面那排 4 顆靠左', () => {
+    const rows = rowsAt(1, () => true);
+    // stage 1 台灣白底疊在日本同一位置，同一格有兩顆，去重
+    const uniq = rows.map((xs) => [...new Set(xs.map((x) => Math.round(x * 100)))]);
+    uniq.slice(0, -1).forEach((xs) => expect(xs).toHaveLength(30));
+    const top = uniq.at(-1)!;
+    expect(top).toHaveLength(724 % 30);
+    expect(Math.min(...top)).toBe(Math.min(...uniq[0]!));
+  });
+
+  it('stage 2 台灣 1280 顆：每排 30 顆，最上面那排 20 顆靠左', () => {
+    const tw = layout.labelX.tw[2]!;
+    const rows = rowsAt(2, (x) => Math.abs(x - tw) < 200 && x > (layout.labelX.jp[2]! + tw) / 2);
+    rows.slice(0, -1).forEach((xs) => expect(xs).toHaveLength(30));
+    const top = rows.at(-1)!;
+    expect(top).toHaveLength(1280 % 30);
+    expect(Math.min(...top)).toBeCloseTo(Math.min(...rows[0]!), 5);
+  });
+});
+
 describe('stage 3 五國長條', () => {
   const bars = visibleBars();
 

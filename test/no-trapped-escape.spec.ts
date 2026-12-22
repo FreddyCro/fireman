@@ -5,12 +5,15 @@ import { describe, expect, it } from 'vitest';
 import en from '../app/locales/en/section-no-trapped.json';
 import zh from '../app/locales/zh/section-no-trapped.json';
 import {
+  ESCAPE_CAPTION_MIN_TOP,
   ESCAPE_CAPTION_PAD,
   ESCAPE_CAPTION_PC,
   ESCAPE_CUES,
   ESCAPE_MIDDLE_CUES,
+  ESCAPE_PAD_GAP,
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
+  escapeCaptionAnchored,
   escapeCaptionBox,
   escapeCaptionText,
   escapeDeviceOf,
@@ -335,7 +338,8 @@ describe('escape 字幕位置', () => {
   });
 
   it('Pad 只有有稿的段落給位置（設計畫布 768×1024），其他交給 CSS 預設', () => {
-    expect(Object.keys(ESCAPE_CAPTION_PAD).sort()).toEqual(['acid', 'explosion', 'fire', 'stair']);
+    // 火燒工廠改成依插畫往上推算（水平照稿，見下方錨定）
+    expect(Object.keys(ESCAPE_CAPTION_PAD).sort()).toEqual(['acid', 'explosion', 'stair']);
     for (const [c, [x, y, w]] of Object.entries(ESCAPE_CAPTION_PAD)) {
       expect(x, c).toBeGreaterThanOrEqual(0);
       expect(x + w, c).toBeLessThanOrEqual(768);
@@ -350,14 +354,94 @@ describe('escape 字幕位置', () => {
       top: `${(y / 720) * 100}%`,
       width: `${(w / 1280) * 100}%`,
     });
-    const [px, py, pw] = ESCAPE_CAPTION_PAD.fire!;
-    expect(escapeCaptionBox('pad', 'zh', 'fire')).toEqual({
+    const [px, py, pw] = ESCAPE_CAPTION_PAD.stair!;
+    expect(escapeCaptionBox('pad', 'zh', 'stair')).toEqual({
       left: `${(px / 768) * 100}%`,
       top: `${(py / 1024) * 100}%`,
       width: `${(pw / 768) * 100}%`,
     });
-    expect(escapeCaptionBox('pad', 'en', 'corridor')).toBeUndefined();
+    expect(escapeCaptionBox('pad', 'en', 'run')).toBeUndefined();
     expect(escapeCaptionBox('mob', 'zh', 'fire')).toBeUndefined();
+  });
+
+  // 設計師回饋 1222「文字的位置不是算 absolute top，而是根據中間插畫往上推算」（使用者決定：只改 Pad）：
+  // Pad 沒稿的段落，字幕底部貼在插畫格（620×478）頂端往上 ESCAPE_PAD_GAP；
+  // 間距照 Figma Pad「火燒工廠」：字框底 ≈ 333、插畫格 Y 373 → 40
+  describe('Pad 沒稿的段落：字幕依插畫往上推算', () => {
+    const pad = escapeScene('pad');
+    const H = pad.design.h;
+    /** 插畫格頂（設計 px），跟 paper-scroll cellRect 同算法 */
+    const cellTop = (id: string) => {
+      const el = pad.elements.find((e) => e.id === id)!;
+      const k = el.keyframes[0]!;
+      return k.y! * H - (el.sprite.anchor?.[1] ?? 1) * el.sprite.cellH * (k.scale ?? 1);
+    };
+    // [段落, 插畫, 字框 [左, 寬]]：沒稿的段落同插畫格（照 Pad 水簾洞稿 x 74、寬 620，使用者 1222 決定）；
+    // 火燒工廠插畫改回置中（使用者 1222 反悔「不要往下移動，和其他的插圖位置一樣」），
+    // 照稿的 top 170 會壓到圖，改成依插畫往上推算，水平維持稿的 x 164、寬 440
+    const anchored: [EscapeCue, string, [number, number]][] = [
+      ['fire', 'fire', [164, 440]],
+      ['corridor', 'walk', [74, 620]],
+      ['labels', 'door', [74, 620]],
+      ['closeDoor', 'closed', [74, 620]],
+    ];
+
+    it('間距 40 設計 px（Figma Pad 火燒工廠）', () => {
+      expect(ESCAPE_PAD_GAP).toBe(40);
+    });
+
+    it.each(anchored)('%s：字幕底 ＋ 間距 ＝ %s 插畫格頂，最高到 top 6%', (c, id, [left, width]) => {
+      for (const lang of langs) {
+        const box = escapeCaptionBox('pad', lang, c)!;
+        expect(box, `${lang} ${c}`).toBeDefined();
+        const bottomPx = (1 - parseFloat(box.bottom!) / 100) * H;
+        expect(bottomPx + ESCAPE_PAD_GAP).toBeCloseTo(cellTop(id), 6);
+        // 最小 top：同 CSS 預設 6%，字太多時從這裡往下排、不會跑出畫面頂或鑽進 header
+        expect(box.top).toBe(`${ESCAPE_CAPTION_MIN_TOP * 100}%`);
+        expect(ESCAPE_CAPTION_MIN_TOP).toBe(0.06);
+        expect(parseFloat(box.left!)).toBeCloseTo((left / 768) * 100, 6);
+        expect(parseFloat(box.width!)).toBeCloseTo((width / 768) * 100, 6);
+        expect(escapeCaptionAnchored('pad', c), c).toBe(true);
+      }
+    });
+
+    it('插畫格就是 620×478（火燒工廠、走廊、門、暗燈關門置中；工廠大火 y 0.56）', () => {
+      for (const id of ['fire', 'walk', 'door', 'closed']) expect(cellTop(id), id).toBeCloseTo((1024 - 478) / 2, 6);
+      expect(cellTop('burn')).toBeCloseTo(0.56 * 1024 - 478 / 2, 6);
+    });
+
+    // Figma Pad 工廠大火（定版1106 (CH) pad_story，只有中文）：字從 x 185 起、一行 19 字斷在「玻璃」後，
+    // 兩行 287～367。字底固定在稿的位置、不依插畫格推算（稿的插畫是舊素材，格子透明邊不同）；
+    // 英文行數多，往上長（共用一份位置，不另開英文版）
+    it('工廠大火照 Figma：左 185、寬 390、字底固定 367（不依插畫格推算），英文往上長', () => {
+      for (const lang of langs) {
+        const box = escapeCaptionBox('pad', lang, 'burn')!;
+        expect(box, lang).toBeDefined();
+        expect(parseFloat(box.left!)).toBeCloseTo((185 / 768) * 100, 6);
+        expect(parseFloat(box.width!)).toBeCloseTo((390 / 768) * 100, 6);
+        const bottomPx = (1 - parseFloat(box.bottom!) / 100) * H;
+        expect(bottomPx).toBeCloseTo(367, 6);
+        expect(bottomPx + ESCAPE_PAD_GAP).not.toBeCloseTo(cellTop('burn'), 0);
+        expect(box.top).toBe(`${ESCAPE_CAPTION_MIN_TOP * 100}%`);
+        expect(escapeCaptionAnchored('pad', 'burn')).toBe(true);
+      }
+      // 中文 18px、字距 0.1em → 一字 19.8px：19 字放得下、20 字放不下（換行和稿一樣）
+      expect(390).toBeGreaterThanOrEqual(19 * 19.8);
+      expect(390).toBeLessThan(20 * 19.8);
+    });
+
+    it('有稿的段落、爆炸、逃跑、PC、Mob 都不錨定', () => {
+      for (const c of ['stair', 'acid', 'explosion', 'run'] as EscapeCue[]) {
+        expect(escapeCaptionAnchored('pad', c), c).toBe(false);
+        expect(escapeCaptionBox('pad', 'en', c)?.bottom, c).toBeUndefined();
+      }
+      for (const c of ESCAPE_CUES) {
+        for (const d of ['pc', 'mob'] as EscapeDevice[]) {
+          expect(escapeCaptionAnchored(d, c), `${d} ${c}`).toBe(false);
+          expect(escapeCaptionBox(d, 'en', c)?.bottom, `${d} ${c}`).toBeUndefined();
+        }
+      }
+    });
   });
 
   // 使用者決定（1222）：英文走廊、關門只有 PC 照稿一句一行手動斷行，Pad／Mob 與中文維持自動換行
@@ -446,6 +530,22 @@ describe('escape 載具與縮放', () => {
     // 長圖不能超出素材，框下緣對到的素材列要在底部暗角（約 1x 第 1186 列）之前
     expect(stair.sprite.cellH).toBeLessThanOrEqual(1300);
     expect(frameBottom - endY).toBeLessThan(1186 - 40);
+  });
+
+  // 使用者 1222 曾決定「照稿把圖往下移」到 Figma 的 Y 373，後來反悔：「不要往下移動，和其他的插圖位置一樣」
+  // → Pad 置中（y 0.5，格頂 273，同走廊、門、暗燈關門）。PC／Mob 不動
+  it('Pad 火燒工廠插畫置中（格頂 273，同其他插畫），PC／Mob 維持 y 0.56', () => {
+    const top = (d: EscapeDevice) => {
+      const s = escapeScene(d);
+      const fire = s.elements.find((e) => e.id === 'fire')!;
+      const k = fire.keyframes[0]!;
+      return { y: k.y!, top: k.y! * s.design.h - (fire.sprite.anchor?.[1] ?? 1) * fire.sprite.cellH, h: s.design.h, cellH: fire.sprite.cellH };
+    };
+    const pad = top('pad');
+    expect(pad.y).toBe(0.5);
+    expect(pad.top).toBeCloseTo(273, 6);
+    expect(top('pc').y).toBe(0.56);
+    expect(top('mob').y).toBe(0.56);
   });
 
   it('PC 大螢幕不放大插畫（maxScale 1），兩側露出背景', () => {

@@ -84,7 +84,7 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;700;900&family=EB+Garamond:wght@400;500;600;700;800&family=Noto+Sans:wght@300;400;500;700&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;700;900&family=EB+Garamond:wght@400;500;600;700;800&family=Noto+Sans:wght@300;400;500;600;700&display=swap',
         },
       ],
     },

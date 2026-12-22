@@ -32,6 +32,8 @@ import type {
   FireField,
   LayoutId,
 } from "~/utils/02.no-trapped/fireChart";
+import { createCountFormat, formatDiff } from "~/utils/chart-format";
+import type { DiffCopy } from "~/utils/chart-format";
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from "~/utils/constants";
 import { watchViewport } from "~/utils/paper-scroll/viewport";
 import "./NoTrappedFireChart.scss";
@@ -42,7 +44,7 @@ const props = defineProps<{
     periods: string[];
     fires: { label: string; count: string };
     deaths: { label: string; count: string };
-    diff: string;
+    diff: DiffCopy;
     chartTitle: string;
     legend: { fires: string; deaths: string };
   };
@@ -52,18 +54,9 @@ const props = defineProps<{
 }>();
 
 const { locale } = useI18n();
-// 中文稿數字不分位（35085件），英文用千分位
-// formatter 建一次（Intl.NumberFormat 建構成本不低，fmt 每次捲動會呼叫好幾次）
-const formatters = computed(() => {
-  const opts = { useGrouping: locale.value === "en" };
-  const tag = locale.value === "en" ? "en-US" : "zh-TW";
-  return {
-    plain: new Intl.NumberFormat(tag, opts),
-    signed: new Intl.NumberFormat(tag, { ...opts, signDisplay: "always" }),
-  };
-});
-const fmt = (n: number, sign = false) =>
-  (sign ? formatters.value.signed : formatters.value.plain).format(n);
+// 數字中英文都千分位（#131：35,085件）；formatter 建一次，fmt 每次捲動會呼叫好幾次
+const formatter = computed(() => createCountFormat(locale.value));
+const fmt = (n: number) => formatter.value(n);
 
 const track = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -100,20 +93,14 @@ const labels = computed(() => {
       id: "fires",
       label: props.copy.fires.label,
       count: props.copy.fires.count.replace("{n}", fmt(counts.value.fires)),
-      diff: props.copy.diff.replace(
-        "{d}",
-        fmt(after.fires - before.fires, true),
-      ),
+      diff: formatDiff(after.fires - before.fires, props.copy.diff, fmt),
       x: lerp(L.value.compare[0].fireLabelX, L.value.compare[1].fireLabelX, t),
     },
     {
       id: "deaths",
       label: props.copy.deaths.label,
       count: props.copy.deaths.count.replace("{n}", fmt(counts.value.deaths)),
-      diff: props.copy.diff.replace(
-        "{d}",
-        fmt(after.deaths - before.deaths, true),
-      ),
+      diff: formatDiff(after.deaths - before.deaths, props.copy.diff, fmt),
       x: lerp(
         L.value.compare[0].deathLabelX,
         L.value.compare[1].deathLabelX,
@@ -284,10 +271,12 @@ onBeforeUnmount(() => {
               class="no-trapped-fire-chart__label"
               :style="{ top: `${L.labelsTop}px`, left: `${l.x}px` }"
             >
-              {{ l.label }}<br />{{ l.count
-              }}<span
+              <!-- 類別、數值、增減各一行（#131、#132 設計稿：增減在數字下一行，近 10 年才淡入） -->
+              <span class="no-trapped-fire-chart__name">{{ l.label }}</span>
+              <span class="no-trapped-fire-chart__value">{{ l.count }}</span>
+              <span
                 class="no-trapped-fire-chart__diff"
-                :style="{ opacity: diffOpacity, '--diff': diffOpacity }"
+                :style="{ opacity: diffOpacity }"
                 >{{ l.diff }}</span
               >
             </p>
@@ -310,31 +299,32 @@ onBeforeUnmount(() => {
             >
               {{ copy.chartTitle }}
             </p>
+            <!-- 圖例放在平移的 plot 外面：mob 平移時固定在內文欄左緣，跟標題一樣不動（#133） -->
+            <p
+              class="no-trapped-fire-chart__legend"
+              :style="{ top: `${CHART.legendTop}px` }"
+            >
+              <span
+                class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--line"
+              >
+                {{ copy.legend.fires }}
+              </span>
+              <span
+                class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--bar"
+              >
+                {{ copy.legend.deaths }}
+              </span>
+            </p>
             <div
               class="no-trapped-fire-chart__plot"
               :style="{ transform: pan ? `translateX(${-pan}px)` : undefined }"
             >
-              <p
-                class="no-trapped-fire-chart__legend"
-                :style="{ top: `${CHART.legendTop}px` }"
-              >
-                <span
-                  class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--line"
-                >
-                  {{ copy.legend.fires }}
-                </span>
-                <span
-                  class="no-trapped-fire-chart__legend-item no-trapped-fire-chart__legend-item--bar"
-                >
-                  {{ copy.legend.deaths }}
-                </span>
-              </p>
               <template v-for="t in ticks" :key="t.deaths">
                 <span
                   class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--left"
                   :style="{ top: `${t.y}px` }"
                 >
-                  {{ t.fires }}
+                  {{ fmt(t.fires) }}
                 </span>
                 <span
                   class="no-trapped-fire-chart__tick no-trapped-fire-chart__tick--right"
@@ -376,7 +366,8 @@ onBeforeUnmount(() => {
             <p>{{ copy.chartTitle }}</p>
             <ul>
               <li v-for="(y, i) in YEARS" :key="y">
-                {{ y }}: {{ copy.legend.fires }} {{ FIRES[i] ?? "—" }},
+                {{ y }}: {{ copy.legend.fires }}
+                {{ FIRES[i] === undefined ? "—" : fmt(FIRES[i]!) }},
                 {{ copy.legend.deaths }} {{ DEATHS[i] }}
               </li>
             </ul>

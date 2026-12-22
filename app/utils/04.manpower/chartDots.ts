@@ -72,15 +72,11 @@ const country = (id: CountryId) => COUNTRIES.find((c) => c.id === id)!;
 export const barCount = (perFirefighter: number) => Math.round(perFirefighter / BAR_COLS) * BAR_COLS;
 
 /**
- * 點的格位：count 顆排成 cols 欄、由下往上；最上面不滿一列的靠右。
- * 回傳第 i 顆相對「方塊底部中心」的偏移（單位：格）
+ * 點的格位：count 顆排成 cols 欄、由左往右、由下往上；每排都排滿，最上面不滿一列的靠左
+ * （#131 設計回饋：同 02、03 圖表，原本靠右）。回傳第 i 顆相對「方塊底部中心」的偏移（單位：格）
  */
-function cell(i: number, count: number, cols: number): [number, number] {
-  const row = Math.floor(i / cols);
-  const fullRows = Math.floor(count / cols);
-  let col = i % cols;
-  if (row === fullRows) col += cols - (count % cols); // 最上面的殘列靠右
-  return [col - (cols - 1) / 2, row + 0.5];
+function cell(i: number, _count: number, cols: number): [number, number] {
+  return [(i % cols) - (cols - 1) / 2, Math.floor(i / cols) + 0.5];
 }
 
 export function buildLayout(g: ChartGeom): ChartLayout {

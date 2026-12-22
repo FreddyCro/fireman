@@ -10,6 +10,7 @@ import {
   ESCAPE_DARK_CUES,
   ESCAPE_MIDDLE_CUES,
   ESCAPE_TRACK_VH,
+  escapeCaptionAnchored,
   escapeCaptionBox,
   escapeCaptionText,
   escapeDeviceOf,
@@ -40,12 +41,16 @@ onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 
 const scene = computed(() => escapeScene(device.value));
 
-/** PC（中英文各一套）與 Pad 有稿的段落照 Figma 定位（設計畫布的比例）；其他交給 CSS */
+/**
+ * PC（中英文各一套）與 Pad 有稿的段落照 Figma 定位（設計畫布的比例）；
+ * Pad 沒稿的段落依插畫往上推算（top 最小值＋bottom 錨點，寬度同插畫格、左緣對齊）；其他交給 CSS
+ */
 const captionStyle = (cue: EscapeCue, p: number) => {
   const v = escapePresence(cue, p);
   const base = { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
   const box = escapeCaptionBox(device.value, lang, cue);
-  return box ? { ...base, ...box, right: 'auto' } : base;
+  if (!box) return base;
+  return box.width ? { ...base, ...box, right: 'auto' } : { ...base, ...box };
 };
 </script>
 
@@ -68,6 +73,7 @@ const captionStyle = (cue: EscapeCue, p: number) => {
             'no-trapped-escape__caption--dark': ESCAPE_DARK_CUES.includes(cue),
             'no-trapped-escape__caption--center': ESCAPE_CENTER_CUES.includes(cue),
             'no-trapped-escape__caption--middle': ESCAPE_MIDDLE_CUES.includes(cue),
+            'no-trapped-escape__caption--anchored': escapeCaptionAnchored(device, cue),
           }"
           :style="captionStyle(cue, progress)"
         >

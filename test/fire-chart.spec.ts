@@ -7,51 +7,78 @@ import {
   chartPan,
   DEATHS,
   dotRectBox,
+  FIRE_COLS,
   fireFieldGeometry,
   FIRES,
+  firesShown,
   LAYOUTS,
   PERIODS,
   stateAt,
   visibleDotRects,
   YEARS,
 } from '../app/utils/02.no-trapped/fireChart';
-import type { DotRect, FireDots } from '../app/utils/02.no-trapped/fireChart';
+import type { DotRect } from '../app/utils/02.no-trapped/fireChart';
 
 describe('fireChart', () => {
   const dots = buildFireDots();
+  const n = dots.x.length;
 
   it('火災點：設計稿 1 有 35085 顆，減到設計稿 2 剩 14234 顆', () => {
-    expect(dots.x.length).toBe(PERIODS[0].fires);
+    expect(n).toBe(PERIODS[0].fires);
     expect(dots.removed).toBe(PERIODS[0].fires - PERIODS[1].fires);
     expect(dots.survivors).toBe(PERIODS[1].fires);
   });
 
-  it('消失順序不重複、留到最後的那顆不會消失', () => {
-    const shrink = [...dots.shrinkRank].filter((r) => r >= 0);
-    expect(new Set(shrink).size).toBe(dots.removed);
-    expect(dots.shrinkRank[dots.keep]).toBe(-1);
-    expect(dots.collapseRank[dots.keep]).toBe(-1);
-  });
-
-  it('留到最後的那顆在剩下的點裡最左上', () => {
-    let minY = Infinity;
-    for (let i = 0; i < dots.x.length; i++) if (dots.shrinkRank[i]! < 0) minY = Math.min(minY, dots.y[i]!);
-    expect(dots.y[dots.keep]).toBe(minY);
-  });
-
-  // 設計師回饋：火災點「排列狀」減少（跟殉職圓點一樣），不要隨機；收完左上那顆才放大
-  it('→ 3 依序消失：由下而上一列一列、每列由右而左，最後剩左上那一顆', () => {
-    const order: number[] = [];
-    for (let i = 0; i < dots.x.length; i++) if (dots.collapseRank[i]! >= 0) order[dots.collapseRank[i]!] = i;
-    expect(order).toHaveLength(dots.survivors - 1);
-    for (let r = 1; r < order.length; r++) {
-      const [a, b] = [order[r - 1]!, order[r]!];
-      const dy = dots.y[a]! - dots.y[b]!;
-      expect(dy > 0 || (dy === 0 && dots.x[a]! > dots.x[b]!), `rank ${r}`).toBe(true);
+  /** 前 count 顆點各列的 x（由下往上） */
+  const rowsOf = (count: number) => {
+    const rows = new Map<number, number[]>();
+    for (let i = 0; i < count; i++) {
+      const key = Math.round(dots.y[i]! * 1000);
+      rows.set(key, [...(rows.get(key) ?? []), dots.x[i]!]);
     }
-    const last = order.at(-1)!;
-    expect(dots.y[last]).toBe(dots.y[dots.keep]);
-    expect(dots.x[last]).toBeGreaterThan(dots.x[dots.keep]!);
+    return [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, xs]) => xs);
+  };
+
+  // #131 設計回饋：每一排都要填滿（一排固定 200 顆），餘數只在最上面那排、靠左
+  it.each([
+    ['設計稿 1', PERIODS[0].fires],
+    ['設計稿 2', PERIODS[1].fires],
+    ['剛好整除', FIRE_COLS * 3],
+    ['不滿一排', 7],
+  ])('%s（%i 顆）：除了最上面那排，每排都是 200 顆；最上面那排靠左', (_, count) => {
+    const rows = rowsOf(count);
+    expect(rows).toHaveLength(Math.ceil(count / FIRE_COLS));
+    rows.slice(0, -1).forEach((xs) => expect(xs).toHaveLength(FIRE_COLS));
+    const top = rows.at(-1)!;
+    expect(top).toHaveLength(count % FIRE_COLS || FIRE_COLS);
+    expect(Math.min(...top)).toBe(Math.min(...rows[0]!));
+  });
+
+  // #131：火災點增減方向同殉職點（由左到右一排排）：減少時從最上面那排的最右邊開始消失
+  it('剩 k 顆時，下一顆消失的點在最上面那排的最右邊', () => {
+    for (const k of [n, n - 1, n - 85, n - 86, PERIODS[1].fires, 201, 200, 2]) {
+      const last = k - 1;
+      let minY = Infinity;
+      for (let i = 0; i < k; i++) minY = Math.min(minY, dots.y[i]!);
+      expect(dots.y[last], `k=${k}`).toBe(minY);
+      for (let i = 0; i < k; i++) if (dots.y[i] === minY) expect(dots.x[i]!, `k=${k}`).toBeLessThanOrEqual(dots.x[last]!);
+    }
+  });
+
+  it('看得到的點數：1 → 2 減到 14234，→ 3 減到只剩留到最後的那顆（左下角）', () => {
+    expect(firesShown(dots, 0, 0)).toBe(n);
+    expect(firesShown(dots, dots.removed, 0)).toBe(dots.survivors);
+    expect(firesShown(dots, dots.removed, dots.survivors - 1)).toBe(1);
+    expect(firesShown(dots, dots.removed, dots.survivors + 5)).toBe(1);
+    expect(dots.keep).toBe(0);
+    let maxY = -Infinity;
+    let minX = Infinity;
+    for (let i = 0; i < n; i++) {
+      maxY = Math.max(maxY, dots.y[i]!);
+      minX = Math.min(minX, dots.x[i]!);
+    }
+    expect(dots.y[0]).toBe(maxY);
+    expect(dots.x[0]).toBe(minX);
   });
 
   it('白點放大在其他點全部消失之後才開始', () => {
@@ -92,7 +119,8 @@ describe('fireChart LAYOUTS', () => {
     const L = LAYOUTS[id];
     const c = L.compare[scene];
     let maxX = 0;
-    for (let i = 0; i < dots.x.length; i++) if (scene === 0 || dots.shrinkRank[i]! < 0) maxX = Math.max(maxX, dots.x[i]!);
+    const count = scene === 0 ? dots.x.length : dots.survivors;
+    for (let i = 0; i < count; i++) maxX = Math.max(maxX, dots.x[i]!);
     return { left: c.fireX, fireRight: c.fireX + maxX * L.dots.scale, deathRight: c.deathX + (25 + 140) * L.dots.scale };
   };
 
@@ -131,85 +159,64 @@ describe('fireChart LAYOUTS', () => {
 });
 
 // pad、mob 捲動卡頓：點陣改成「整片畫進離屏 canvas，每格 clip 幾個矩形貼上」。
-// 這裡驗證矩形範圍跟原本逐顆判斷的規則完全一樣（一顆一火災，不合併點）。
+// 這裡驗證矩形範圍跟逐顆判斷的規則完全一樣（一顆一火災，不合併點）：看得到的是第 1～shown−1 顆（第 0 顆 dots.keep 另外畫）。
 describe('fireChart 點陣快取：看得到的點用矩形表示', () => {
   const dots = buildFireDots();
   const n = dots.x.length;
-  /** 原本 drawFireChart 逐顆的規則：true = 不畫 */
-  const hidden = (d: FireDots, i: number, removed: number, collapsed: number) => {
-    const sr = d.shrinkRank[i]!;
-    return sr >= 0 ? sr < removed : d.collapseRank[i]! < collapsed;
+  /** 逐顆的規則：true = 不畫 */
+  const hidden = (i: number, shown: number) => i >= shown;
+  /** 矩形蓋到的點（第 i 點在第 floor(i/200) 列、第 i%200 欄）；先標一次再逐顆比，比逐顆問每個矩形快很多 */
+  const colOf = (i: number) => i % FIRE_COLS;
+  const cover = new Uint8Array(n);
+  const markRects = (rects: DotRect[]) => {
+    cover.fill(0);
+    for (const r of rects)
+      for (let row = r.r0; row < r.r1; row++)
+        for (let c = r.c0; c < r.c1; c++) {
+          const i = row * FIRE_COLS + c;
+          if (i < n) cover[i] = 1;
+        }
   };
-  // 每顆點在第幾塊、第幾列、第幾欄
-  const blockOf = new Int32Array(n);
-  const rowOf = new Int32Array(n);
-  const colOf = new Int32Array(n);
-  dots.blocks.forEach((b, bi) => {
-    for (let k = 0; k < b.count; k++) {
-      blockOf[b.start + k] = bi;
-      rowOf[b.start + k] = Math.floor(k / 50);
-      colOf[b.start + k] = k % 50;
-    }
-  });
-  const inside = (rects: DotRect[], i: number) =>
-    rects.some((r) => r.block === blockOf[i] && rowOf[i]! >= r.r0 && rowOf[i]! < r.r1 && colOf[i]! >= r.c0 && colOf[i]! < r.c1);
 
-  /** 要驗的 (removed, collapsed)：整段時間軸實際會出現的值、全範圍等距取樣、塊與列的交界前後 */
+  /** 要驗的 shown：整段時間軸實際會出現的值、全範圍等距取樣、列的交界前後 */
   const samples = (() => {
-    const set = new Set<string>();
-    const add = (removed: number, collapsed: number) => set.add(`${removed},${collapsed}`);
+    const set = new Set<number>();
     for (let p = 0; p <= 1; p += 0.0005) {
       const s = stateAt(p);
-      add(Math.round(dots.removed * s.shrink), Math.round((dots.survivors - 1) * s.collapse));
+      set.add(firesShown(dots, Math.round(dots.removed * s.shrink), Math.round((dots.survivors - 1) * s.collapse)));
     }
-    for (let v = 0; v <= dots.removed; v += 37) add(v, 0);
-    for (let v = 0; v < dots.survivors; v += 37) add(dots.removed, v);
-    for (const b of dots.blocks) {
-      for (const d of [-51, -50, -49, -1, 0, 1, 49, 50, 51]) {
-        add(Math.min(Math.max(b.shrinkStart + d, 0), dots.removed), 0);
-        add(Math.min(Math.max(b.shrinkStart + b.count - b.keep + d, 0), dots.removed), 0);
-      }
-    }
-    for (const v of [0, 1, 49, 50, 51, 99, 100, 101, 9999, 10000, 10001, dots.survivors - 2, dots.survivors - 1]) add(dots.removed, v);
-    // 時間軸上不會同時發生（shrink 跑完才 collapse），一般情況也要對
-    for (const r of [0, 777, 5000, 12345]) for (const c of [1, 120, 4321, 9000]) add(r, c);
-    return [...set].map((s) => s.split(',').map(Number) as [number, number]);
+    for (let v = 1; v <= n; v += 37) set.add(v);
+    for (const base of [0, FIRE_COLS, FIRE_COLS * 2, FIRE_COLS * 71, FIRE_COLS * 175])
+      for (const d of [-1, 0, 1, 2]) if (base + d >= 1 && base + d <= n) set.add(base + d);
+    for (const v of [1, 2, 3, dots.survivors - 1, dots.survivors, dots.survivors + 1, n - 1, n]) set.add(v);
+    return [...set];
   })();
 
-  it('每個 (removed, collapsed) 下，矩形剛好框住看得到的點、不含任何消失的點與另外畫的 dots.keep', () => {
+  it('每個 shown 下，矩形剛好框住看得到的點、不含任何消失的點與另外畫的 dots.keep', () => {
     let maxRects = 0;
     const bad: string[] = [];
-    for (const [removed, collapsed] of samples) {
-      const rects = visibleDotRects(dots, removed, collapsed);
+    for (const shown of samples) {
+      const rects = visibleDotRects(dots, shown);
       maxRects = Math.max(maxRects, rects.length);
-      if (inside(rects, dots.keep)) bad.push(`removed=${removed} collapsed=${collapsed} keep`);
+      markRects(rects);
+      if (cover[dots.keep]) bad.push(`shown=${shown} keep`);
       for (let i = 0; i < n; i++) {
         if (i === dots.keep) continue;
-        if (hidden(dots, i, removed, collapsed) === inside(rects, i)) {
-          bad.push(`removed=${removed} collapsed=${collapsed} i=${i}`);
+        if (hidden(i, shown) === (cover[i] === 1)) {
+          bad.push(`shown=${shown} i=${i}`);
           break;
         }
       }
     }
     expect(bad).toEqual([]);
     expect(samples.length).toBeGreaterThan(1000);
-    // 每塊最多兩段區間（左上那塊扣掉 dots.keep 再多一段）、每段最多三個矩形；實際時間軸上最多 11 個，遠少於逐顆的 3.5 萬個
-    expect(maxRects).toBeLessThanOrEqual(dots.blocks.length * 6);
-  });
-
-  it('消失順序：1 → 2 塊內由 k 大往 k 小連號；→ 3 塊內由下而上、每列由右而左遞增', () => {
-    let bad = 0;
-    for (const b of dots.blocks) {
-      for (let k = b.keep; k < b.count; k++) if (dots.shrinkRank[b.start + k] !== b.shrinkStart + (b.count - 1 - k)) bad++;
-      for (let k = 0; k < b.keep; k++) if (dots.shrinkRank[b.start + k] !== -1) bad++;
-      for (let j = 1; j < b.collapseRanks.length; j++) if (b.collapseRanks[j]! <= b.collapseRanks[j - 1]!) bad++;
-    }
-    expect(bad).toBe(0);
+    // 第 0 列扣掉 dots.keep 的後半、中間整列、最上面那列的前半：最多 3 個矩形，遠少於逐顆的 3.5 萬個
+    expect(maxRects).toBeLessThanOrEqual(3);
   });
 
   // 裝置像素：舞台縮放 × dpr（dpr 上限 2；mob 375 寬約 0.906）
   const pixelScales = [2, 1, 1.5, 2 * 0.906, 0.906, 0.75, 0.5];
-  const pixelSamples = samples.filter((_, j) => j % Math.ceil(samples.length / 14) === 0).concat([[0, 0], [dots.removed, 0], [dots.removed, dots.survivors - 1]]);
+  const pixelSamples = samples.filter((_, j) => j % Math.ceil(samples.length / 14) === 0).concat([n, dots.survivors, 1]);
 
   it.each(['pc', 'pad', 'mob'] as const)('%s：貼上的像素跟逐顆畫的像素一樣（離屏 canvas 座標）', (id) => {
     const L = LAYOUTS[id];
@@ -224,28 +231,28 @@ describe('fireChart 點陣快取：看得到的點用矩形表示', () => {
       // 點與點不重疊時（實際的縮放），逐顆檢查：看得到的點整顆在矩形內、消失的點完全碰不到矩形
       let overlap = false;
       for (let i = 1; i < n && !overlap; i++) {
-        if (blockOf[i] === blockOf[i - 1] && colOf[i]! > 0 && g.dx[i]! - g.dx[i - 1]! < size) overlap = true;
-        if (blockOf[i] === blockOf[i - 50] && rowOf[i]! > 0 && g.dy[i - 50]! - g.dy[i]! < size) overlap = true;
+        if (colOf(i) > 0 && g.dx[i]! - g.dx[i - 1]! < size) overlap = true;
+        if (i >= FIRE_COLS && g.dy[i - FIRE_COLS]! - g.dy[i]! < size) overlap = true;
       }
       const bad: string[] = [];
-      for (const [removed, collapsed] of pixelSamples) {
-        const rects = visibleDotRects(dots, removed, collapsed);
+      for (const shown of pixelSamples) {
+        const rects = visibleDotRects(dots, shown);
         const boxes = rects.map((r) => dotRectBox(g, dots, r));
         const vis = new Uint8Array(w * h);
         const cover = new Uint8Array(w * h);
         for (const b of boxes) fill(cover, b.x, b.y, b.w, b.h);
         for (let i = 0; i < n; i++) {
           if (i === dots.keep) continue;
-          if (!hidden(dots, i, removed, collapsed)) fill(vis, g.dx[i]!, g.dy[i]!, size, size);
+          if (!hidden(i, shown)) fill(vis, g.dx[i]!, g.dy[i]!, size, size);
           else if (!overlap) {
             const [x, y] = [g.dx[i]!, g.dy[i]!];
             if (boxes.some((b) => x < b.x + b.w && x + size > b.x && y < b.y + b.h && y + size > b.y))
-              bad.push(`K=${K} removed=${removed} collapsed=${collapsed} hidden i=${i}`);
+              bad.push(`K=${K} shown=${shown} hidden i=${i}`);
           }
         }
         let diff = 0;
         for (let p = 0; p < w * h; p++) if ((all[p]! & cover[p]!) !== vis[p]!) diff++;
-        if (diff) bad.push(`K=${K} removed=${removed} collapsed=${collapsed} 差 ${diff} px`);
+        if (diff) bad.push(`K=${K} shown=${shown} 差 ${diff} px`);
       }
       expect(bad, id).toEqual([]);
       if (K >= 1) expect(overlap, `${id} K=${K}`).toBe(false);

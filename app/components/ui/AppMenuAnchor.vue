@@ -9,6 +9,8 @@
   - 不用 smooth：中間隔著好幾段 canvas 序列與 pin 動畫，平滑捲過去會一路觸發，直接跳。
   - 紅箭頭（isCurrent）標目前所在章節：選單是 v-if，每次打開都重新 mount，mount 時看視窗中線
     是否已過該章大標、還沒離開該 section。body 鎖住時畫面位置不變，getBoundingClientRect 照樣準。
+  - 目前章節也要能點（#122：讀到一半點它回到該章開頭）：common-components 的 --isCurrent 寫死
+    pointer-events: none，這裡打開；箭頭、灰字照舊。跳的位置跟點其他章節一樣（大標完整顯示處）。
 -->
 <script setup lang="ts">
 import { gaClickMenu, menuTerm } from '~/utils/tracking-event';
@@ -58,3 +60,11 @@ async function go(e: MouseEvent) {
     </a>
   </li>
 </template>
+
+<style lang="scss">
+// 兩個 class 疊起來蓋過 common-components 的單一 class，不靠載入順序
+.nmd-menu__link.nmd-menu__link--isCurrent {
+  pointer-events: auto;
+  cursor: pointer;
+}
+</style>

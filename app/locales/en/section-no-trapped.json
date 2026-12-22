@@ -31,7 +31,7 @@
     "source": "Source: National Fire Agency, Ministry of the Interior, Taiwan — Annual Fire Statistics."
   },
   "fireChart": {
-    "_fireChart": "title is the EN design title of the second chart slide; chartTitle has no English in the design and is translated from the Chinese (terms Major Fires / Line-of-Duty Deaths)",
+    "_fireChart": "title is the EN design title of the second chart slide; chartTitle has no English in the design and is translated from the Chinese (terms Major Fires / Line-of-Duty Deaths); diff is the change on the line below the number (design: (Up 10) (Down 20,851)), {d} is the absolute value",
     "title": "Most Recent 10 Years: Fewer Major Fires, More Firefighter Deaths",
     "periods": [
       "2004–2014",
@@ -45,7 +45,10 @@
       "label": "Line-of-Duty Deaths",
       "count": "{n}"
     },
-    "diff": " ({d})",
+    "diff": {
+      "up": "(Up {d})",
+      "down": "(Down {d})"
+    },
     "chartTitle": "Over 20 Years, Line-of-Duty Deaths Did Not Fall as Major Fires Declined",
     "legend": {
       "fires": "Major Fires",

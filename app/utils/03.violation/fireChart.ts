@@ -1,11 +1,11 @@
 // 03 工廠、倉庫火災件數捲動動畫（components/03.violation/ViolationFireChart.vue）。中英文共用。
 // 設計稿：Figma「消防員殉職 (1203 Copy)」`mmAaiCU0Cpb7qsVwAezg8C` CH 頁，
 //   pc 2890:864525（1280×720 五幕）、pad 2878:223848 起（768×720 五幕）、mob 2889:381668 起（414×720 六幕）。
-//   1 前 10 年：工廠、倉庫各一組點陣（1 點 = 1 件；一塊 10 列 × 50 欄，未滿的那塊逐欄由左往右排）
+//   1 前 10 年：工廠、倉庫各一組點陣（1 點 = 1 件；一列 50 點由下往上排滿，餘數在最上面那列靠左，見 dotAt）
 //   2 近 10 年：兩組往上增加，數字跟著跳
 //   3 點陣由上往下收，各剩左下一顆；收完才放大成 9×9 方塊，標題留著
 //   → 4 方塊移到第一組長條（2004）底部、標題往上移成圖表標題 → 5 長條向右長出（2004–2025）
-//   mob 6：長條圖比畫面寬，長到右緣之後整張圖（圖例、座標軸、年份）跟著往左平移，標題、資料來源不動
+//   mob 6：長條圖比畫面寬，長到右緣之後整張圖（座標軸、年份）跟著往左平移，標題、圖例（#133）、資料來源不動
 // 三個斷點共用同一套點陣、長條尺寸與時間軸，只有擺放位置不同（LAYOUTS）。座標都是該斷點的設計 px。
 
 import { ORANGE } from '../constants';
@@ -82,23 +82,21 @@ export const LAYOUTS: Record<LayoutId, FireChartLayout> = {
 
 export const LABEL_GAP = 20;
 
-/** 點陣：點 2.06、欄距 ≈3.02（一列 50 點剛好寬 150）、列距 2.867（10 列一塊 28.67） */
-export const DOT = { size: 2.06, pitchX: (150 - 2.06) / 49, pitchY: 2.867, cols: 50, blockRows: 10 };
+/** 點陣：點 2.06、欄距 ≈3.02（一列 50 點剛好寬 150）、列距 2.867 */
+export const DOT = { size: 2.06, pitchX: (150 - 2.06) / 49, pitchY: 2.867, cols: 50 };
 export const GROUP_W = (DOT.cols - 1) * DOT.pitchX + DOT.size; // 150
-const BLOCK = DOT.cols * DOT.blockRows; // 500
 
 /** 標籤中心 */
 export const labelX = (L: FireChartLayout, id: SeriesId) => L.groupX[id] + GROUP_W / 2;
 
 /**
- * 第 i 點（0 起算）的左上角。一塊 10 列 × 50 欄由下往上疊；塊內逐欄（每欄 10 顆，由下而上）由左往右，
- * 所以最上面那塊沒滿時是左高右低的階梯（照稿）。
+ * 第 i 點（0 起算）的左上角：一列 50 顆由左往右、滿一列才往上一列（#131 設計回饋：每一排都填滿，
+ * 餘數只在最上面那排、靠左；原本是 10 列一塊、塊內逐欄排的左高右低階梯）。
+ * 1 → 2 增加的點接在最上面那排的右邊，→ 3 反過來由最上面那排的右邊往回收。
  */
 export function dotAt(L: FireChartLayout, i: number, id: SeriesId) {
-  const block = Math.floor(i / BLOCK);
-  const j = i % BLOCK;
-  const col = Math.floor(j / DOT.blockRows);
-  const row = block * DOT.blockRows + (j % DOT.blockRows);
+  const row = Math.floor(i / DOT.cols);
+  const col = i % DOT.cols;
   return { x: L.groupX[id] + col * DOT.pitchX, y: L.dotsBottom - DOT.size - row * DOT.pitchY };
 }
 

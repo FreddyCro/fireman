@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-22T14:57:51.233Z",
+        "reason": "designer spec: Figma hero frames set Latin text in Inter; Hero.scss $hero-inter reproduces it (#128 date per design 1-3)"
+      }
+    ]
+  }
+}

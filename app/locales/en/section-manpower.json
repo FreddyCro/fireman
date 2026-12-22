@@ -105,6 +105,10 @@
         "tw": "Taiwan"
       },
       "count": "{count}",
+      "diff": {
+        "up": "Up {d}%",
+        "down": "Down {d}%"
+      },
       "unitNote": [],
       "note": "Notes: 1.Firefighter-to-population ratios are calculated using publicly available data on firefighter numbers and national populations as of July this year. 2.Singapore's figures include Singapore Civil Defence Force (SCDF) firefighters and full-time National Servicemen (NSFs), based on SCDF staffing data and figures disclosed by the Ministry of Home Affairs (MHA). The ratio is calculated against Singapore's citizen population.",
       "sources": {

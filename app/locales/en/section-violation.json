@@ -91,19 +91,25 @@
   },
   "lead": "According to the National Fire Agency's 2025 Annual Fire Statistics Report, factory and warehouse fires nearly doubled over the past decade compared with the previous decade. The increase has exposed firefighters to dangerous conditions more often and is a major reason for the rise in firefighter deaths during factory fires. Efforts by central and local governments to identify and inspect high-risk factories have yet to show significant results, highlighting the need for stricter enforcement of fire safety regulations and inspections.",
   "chart": {
-    "_chart": "Factory/warehouse fires scroll animation (03.violation/ViolationFireChart, shared by pc/pad/mob). One title throughout; {n} is filled in by the component; count may break into lines (\n)",
+    "_chart": "Factory/warehouse fires scroll animation (03.violation/ViolationFireChart, shared by pc/pad/mob). One title throughout; label and count sit under the dots (EN design: label on its own line, 'Factories Fires' 20/44, then the number 32/44); {n} is filled in by the component; diff is the change on the line below the 2015–2025 number (EN design: (Up 1,390)), {d} is the absolute value; legend is the bar chart legend and uses the same words as label",
     "title": "Past Decade: Factory and Warehouse Fires Surged and Stayed High",
     "periods": [
       "2004–2014",
       "2015–2025"
     ],
     "factory": {
-      "legend": "Factory Fires",
-      "count": "Factory Fires\n{n}"
+      "legend": "Factories Fires",
+      "label": "Factories Fires",
+      "count": "{n}"
     },
     "warehouse": {
-      "legend": "Warehouse Fires",
-      "count": "Warehouse Fires\n{n}"
+      "legend": "Warehouses Fires",
+      "label": "Warehouses Fires",
+      "count": "{n}"
+    },
+    "diff": {
+      "up": "(Up {d})",
+      "down": "(Down {d})"
     },
     "alt": "Chart of factory and warehouse fires by year, 2004 to 2025",
     "source": "Source: National Fire Agency, Ministry of the Interior — Annual Fire Statistics"

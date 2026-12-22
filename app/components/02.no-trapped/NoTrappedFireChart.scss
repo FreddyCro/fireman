@@ -52,21 +52,29 @@
   // ── 設計稿 1、2 ──
   // 標題框的左緣、寬、下緣由元件依 layout 給（pc、pad 620，mob 362；設計師回饋：英文標題超出欄寬沒折行）。
   // 以下緣定位：斷成多行時往上長，不會壓到下面的年份
+  // 標題 semibold（#131 設計稿：圖表標題 30/50 SemiBold）
   &__title {
     position: absolute;
     margin: 0;
     font-size: 30px;
+    font-weight: 600;
     line-height: 50px;
     text-align: center;
+
+    // 英文 pc、pad 也是兩行：整組往上 24（見 utils 的 COMPARE_DY）之後，行高 50 第一行會超出 frame 頂，
+    // 收成 40（同 mob 英文、03 英文 mob 稿 30/40）
+    &:lang(en) {
+      line-height: 40px;
+    }
   }
 
-  // 兩個年份疊在同一格交叉淡換（規格畫格兩期都是 25/35）
+  // 兩個年份疊在同一格交叉淡換（#131 字級調整：年份 24/35，原本 25/35）
   &__period {
     position: absolute;
     left: 50%;
     display: grid;
     margin: 0;
-    font-size: 25px;
+    font-size: 24px;
     line-height: 35px;
     white-space: nowrap;
     transform: translateX(-50%);
@@ -77,38 +85,54 @@
     }
   }
 
+  // 類別、數值、增減各一行（#131、#132 設計稿 pc_內文圖1119-02 的字級調整：
+  // 類別 20/44、數值 32/44、增減 18/35 #F0F0F0 透明度 60%，字距都是 0）
   &__label {
     position: absolute;
     margin: 0;
-    font-size: 25px;
-    line-height: 35px;
     text-align: center;
     white-space: nowrap;
     transform: translateX(-50%);
   }
 
-  // 差額（-20851）：淡入時寬度跟著展開，數字行才一直保持置中
+  &__name,
+  &__value,
   &__diff {
-    display: inline-block;
-    max-width: calc(var(--diff, 0) * 6em);
-    overflow: hidden;
-    vertical-align: bottom;
-    white-space: pre;
+    display: block;
+  }
+
+  &__name {
+    font-size: 20px;
+    line-height: 44px;
+  }
+
+  &__value {
+    font-size: 32px;
+    line-height: 44px;
+  }
+
+  // 增減（（減少20,851）／(Down 20,851)）：近 10 年才淡入（透明度由元件給）
+  &__diff {
+    font-size: 18px;
+    line-height: 35px;
+    color: rgb(240 240 240 / 60%); // $text 透明度 60%
   }
 
   // ── 設計稿 5 ──
   // 長條圖標題：寬度＝內文欄（元件給，pc、pad 620、mob 362），超過就折行；
-  // 下緣固定在圖表頂下 50（一行的位置），多行時往上長、不壓到圖例
+  // 下緣固定在圖例頂（CHART.legendTop 54.75）上方 24（#131 字級調整：標題和圖例距離拉開 24，原本約 5），
+  // 多行時往上長、不壓到圖例
   &__chart-title {
     position: absolute;
-    bottom: calc(100% - 50px);
+    bottom: calc(100% - 30.75px);
     left: 0;
     margin: 0;
     font-size: 30px;
+    font-weight: 600;
     line-height: 50px;
   }
 
-  // 圖例、座標軸、年份：mob 跟長條一起往左平移（元件給 translateX），標題、註解不動
+  // 座標軸、年份：mob 跟長條一起往左平移（元件給 translateX）；標題、圖例、註解不動（圖例在 plot 外面，#133）
   &__plot {
     position: absolute;
     inset: 0;
@@ -120,15 +144,10 @@
     display: flex;
     gap: 20px;
     margin: 0;
-    font-size: 20px;
+    // #131 設計稿：圖例 18/30（pc、pad、mob，中英文相同）
+    font-size: 18px;
     line-height: 30px;
     white-space: nowrap;
-
-    // 英文稿圖例 25/35
-    &:lang(en) {
-      font-size: 25px;
-      line-height: 35px;
-    }
   }
 
   &__legend-item {
@@ -212,17 +231,14 @@
     color: $muted;
   }
 
-  // ── mob（沒有稿）：兩組點陣中心距只有 160，標籤縮成 16/24；圖例、註解縮小放進內文欄 362；
-  // 英文標題三行，行高收成 40（同 03 mob 英文稿 30/40）──
-  &--mob &__label {
+  // ── mob（沒有稿）：兩組點陣中心距只有 160，標籤（類別、數值、增減三行）維持原本的 16/24；
+  // 註解縮小放進內文欄 362（圖例各斷點都是 18/30）；英文長條圖標題三行，行高收成 40（同 03 mob 英文稿 30/40；
+  // 設計稿 1、2 的英文標題各斷點都是 40，見上面 &__title）──
+  &--mob &__name,
+  &--mob &__value,
+  &--mob &__diff {
     font-size: 16px;
     line-height: 24px;
-  }
-
-  &--mob &__legend,
-  &--mob &__legend:lang(en) {
-    font-size: 18px;
-    line-height: 30px;
   }
 
   &--mob &__note {
@@ -230,7 +246,6 @@
     line-height: 19px;
   }
 
-  &--mob &__title:lang(en),
   &--mob &__chart-title:lang(en) {
     line-height: 40px;
   }

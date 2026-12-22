@@ -31,7 +31,7 @@
     "source": "資料來源：內政部消防統計年報"
   },
   "fireChart": {
-    "_fireChart": "pc 版捲動動畫（02.no-trapped/NoTrappedFireChart）；平板、手機仍用上面的 chart。註解與資料來源沿用 chart.note / chart.source；數字在 utils/02.no-trapped/fireChart.ts。{n}、{d} 由元件代入",
+    "_fireChart": "pc 版捲動動畫（02.no-trapped/NoTrappedFireChart）；平板、手機仍用上面的 chart。註解與資料來源沿用 chart.note / chart.source；數字在 utils/02.no-trapped/fireChart.ts。{n}、{d} 由元件代入（千分位，見 utils/chart-format.ts）；diff 是數字下一行的增減（#131、#132 設計稿：（增加10）（減少20,851）），{d} 代入絕對值",
     "title": "近10年重大火災減少 殉職人數卻增加了",
     "periods": [
       "2004-2014年",
@@ -45,7 +45,10 @@
       "label": "消防員殉職數",
       "count": "{n}人"
     },
-    "diff": " ({d})",
+    "diff": {
+      "up": "（增加{d}）",
+      "down": "（減少{d}）"
+    },
     "chartTitle": "20年間殉職數並未因為重大火災數下降而減少",
     "legend": {
       "fires": "重大火災件數",

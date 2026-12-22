@@ -38,17 +38,58 @@ describe('violation fireChart', () => {
     expect(a.y + DOT.size).toBeCloseTo(pc.dotsBottom, 5);
   });
 
-  it('塊內逐欄由下而上、由左往右；滿 500 顆才往上疊下一塊', () => {
+  it('逐列由左往右、由下往上：第 1 顆在右邊，滿 50 顆才換上一列（#131 由左到右一排排增加）', () => {
     const a = dotAt(pc, 0, 'factory');
-    const up = dotAt(pc, 1, 'factory');
-    const right = dotAt(pc, 10, 'factory');
-    const nextBlock = dotAt(pc, 500, 'factory');
-    expect(up.x).toBe(a.x);
-    expect(up.y).toBeLessThan(a.y);
-    expect(right.x).toBeGreaterThan(a.x);
+    const right = dotAt(pc, 1, 'factory');
+    const up = dotAt(pc, DOT.cols, 'factory');
     expect(right.y).toBe(a.y);
-    expect(nextBlock.x).toBe(a.x);
-    expect(a.y - nextBlock.y).toBeCloseTo(DOT.blockRows * DOT.pitchY, 5);
+    expect(right.x).toBeCloseTo(a.x + DOT.pitchX, 5);
+    expect(up.x).toBe(a.x);
+    expect(a.y - up.y).toBeCloseTo(DOT.pitchY, 5);
+  });
+
+  /** n 顆點各列的點數（由下往上）與最上面那列的最左 x */
+  const rowsOf = (n: number) => {
+    const rows = new Map<number, number[]>();
+    for (let i = 0; i < n; i++) {
+      const d = dotAt(pc, i, 'factory');
+      const key = Math.round(d.y * 1000);
+      rows.set(key, [...(rows.get(key) ?? []), d.x]);
+    }
+    return [...rows.entries()].sort((p, q) => q[0] - p[0]).map(([, xs]) => xs);
+  };
+
+  // #131：每一排都要填滿，餘數只會在第一排（最上面那排，靠左）
+  it.each([
+    ['前 10 年工廠', PERIODS[0].factory],
+    ['前 10 年倉庫', PERIODS[0].warehouse],
+    ['近 10 年工廠', PERIODS[1].factory],
+    ['近 10 年倉庫', PERIODS[1].warehouse],
+    ['剛好整除', DOT.cols * 3],
+    ['不滿一排', 7],
+    ['只有一顆', 1],
+  ])('%s（%i 顆）：除了最上面那排，每排都是滿的；最上面那排靠左', (_, n) => {
+    const rows = rowsOf(n);
+    expect(rows).toHaveLength(Math.ceil(n / DOT.cols));
+    rows.slice(0, -1).forEach((xs) => expect(xs).toHaveLength(DOT.cols));
+    const top = rows.at(-1)!;
+    expect(top).toHaveLength(n % DOT.cols || DOT.cols);
+    expect(Math.min(...top)).toBe(pc.groupX.factory);
+  });
+
+  // → 3 收的時候畫前 shownAt 顆（見 drawFireChart），所以是反過來由最上面那排的右邊往回收，最後剩左下那顆
+  it('1 → 2 增加的點接在最上面那排的右邊', () => {
+    // 1 → 2 增加的第一顆：接在前 10 年最上面那排的後面（同一列、往右一格）
+    const n = PERIODS[0].factory;
+    const last = dotAt(pc, n - 1, 'factory');
+    const next = dotAt(pc, n, 'factory');
+    if (n % DOT.cols) {
+      expect(next.y).toBe(last.y);
+      expect(next.x).toBeGreaterThan(last.x);
+    } else {
+      expect(next.x).toBe(pc.groupX.factory);
+      expect(next.y).toBeLessThan(last.y);
+    }
   });
 
   it('兩組點陣在各斷點的 frame 裡水平置中', () => {
