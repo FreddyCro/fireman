@@ -29,7 +29,7 @@ const seo: Record<string, { metaTitle: string; metaDesc: string; metaKeywords: s
     metaKeywords: '消防員,殉職,大火,工廠,倉庫,無人受困,人力短缺,違章工廠,人力佈署,消防分隊,聯合報',
   },
   en: {
-    metaTitle: 'Firefighter Deaths: The System Behind the Risks',
+    metaTitle: 'Firefighter Deaths: The System Behind the Risks | United Daily News',
     metaDesc:
       'Training firefighters takes time and effort, and their lives are invaluable. Taiwan should make firefighter safety the top priority, from institutional policies to frontline rescue operations.',
     metaKeywords:

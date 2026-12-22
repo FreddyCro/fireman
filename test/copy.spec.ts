@@ -61,4 +61,20 @@ describe('文案中英對照', () => {
     expect(hero.mask).toContain('Chan Neng-Chieh');
     expect(hero.victim).toContain('Chan Neng-Chieh');
   });
+
+  // #128（設計稿 1-3，使用者 1222 確認）：開頭事件日期中英文同格式，字級同內文（樣式見 Hero.scss __incident-date）
+  it.each(['zh', 'en'])('%s：開頭事件日期是「2026.1.21」', (lang) => {
+    expect(load(lang, 'section-hero.json').incident.date).toBe('2026.1.21');
+  });
+
+  // #129（使用者 1222 確認）：其他章節提到殉職者時，寫法要和 hero 名單一致；受訪者、記者等其他人名不在此限
+  it('en：其他章節出現的殉職者名字，大小寫與 hero 名單一致', () => {
+    const names: string[] = load('en', 'section-hero.json').roll.names.map((n: { name: string }) => n.name);
+    for (const file of readdirSync(dir('en')).filter((f) => f.endsWith('.json') && f !== 'section-hero.json')) {
+      const text = readFileSync(resolve(dir('en'), file), 'utf8');
+      for (const name of names) {
+        for (const [found] of text.matchAll(new RegExp(name, 'gi'))) expect(found, `${file}`).toBe(name);
+      }
+    }
+  });
 });

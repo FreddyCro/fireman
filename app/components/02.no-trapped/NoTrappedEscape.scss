@@ -62,6 +62,11 @@
     }
   }
 
+  // PC 英文走廊、關門照稿一句一行：元件把斷點換成 \n（escapeCaptionText），pre-line 讓它生效
+  &--pc &__caption:lang(en) {
+    white-space: pre-line;
+  }
+
   // Mob 爆炸（黑畫面）：字塊垂直置中。PC／Pad 由元件給 top，不套
   &--mob &__caption--middle {
     top: 50%;

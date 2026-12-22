@@ -132,7 +132,7 @@ type CaptionBox = [number, number, number];
  * 設計師回饋 1222 #136「超哥文字位置」：照 Figma「建議調整後」（中英文｜超哥故事）的 PC 欄量的，
  * 樓梯到關門改成靠左一條線（「位置錯誤 要左移」「要上移」）、工廠大火往上移（「目前壓圖太多 要上移」）。
  * 英文字較多，框的位置、寬度和中文不同；寬度決定換行，英文寬度取「換行和稿一樣」的範圍內
- * （走廊、關門的英文稿是照句子手動斷行，這裡用寬度自然換行，行數相同、斷點不同）。
+ * （走廊、關門的英文稿是照句子手動斷行，PC 照稿斷行，見 ESCAPE_PC_BREAKS_EN；Pad／Mob 自動換行）。
  * 火燒工廠中文、爆炸中文、逃跑（中英文置中，見 ESCAPE_CENTER_CUES）沿用原本的分鏡位置；
  * run 照 Figma「All_story6-1」（1920×1080 的 x 670、y 101、寬 580.5，等比換成 1280×720）。
  */
@@ -152,9 +152,10 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     fire: [372, 33, 548],
     stair: [136, 118, 387],
     acid: [136, 328, 376],
-    corridor: [136, 164, 376],
+    // 走廊、關門照稿手動斷行（ESCAPE_PC_BREAKS_EN），最長一行約 372px，框寬放到 400 留餘裕、不再自動折行
+    corridor: [136, 164, 400],
     labels: [136, 163, 444],
-    closeDoor: [136, 163, 376],
+    closeDoor: [136, 163, 400],
     explosion: [373, 280, 540],
     run: [447, 67, 387],
     burn: [403, 78, 490],
@@ -179,6 +180,21 @@ export function escapeCaptionBox(d: EscapeDevice, lang: EscapeLang, c: EscapeCue
   const { w: W, h: H } = SPEC[d].design;
   const [x, y, w] = box;
   return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%` };
+}
+
+/**
+ * PC 英文照稿手動斷行（一句一行）：在這些字之後換行（使用者決定 1222：只有 PC，Pad／Mob 與中文維持自動換行）。
+ * 文案仍只有 locales 一份，這裡只記斷點；框寬（ESCAPE_CAPTION_PC.en）要容得下最長一行，不再自動折行
+ */
+const ESCAPE_PC_BREAKS_EN: Partial<Record<EscapeCue, string[]>> = {
+  corridor: ['building,', 'way.'],
+  closeDoor: ['colleague', 'here.'],
+};
+
+/** 字幕文字：PC 英文有斷點的段落把斷點後的空格換成 \n（元件用 white-space: pre-line 呈現），其他原樣回傳 */
+export function escapeCaptionText(d: EscapeDevice, lang: EscapeLang, c: EscapeCue, text: string) {
+  const breaks = d === 'pc' && lang === 'en' ? ESCAPE_PC_BREAKS_EN[c] : undefined;
+  return breaks ? breaks.reduce((t, w) => t.replace(`${w} `, `${w}\n`), text) : text;
 }
 
 // ── 素材 ──

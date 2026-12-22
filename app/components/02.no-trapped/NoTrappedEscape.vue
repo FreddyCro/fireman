@@ -11,6 +11,7 @@ import {
   ESCAPE_MIDDLE_CUES,
   ESCAPE_TRACK_VH,
   escapeCaptionBox,
+  escapeCaptionText,
   escapeDeviceOf,
   escapePresence,
   escapeScene,
@@ -70,7 +71,7 @@ const captionStyle = (cue: EscapeCue, p: number) => {
           }"
           :style="captionStyle(cue, progress)"
         >
-          {{ str[cue] }}
+          {{ escapeCaptionText(device, lang, cue, str[cue]) }}
         </p>
       </template>
     </PaperStage>

@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import en from '../app/locales/en/section-no-trapped.json';
 import zh from '../app/locales/zh/section-no-trapped.json';
 import {
   ESCAPE_CAPTION_PAD,
@@ -11,6 +12,7 @@ import {
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
   escapeCaptionBox,
+  escapeCaptionText,
   escapeDeviceOf,
   escapeScene,
   type EscapeCue,
@@ -356,6 +358,31 @@ describe('escape 字幕位置', () => {
     });
     expect(escapeCaptionBox('pad', 'en', 'corridor')).toBeUndefined();
     expect(escapeCaptionBox('mob', 'zh', 'fire')).toBeUndefined();
+  });
+
+  // 使用者決定（1222）：英文走廊、關門只有 PC 照稿一句一行手動斷行，Pad／Mob 與中文維持自動換行
+  it('PC 英文走廊、關門照稿手動斷行；其他載具、中文、其他段落不斷行', () => {
+    expect(escapeCaptionText('pc', 'en', 'corridor', en.escape.corridor).split('\n')).toEqual([
+      'As we moved through the building,',
+      'we checked for hazards along the way.',
+      'I opened the door to one room…',
+    ]);
+    expect(escapeCaptionText('pc', 'en', 'closeDoor', en.escape.closeDoor).split('\n')).toEqual([
+      'I closed the door and told the colleague',
+      'beside me, ‘We shouldn’t stay here.',
+      'Let’s keep moving.’',
+    ]);
+    for (const d of ['pad', 'mob'] as EscapeDevice[]) {
+      for (const c of ['corridor', 'closeDoor'] as const) {
+        expect(escapeCaptionText(d, 'en', c, en.escape[c]), `${d} ${c}`).toBe(en.escape[c]);
+      }
+    }
+    for (const c of ESCAPE_CUES) {
+      expect(escapeCaptionText('pc', 'zh', c, zh.escape[c]), `zh ${c}`).toBe(zh.escape[c]);
+      if (c !== 'corridor' && c !== 'closeDoor') {
+        expect(escapeCaptionText('pc', 'en', c, en.escape[c]), `en ${c}`).toBe(en.escape[c]);
+      }
+    }
   });
 
   it('Mob 爆炸字幕垂直置中', () => {
