@@ -96,8 +96,8 @@
   // 位置：PC、Pad 由元件依稿給 left／top／width（ESCAPE_CAPTION_PC／ESCAPE_CAPTION_PAD）；Mob 由元件給字底
   // （Figma MOB 6-1 框頂 50＋兩行 ＝ 設計 y 130，跟著滿版的圖縮放，1223 #136「某些尺寸載具會壓圖」），這裡的 7% 只是預設
   // 字級：設計師回饋 1223 #35「逃跑字體加粗放大」（All 載具／中&英），照「建議調整後」的標註：
-  // #000、semi bold、字距 5%；PC/PAD 32/54、MOB 24/40。英文只有 PC 稿，量起來 24px、行高約 40（比中文小），
-  // Pad 英文沒稿，比照 PC 英文（24/40 設計 px）
+  // #000、semi bold、字距 5%；PC/PAD 32/54、MOB 24/40。中英文同一套：英文 PC 稿量起來只有 24/40，
+  // 1223 使用者決定照標註（32/54），不照英文稿
   &__caption--center {
     top: 7%;
     text-align: center;
@@ -106,22 +106,12 @@
     font-size: 32px;
     line-height: 54px;
     letter-spacing: 0.05em;
-
-    &:lang(en) {
-      font-size: 24px;
-      line-height: 40px;
-    }
   }
 
   // Pad 跟其他字幕一樣跟著設計畫布縮放（768 寬的設計 px）
   &--pad &__caption--center {
     font-size: calc(32 / 768 * 100cqw);
     line-height: calc(54 / 32 * 1em);
-
-    &:lang(en) {
-      font-size: calc(24 / 768 * 100cqw);
-      line-height: calc(40 / 24 * 1em);
-    }
   }
 
   // Mob 中英文都 24/40。逃跑字只有兩行、在白底上方，不需要英文依畫面高度縮行高（上面 --mob :lang(en) 的規則），

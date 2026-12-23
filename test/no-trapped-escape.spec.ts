@@ -425,10 +425,11 @@ describe('escape 字幕位置', () => {
 
   // 設計師回饋 1223 #35「逃跑字體加粗放大」：Figma「建議調整後」（中英文｜超哥故事）逃跑 6-1 的稿與標註
   // （PC/PAD 32/54、MOB 24/40，semi bold，字距 5%）。字變大，框位置照稿重量：
-  // PC 中文第一行中心約 y 101（32/54 → 框頂 74），PC 英文稿 24px、第一行基線約 y 142（→ 框頂 113）；Pad 中文第一行中心約 y 131（→ 框頂 104）
+  // PC 中文第一行中心約 y 101（32/54 → 框頂 74）；英文照標註也是 32/54、同樣兩行，框頂同中文（1223 使用者決定）；
+  // Pad 中文第一行中心約 y 131（→ 框頂 104，中英共用）
   it('逃跑字幕水平置中（PC 中英文、Pad），框頂照 1223 稿，框寬放得下最長一行', () => {
     expect(ESCAPE_CAPTION_PC.zh.run[1]).toBe(74);
-    expect(ESCAPE_CAPTION_PC.en.run[1]).toBe(113);
+    expect(ESCAPE_CAPTION_PC.en.run[1]).toBe(74);
     for (const lang of langs) {
       const [x, , w] = ESCAPE_CAPTION_PC[lang].run;
       expect(Math.abs(x + w / 2 - 640), lang).toBeLessThanOrEqual(1);
@@ -760,24 +761,21 @@ describe('escape 逃跑字幕字級', () => {
   /** 區塊本身（不含巢狀區塊）的宣告 */
   const own = (body: string) => body.replace(/[^{};]*\{[^{}]*\}/g, '');
 
-  it('PC（預設）中文 32/54、英文 24/40，semi bold、字距 5%', () => {
+  // 1223 使用者決定：英文照標註（32/54），不照英文稿量到的 24/40 → 中英文同一套，不再有 :lang(en) 覆寫
+  it('PC（預設）中英文 32/54，semi bold、字距 5%', () => {
     const run = block(scss, '&__caption--center');
     expect(own(run)).toMatch(/font-weight:\s*600;/);
     expect(own(run)).toMatch(/font-size:\s*32px;/);
     expect(own(run)).toMatch(/line-height:\s*54px;/);
     expect(own(run)).toMatch(/letter-spacing:\s*0\.05em;/);
-    const en = block(run, '&:lang(en)');
-    expect(en).toMatch(/font-size:\s*24px;/);
-    expect(en).toMatch(/line-height:\s*40px;/);
+    expect(run).not.toContain(':lang(en)');
   });
 
-  it('Pad 跟著設計畫布縮放：中文 32/54、英文 24/40（768 寬的設計 px）', () => {
+  it('Pad 跟著設計畫布縮放：中英文 32/54（768 寬的設計 px）', () => {
     const pad = block(scss, '&--pad &__caption--center');
     expect(own(pad)).toMatch(/font-size:\s*calc\(32 \/ 768 \* 100cqw\);/);
     expect(own(pad)).toMatch(/line-height:\s*calc\(54 \/ 32 \* 1em\);/);
-    const en = block(pad, '&:lang(en)');
-    expect(en).toMatch(/font-size:\s*calc\(24 \/ 768 \* 100cqw\);/);
-    expect(en).toMatch(/line-height:\s*calc\(40 \/ 24 \* 1em\);/);
+    expect(pad).not.toContain(':lang(en)');
   });
 
   it('Mob 中英文 24/40，蓋過英文依畫面高度縮行高的規則（寫在它後面、權重一樣高）', () => {

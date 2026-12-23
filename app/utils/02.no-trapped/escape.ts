@@ -150,7 +150,8 @@ type CaptionBox = [number, number, number];
  * （走廊、關門的英文稿是照句子手動斷行，PC 照稿斷行，見 ESCAPE_PC_BREAKS_EN；Pad／Mob 自動換行）。
  * 火燒工廠中文、爆炸中文沿用原本的分鏡位置。
  * 逃跑（中英文置中，見 ESCAPE_CENTER_CUES）：設計師回饋 1223 #35「逃跑字體加粗放大」，字級見 NoTrappedEscape.scss。
- * 框頂照「建議調整後」6-1 的稿：中文 32/54 第一行中心約 y 101 → 74；英文稿 24/40、第一行基線約 y 142 → 113（英文比中文低）。
+ * 框頂照「建議調整後」6-1 的稿：中文 32/54 第一行中心約 y 101 → 74；英文照標註也用 32/54（1223 使用者決定，
+ * 英文稿量起來 24/40），一樣兩行，框頂同中文 74。
  * 框寬 560 置中（x 360～920），放得下中文最長一行（32px、字距 5%，「然後連滾帶爬逃出來......」約 372）。
  */
 export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>> = {
@@ -174,7 +175,7 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     labels: [136, 163, 444],
     closeDoor: [136, 163, 400],
     explosion: [373, 280, 540],
-    run: [360, 113, 560],
+    run: [360, 74, 560],
     burn: [403, 78, 490],
   },
 };
