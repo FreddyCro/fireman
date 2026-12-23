@@ -534,6 +534,18 @@ describe('PaperScene 影片 poster（影片還沒第一格）', () => {
     expect(a.calls).toEqual([]);
   });
 
+  it('還在載（pending、還沒逾時）不算 missing：只有真的載不到（逾時、被擋）才放替代內容（1223 Pad 快捲到標題時跳出文字）', () => {
+    const s = new PaperScene(
+      { design: { w: 100, h: 200 }, background: [{ p: 0, color: '#000' }], elements: [{ ...el, sprite: { ...el.sprite, poster: undefined } }] },
+      new Map(),
+    );
+    s.pending.add('v.mp4');
+    s.update({ progress: 0, scrollPx: 0, dtMs: 16 });
+    expect(s.missingVideos()).toBe('');
+    s.pending.delete('v.mp4');
+    expect(s.missingVideos()).toBe('v');
+  });
+
   it('還沒載到（strips 裡沒有）時 poster 照樣畫', () => {
     const poster = { source: {} as CanvasImageSource, pixelRatio: 1 };
     const s = new PaperScene({ design: { w: 100, h: 200 }, background: [{ p: 0, color: '#000' }], elements: [el] }, new Map(), new Map([['v.mp4', poster]]));

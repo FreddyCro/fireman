@@ -9,6 +9,7 @@ import {
   RVFC_STALE_MS,
   scrubFraction,
   setPlayIntent,
+  suspendVideo,
   syncVideo,
   trackPresentedFrames,
   tryPlay,
@@ -367,6 +368,32 @@ describe('videoDrawable', () => {
   it('readyState ≥ 2（HAVE_CURRENT_DATA）才能畫；只有 metadata 不算', () => {
     expect(videoDrawable({ readyState: 1 } as HTMLVideoElement)).toBe(false);
     expect(videoDrawable({ readyState: 2 } as HTMLVideoElement)).toBe(true);
+  });
+
+  it('已經有過畫面的影片 seek 中（readyState 暫時掉到 1）仍算能畫：元素留著上一格（1223 Pad 標題 scrub 時跳出文字標題）', () => {
+    const v = { readyState: 4, seeking: false } as { readyState: number; seeking: boolean };
+    expect(videoDrawable(v as HTMLVideoElement)).toBe(true);
+    v.readyState = 1;
+    v.seeking = true;
+    expect(videoDrawable(v as HTMLVideoElement)).toBe(true);
+  });
+
+  it('從來沒有畫面的影片 seek 中不算能畫', () => {
+    expect(videoDrawable({ readyState: 1, seeking: true } as HTMLVideoElement)).toBe(false);
+  });
+
+  it('suspendVideo 釋放後重新載入，seek 中不算能畫（舊畫面已丟掉）', () => {
+    const v = {
+      readyState: 4,
+      seeking: false,
+      pause() {},
+      removeAttribute() {},
+      load() {},
+    } as unknown as HTMLVideoElement & { readyState: number; seeking: boolean };
+    expect(videoDrawable(v)).toBe(true);
+    suspendVideo(v);
+    Object.assign(v, { readyState: 1, seeking: true });
+    expect(videoDrawable(v)).toBe(false);
   });
 });
 

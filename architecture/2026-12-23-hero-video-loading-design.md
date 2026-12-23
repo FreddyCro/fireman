@@ -15,7 +15,8 @@ hero 設定 `app/utils/01.hero/scene.ts`，標題替代文字 `app/components/01
 |---|---|---|
 | 等第一格有上限 | `waitVideoReady`：`loadeddata`、`canplay` 且 `readyState ≥ 2` 才算；`loadedmetadata` 不算（iOS 第一格還沒解碼，drawImage 是黑的）。逾時、錯誤都 resolve，影片照樣交給場景、在背景繼續載 | `VIDEO_READY_TIMEOUT_MS` 3500 |
 | 沒有第一格時畫 poster | `SpriteConfig.poster { src, rect }`：影片 `readyState < 2`（載入中、逾時、被擋、暫時釋放）就畫這張圖，影片到了下一幀自動改畫影片 | hero 4-x：`C4_POSTER`、`C4_POSTER_RECT` |
-| 標題沒到 | 沒有 poster 的影片畫不出來時，`PaperScene.missingVideos()` 列出它；hero 的標題改顯示文字（h1 加 `sec-hero__title--fallback`），粉末化區間跟著捲動淡出 | `Hero.vue titleFallback` |
+| 標題沒到 | 沒有 poster 的影片畫不出來時，`PaperScene.missingVideos()` 列出它；hero 的標題改顯示文字（h1 加 `sec-hero__title--fallback`），粉末化區間跟著捲動淡出。**還在載（`pending`）的不算**，只有逾時、錯誤後還沒有第一格才算（1223 修正：Pad 快捲到標題時影片還在下載，就跳出文字） | `Hero.vue titleFallback` |
+| seek 中仍算有畫面 | `videoDrawable`：已經有過畫面（readyState ≥ 2）的影片 seek 中 readyState 會暫時掉到 1，但元素留著上一格，照樣畫。`suspendVideo` 丟掉緩衝時清掉這個記號（1223 修正：標題 scrub 每次 seek 都被當成沒畫面，Pad 上一直跳出文字標題；4-x、3-6v 也會在 seek 時閃 poster／靜態圖） | `video.ts hadFrame` |
 | 3-6v | 不加 poster：下面本來就墊著 3-6 靜態圖（`hideAt: V1`） | — |
 | Loading 不等影片 | Loading 只等 `priority`／`gate` 的圖（hero：1-1～1-3），影片與後面的插畫都在背景載 | `loadingGate`、`SpriteConfig.gate` |
 | 影片掛進 DOM | 固定在左上角、1×1px、`opacity: 0.01` 的容器（不能 `display:none`／`visibility:hidden`／不在 DOM，WebKit 會當看不見） | `assets.ts videoHost` |

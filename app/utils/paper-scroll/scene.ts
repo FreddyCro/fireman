@@ -478,14 +478,16 @@ export class PaperScene {
 
   /**
    * 看得到、是影片、但現在什麼都畫不出來（沒有第一格也沒有 poster）的元素 id，以逗號串起來；沒有就是空字串。
-   * 給頁面放替代內容（例：標題影片沒到時 Hero.vue 顯示文字標題）
+   * 給頁面放替代內容（例：標題影片被擋時 Hero.vue 顯示文字標題）。
+   * 還在載（pending：排隊中、或 loadVideo 還沒等到第一格也還沒逾時）的不算：正常載入中只是晚一點出現，
+   * 不跳替代內容；逾時或錯誤（iOS 低耗電擋自動播放等）才算
    */
   missingVideos(): string {
     let key = '';
     for (const rt of this.runtimes) {
       const r = this.resolved.get(rt.config.id);
       if (!r || r.cfg.sprite.kind !== 'video' || r.state.opacity <= 0.001) continue;
-      if (this.sourceOf(r.cfg.sprite)) continue;
+      if (this.pending.has(r.cfg.sprite.src) || this.sourceOf(r.cfg.sprite)) continue;
       key = key ? `${key},${rt.config.id}` : rt.config.id;
     }
     return key;

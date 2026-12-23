@@ -120,6 +120,7 @@ export function releaseVideo(video: HTMLVideoElement) {
  * 拿掉 src 後 readyState 歸 0，場景改畫 poster（或墊在下面的靜態圖），載回來自動接手
  */
 export function suspendVideo(video: HTMLVideoElement) {
+  hadFrame.delete(video);
   setPlayIntent(video, false);
   video.pause();
   video.removeAttribute('src');
@@ -168,8 +169,22 @@ export function primeVideo(video: HTMLVideoElement) {
     .catch?.(() => {});
 }
 
-/** 能畫出畫面了：HAVE_CURRENT_DATA。只有 metadata（readyState 1）時 iOS 還沒解碼第一格，drawImage 是黑的或什麼都不畫 */
-export const videoDrawable = (video: HTMLVideoElement) => video.readyState >= 2;
+/** 有過畫面（readyState ≥ 2）的影片；suspendVideo 丟掉緩衝時移除 */
+const hadFrame = new WeakSet<HTMLVideoElement>();
+
+/**
+ * 能畫出畫面了：HAVE_CURRENT_DATA。只有 metadata（readyState 1）時 iOS 還沒解碼第一格，drawImage 是黑的或什麼都不畫。
+ * 例外：已經有過畫面的影片 seek 中 readyState 會暫時掉到 1，但元素留著上一格、drawImage 照樣畫得出來，仍算能畫。
+ * 不然 scrub 中的影片（標題粉末化、3-6v、4-x 推進）每次 seek 都被當成「沒畫面」：改畫 poster／墊底的靜態圖，
+ * 標題還會跳出文字替代（1223 Pad 實測）
+ */
+export const videoDrawable = (video: HTMLVideoElement) => {
+  if (video.readyState >= 2) {
+    hadFrame.add(video);
+    return true;
+  }
+  return video.seeking === true && hadFrame.has(video);
+};
 
 /**
  * 已呈現的影格數（requestVideoFrameCallback 的 presentedFrames）：needsDraw 用它判斷播放中的影片是不是真的換了一格
