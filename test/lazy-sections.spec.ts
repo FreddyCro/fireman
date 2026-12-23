@@ -7,6 +7,7 @@ import {
   LAZY_SECTIONS,
   eagerSections,
   lazySectionsBefore,
+  lazySectionsThrough,
   markSectionHydrated,
   sectionHydrateOptions,
   whenSectionsHydrated,
@@ -17,13 +18,24 @@ const read = (path: string) => readFileSync(resolve(__dirname, '..', path), 'utf
 describe('pages/index.vue 的延後 hydration', () => {
   const page = read('app/pages/index.vue');
 
-  it('LAZY_SECTIONS 每一段都用 <LazyXxx :hydrate-on-visible> 並回報 hydrated', () => {
+  it('LAZY_SECTIONS 每一段都用 <LazyXxx :hydrate-on-visible>（各自的選項）並回報 hydrated', () => {
     const pascal = (id: string) => id.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
     for (const id of LAZY_SECTIONS) {
       const tag = page.match(new RegExp(`<Lazy${pascal(id)}\\b[^>]*>`))?.[0] ?? '';
-      expect(tag, id).toMatch(/:hydrate-on-visible=/);
-      expect(tag, id).toMatch(new RegExp(`@hydrated="markSectionHydrated\\('${id}'\\)"`));
+      expect(tag, id).toMatch(new RegExp(`:hydrate-on-visible="lazy\\.${id}"`));
+      expect(tag, id).toMatch(new RegExp(`@hydrated="onHydrated\\('${id}'\\)"`));
     }
+  });
+
+  it('選項在 setup 依 section 各算一次（plugin 的 eagerSections(upTo) 已經先跑）', () => {
+    expect(page).toMatch(/LAZY_SECTIONS\.map\(\(id\) => \[id, sectionHydrateOptions\(id\)\]\)/);
+  });
+
+  it('hydrate 完：記下已 hydrate，並排一次（防抖、捲動停了才跑的）ScrollTrigger.refresh', () => {
+    const handler = page.match(/function onHydrated[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(handler).toMatch(/markSectionHydrated\(id\)/);
+    // refresh(true)＝ScrollTrigger 的 safe 版：0.2 秒防抖合併、讀者正在捲動就等 scrollEnd
+    expect(handler).toMatch(/ScrollTrigger\.refresh\(true\)/);
   });
 
   it('首屏的 hero、02 不延後（開場就要動）', () => {
@@ -62,9 +74,30 @@ describe('lazy-sections', () => {
     await expect(whenSectionsHydrated()).resolves.toBeUndefined();
   });
 
-  it('sectionHydrateOptions：平常提早 LAZY_SECTION_MARGIN，eagerSections() 之後整頁都算可見', () => {
-    expect(sectionHydrateOptions().rootMargin).toBe(LAZY_SECTION_MARGIN);
+  it('lazySectionsThrough：排在前面的＋自己（自己不是延後的就只有前面的）', () => {
+    expect(lazySectionsThrough('hero')).toEqual([]);
+    expect(lazySectionsThrough('no-trapped')).toEqual([]);
+    expect(lazySectionsThrough('violation')).toEqual(['violation']);
+    expect(lazySectionsThrough('manpower')).toEqual(['violation', 'manpower']);
+    expect(lazySectionsThrough('ending')).toEqual(['violation', 'manpower', 'ending']);
+    expect(lazySectionsThrough(undefined)).toEqual([]);
+  });
+
+  // 這兩個測試共用模組狀態：先只提早到 04，再全部提早
+  it('eagerSections(upTo)：只有 upTo 和它前面的 section 一開始就 hydrate，後面的照常延後', () => {
+    for (const id of LAZY_SECTIONS) expect(sectionHydrateOptions(id).rootMargin, id).toBe(LAZY_SECTION_MARGIN);
+    eagerSections('manpower');
+    expect(sectionHydrateOptions('violation').rootMargin).toBe(EAGER_SECTION_MARGIN);
+    expect(sectionHydrateOptions('manpower').rootMargin).toBe(EAGER_SECTION_MARGIN);
+    expect(sectionHydrateOptions('ending').rootMargin).toBe(LAZY_SECTION_MARGIN);
+    // 已經提早的不會被縮回去
+    eagerSections('violation');
+    expect(sectionHydrateOptions('manpower').rootMargin).toBe(EAGER_SECTION_MARGIN);
+  });
+
+  it('sectionHydrateOptions：eagerSections() 不帶參數＝全部提早', () => {
+    expect(sectionHydrateOptions('ending').rootMargin).toBe(LAZY_SECTION_MARGIN);
     eagerSections();
-    expect(sectionHydrateOptions().rootMargin).toBe(EAGER_SECTION_MARGIN);
+    for (const id of LAZY_SECTIONS) expect(sectionHydrateOptions(id).rootMargin, id).toBe(EAGER_SECTION_MARGIN);
   });
 });

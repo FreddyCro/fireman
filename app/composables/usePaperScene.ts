@@ -6,6 +6,7 @@ import type { Ref } from 'vue';
 import { loadFrames, loadingGate, loadStrip, loadVideo } from '~/utils/paper-scroll/assets';
 import { PaperScene, type LoadedStrip, type ModeOverride } from '~/utils/paper-scroll/scene';
 import type { SequenceState } from '~/utils/paper-scroll/sequence';
+import { smoothProgress } from '~/utils/paper-scroll/smooth';
 import type { SceneConfig, SpriteConfig } from '~/utils/paper-scroll/types';
 import { supportsWebp, webpOf } from '~/utils/webp';
 import { releaseVideo } from '~/utils/paper-scroll/video';
@@ -55,9 +56,6 @@ async function runQueue<T>(items: T[], limit: number, run: (item: T) => Promise<
   await Promise.all(started);
 }
 
-/** 平滑時間常數（ms）：越小追得越快 */
-const SMOOTH_TAU = 80;
-
 export function usePaperScene(opts: UsePaperSceneOptions) {
   const target = ref(0);
   const progress = ref(0);
@@ -96,9 +94,8 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     const track = opts.track.value;
     if (!scene || !visible || !canvas || !stage || !track) return;
 
-    const k = 1 - Math.exp(-dtMs / SMOOTH_TAU);
-    const diff = target.value - progress.value;
-    progress.value = Math.abs(diff) < 1e-4 ? target.value : progress.value + diff * k;
+    // 平滑時間常數 SMOOTH_TAU 與量測來源見 utils/paper-scroll/smooth.ts（1224 由 80 改 40）
+    progress.value = smoothProgress(progress.value, target.value, dtMs);
 
     const distance = Math.max(1, track.offsetHeight - stage.offsetHeight);
     scene.update({ progress: progress.value, scrollPx: progress.value * distance, dtMs, nowMs: performance.now() });

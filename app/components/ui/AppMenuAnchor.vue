@@ -14,6 +14,7 @@
 -->
 <script setup lang="ts">
 import { lazySectionsBefore, whenSectionsHydrated } from '~/utils/lazy-sections';
+import { anchorScrollTop } from '~/utils/qa-scroll';
 import { gaClickMenu, menuTerm } from '~/utils/tracking-event';
 
 defineOptions({ name: 'NmdMenuItem' });
@@ -40,12 +41,8 @@ async function go(e: MouseEvent) {
   await nextTick();
   const el = document.getElementById(props.anchor);
   if (!el) return;
-  // pin 大標開場是透明的：data-anchor-at（跑道進度）指到大標完整顯示的位置；pin 的捲動距離 = 跑道高 − 視窗高
-  const jump = () => {
-    const at = Number(el.dataset.anchorAt ?? 0);
-    const offset = at * Math.max(0, el.offsetHeight - window.innerHeight);
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: 'instant' });
-  };
+  // 大標完整顯示的位置（data-anchor-at，見 anchorScrollTop；帶 hash 進站也用同一支）
+  const jump = () => window.scrollTo({ top: anchorScrollTop(el), behavior: 'instant' });
   jump();
 
   // 03 之後延後 hydration（utils/lazy-sections.ts）：跳過去之後，目標上方的 section 才 hydrate、高度微調，

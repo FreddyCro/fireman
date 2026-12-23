@@ -1,6 +1,15 @@
 // 中英文切換後回到同一個位置（utils/qa-scroll.ts），所有讀者預設啟用
 import { describe, expect, it } from 'vitest';
-import { captureAnchor, keyOf, resolveAnchor, type QaBox } from '../app/utils/qa-scroll';
+import {
+  captureAnchor,
+  keyOf,
+  parseAnchor,
+  reloadAnchor,
+  resolveAnchor,
+  sectionOfAnchor,
+  type QaAnchor,
+  type QaBox,
+} from '../app/utils/qa-scroll';
 
 /** 依序往下排的區塊：[key, 高度, 子區塊?, skip?] */
 type Spec = [string, number, Spec[]?, boolean?];
@@ -89,5 +98,42 @@ describe('captureAnchor／resolveAnchor', () => {
     expect(a.path).toEqual([]);
     expect(resolveAnchor(en, a)).toBeCloseTo((10 / zh.height) * en.height);
     expect(resolveAnchor(en, a)).toBeLessThan(60);
+  });
+});
+
+// 重新整理時瀏覽器只還原像素位置：上方延後 hydrate 的段落、案例區（active 放大會長高，重新整理後又收回去）
+// 高度都和離開時不同，落點會偏幾十到幾百 px。改成離開時記錄錨點（pagehide），載入後照錨點對回去。
+describe('重新整理還原位置（reloadAnchor）', () => {
+  const anchor: QaAnchor = {
+    path: [
+      { index: 1, key: 'main.main-content' },
+      { index: 3, key: 'section.sec-manpower' },
+      { index: 1, key: 'div.mp-pingtung' },
+    ],
+    ratio: 0.4,
+  };
+  const saved = JSON.stringify({ path: '/en', anchor });
+
+  it('parseAnchor：格式不對、壞掉的 JSON 都當作沒有', () => {
+    expect(parseAnchor(JSON.stringify(anchor))).toEqual(anchor);
+    expect(parseAnchor(null)).toBeNull();
+    expect(parseAnchor('{')).toBeNull();
+    expect(parseAnchor(JSON.stringify({ path: 'x', ratio: 0 }))).toBeNull();
+  });
+
+  it('只在重新整理、上一頁／下一頁回到同一頁時用；一般進站、換了頁面都不用', () => {
+    expect(reloadAnchor(saved, '/en', 'reload')).toEqual(anchor);
+    expect(reloadAnchor(saved, '/en', 'back_forward')).toEqual(anchor);
+    expect(reloadAnchor(saved, '/en', 'navigate')).toBeNull();
+    expect(reloadAnchor(saved, '/en', undefined)).toBeNull();
+    expect(reloadAnchor(saved, '/', 'reload')).toBeNull();
+    expect(reloadAnchor(null, '/en', 'reload')).toBeNull();
+    expect(reloadAnchor('not json', '/en', 'reload')).toBeNull();
+  });
+
+  it('sectionOfAnchor：路徑上的 section.sec-<id> → id（決定要先 hydrate 到哪一段）', () => {
+    expect(sectionOfAnchor(anchor)).toBe('manpower');
+    expect(sectionOfAnchor({ path: [{ index: 0, key: 'section.sec-no-trapped' }], ratio: 0 })).toBe('no-trapped');
+    expect(sectionOfAnchor({ path: [], ratio: 0 })).toBeUndefined();
   });
 });

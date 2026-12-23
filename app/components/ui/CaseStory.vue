@@ -1,8 +1,10 @@
 <!--
   案例區：跨過視窗中線的素材放大（active），情境圖依中線位置換圖。
   都在 scroll handler 裡即時量位置：active 會改變高度、推動下方素材，事先算好的 ScrollTrigger 會失準。
+  同理整塊高度變了，後面段落的 ScrollTrigger 也要重算（見 onRootResize）。
 -->
 <script setup lang="ts">
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   isMedia,
   placeFor,
@@ -165,15 +167,28 @@ const onScroll = () => {
   if (!raf) raf = requestAnimationFrame(update);
 };
 
+// 整塊的高度：active 放大（含 transition 中每一格）、hydrate 後量到 --intro-h／--lead-h，都會推動後面所有段落，
+// 後面已經建好的 ScrollTrigger（03 工廠圖表、04、05…）start／end 就差了這麼多（PC 一個案例 98～168 px）。
+// 高度一變就排 ScrollTrigger.refresh(true)：0.2 秒防抖（transition 跑完才算一次）、讀者正在捲動就等捲完；
+// 頁面沒有 ScrollTrigger pin，refresh 只重算觸發點，不改版面，畫面不會被推。第一次回報是初始高度，不算變化。
+let rootH: number | null = null;
+function onRootResize(e: ResizeObserverEntry) {
+  const h = Math.round(e.borderBoxSize[0]?.blockSize ?? e.contentRect.height);
+  if (rootH !== null && h !== rootH) ScrollTrigger.refresh(true);
+  rootH = h;
+}
+
 onMounted(() => {
   const lead = itemEls.value.find((n) => n.dataset.index === '0' && props.layout.items[0]?.kind === 'heading');
   resizeObs = new ResizeObserver((entries) => {
     for (const e of entries) {
-      if (e.target === introBox.value) introH.value = e.contentRect.height;
+      if (e.target === root.value) onRootResize(e);
+      else if (e.target === introBox.value) introH.value = e.contentRect.height;
       else leadH.value = e.borderBoxSize[0]?.blockSize ?? 0;
     }
     onScroll();
   });
+  if (root.value) resizeObs.observe(root.value);
   if (introBox.value) resizeObs.observe(introBox.value);
   if (lead) resizeObs.observe(lead);
   addEventListener('scroll', onScroll, { passive: true });

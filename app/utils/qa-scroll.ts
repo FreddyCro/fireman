@@ -78,6 +78,61 @@ export function keyOf(tag: string, className: string): string {
   return first ? `${tag.toLowerCase()}.${first}` : tag.toLowerCase();
 }
 
+const isAnchor = (a: unknown): a is QaAnchor =>
+  !!a && Array.isArray((a as QaAnchor).path) && typeof (a as QaAnchor).ratio === 'number';
+
+/** sessionStorage 讀出的錨點；格式不對就當作沒有 */
+export function parseAnchor(raw: string | null): QaAnchor | null {
+  if (!raw) return null;
+  try {
+    const a: unknown = JSON.parse(raw);
+    return isAnchor(a) ? a : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── 重新整理還原位置 ──
+// 瀏覽器只還原像素位置，但重新整理後的版面和離開時不同：上方延後 hydrate 的段落還沒套用 mounted 的調整（Safari 沒有
+// 捲動錨定，hydrate 時整頁被推）、案例區 active 放大長高的素材重新整理後又收回去。實測落點偏 58～550 px。
+// 改成離開時（pagehide）記下錨點，重新整理、上一頁／下一頁回到同一頁時照錨點對回去（plugins/qa-scroll.client.ts）。
+export const RELOAD_STORAGE_KEY = 'fireman:reload-scroll';
+
+/** pagehide 存的內容：錨點＋當時的 pathname（只還原到同一頁） */
+export interface SavedScroll {
+  path: string;
+  anchor: QaAnchor;
+}
+
+/** 這次載入要不要照存下來的錨點還原：只有 reload、back_forward 且是同一頁 */
+export function reloadAnchor(raw: string | null, path: string, navType: string | undefined): QaAnchor | null {
+  if (navType !== 'reload' && navType !== 'back_forward') return null;
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as Partial<SavedScroll> | null;
+    return saved?.path === path && isAnchor(saved.anchor) ? saved.anchor : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 錨點落在哪個 section：路徑上的 section.sec-<id>（section 的 class 與 id 同名，見 CLAUDE.md 元件目錄） */
+export function sectionOfAnchor(anchor: QaAnchor): string | undefined {
+  const prefix = 'section.sec-';
+  return anchor.path.find((s) => s.key.startsWith(prefix))?.key.slice(prefix.length);
+}
+
+/**
+ * 跳到元素時的捲動位置（漢堡選單章節、帶 hash 進站共用）。
+ * pin 大標開場是透明的：data-anchor-at（跑道進度）指到大標完整顯示的位置；pin 的捲動距離 = 跑道高 − 視窗高。
+ * 沒有 data-anchor-at 的元素（例如 section）就是元素頂端，跟瀏覽器原生的 hash 捲動一樣。
+ */
+export function anchorScrollTop(el: HTMLElement): number {
+  const at = Number(el.dataset.anchorAt ?? 0);
+  const offset = at * Math.max(0, el.offsetHeight - window.innerHeight);
+  return el.getBoundingClientRect().top + window.scrollY + offset;
+}
+
 /** DOM 元素 → QaBox（視窗座標，子節點用到才量） */
 export function domBox(el: Element): QaBox {
   const r = el.getBoundingClientRect();

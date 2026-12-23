@@ -6,7 +6,12 @@
 //   不會看到「沒 hydrate 的原始 HTML」閃一下（例如圖表還是 SSR 的 pc 尺寸）。
 // - mounted 才量的版面調整（圖表 pin 後的 tail、拼貼的 --gear-c…）會讓該 section 高度差幾十到兩百 px；
 //   正常往下讀時它們在視窗下方發生，讀者看不到。
-// - 換語言還原進度（plugins/qa-scroll.client.ts）要照「最終版面」對位置：有錨點時改成一開始全部 hydrate（eagerSections），
+// - section 的 ScrollTrigger 在 hydrate 時才建，單獨建立的觸發點是「照當下捲動位置」量的：讀者已經在 section 裡面
+//   （帶 hash、重新整理、程式跳過來）時，sticky 舞台、縮放中的拼貼會讓量到的位置偏掉（05 照片 PC 約 1000 px）；
+//   hydrate 後的版面調整也不會回頭改已經建好的觸發點。所以 hydrate 完（pages/index.vue onHydrated）
+//   排一次 ScrollTrigger.refresh(true)：整頁捲回頂端量、0.2 秒防抖合併、讀者正在捲動就等捲完。
+// - 換語言還原進度、重新整理還原位置、帶 hash 進站（plugins/qa-scroll.client.ts）要照「最終版面」對位置：
+//   換語言時一開始全部 hydrate（eagerSections()）；重新整理、hash 只提早到目標那一段（eagerSections(upTo)），
 //   並等它們都 hydrate 完（whenSectionsHydrated）才捲，跟延後 hydration 之前的行為一樣。
 // - 漢堡選單跳章節（ui/AppMenuAnchor.vue）：跳到 04 大標時，上方的 03 這時才 hydrate、高度會變（pad 上約 300 px）。
 //   Chrome 的捲動錨定會自己補，Safari 不一定；所以跳完等目標上方的 section hydrate 完（lazySectionsBefore）再對一次。
@@ -22,13 +27,17 @@ export const LAZY_SECTION_MARGIN = '500% 0px';
 /** 一開始就全部 hydrate：rootMargin 大到整頁都算在視窗內 */
 export const EAGER_SECTION_MARGIN = '1000000px 0px';
 
-let eager = false;
+/** LAZY_SECTIONS 的 index：這個（含）以前的 section 一開始就 hydrate；-1＝都延後 */
+let eagerUntil = -1;
 const hydrated = new Set<LazySection>();
 let waiters: Array<() => boolean> = [];
 
-/** 要在 pages/index.vue setup 之前呼叫（plugin 階段）：這次載入不延後，全部一開始就 hydrate */
-export function eagerSections() {
-  eager = true;
+/**
+ * 要在 pages/index.vue setup 之前呼叫（plugin 階段）：upTo（含）以前的 section 這次載入不延後，一開始就 hydrate；
+ * 不帶參數＝全部。只會往後延伸，不會縮回去。
+ */
+export function eagerSections(upTo: LazySection = LAZY_SECTIONS[LAZY_SECTIONS.length - 1]!) {
+  eagerUntil = Math.max(eagerUntil, LAZY_SECTIONS.indexOf(upTo));
 }
 
 /**
@@ -47,7 +56,8 @@ function documentRoot(): Document | undefined {
 }
 
 /** 給 <LazyXxx :hydrate-on-visible> 的 IntersectionObserver 選項 */
-export function sectionHydrateOptions(): IntersectionObserverInit {
+export function sectionHydrateOptions(id: LazySection): IntersectionObserverInit {
+  const eager = LAZY_SECTIONS.indexOf(id) <= eagerUntil;
   return { root: documentRoot(), rootMargin: eager ? EAGER_SECTION_MARGIN : LAZY_SECTION_MARGIN };
 }
 
@@ -74,4 +84,10 @@ export function lazySectionsBefore(id: string | undefined): LazySection[] {
   const order: readonly string[] = ['hero', 'no-trapped', ...LAZY_SECTIONS];
   const i = id ? order.indexOf(id) : -1;
   return i < 0 ? [] : LAZY_SECTIONS.filter((s) => order.indexOf(s) < i);
+}
+
+/** lazySectionsBefore ＋ section 自己（自己是延後 hydration 的才算） */
+export function lazySectionsThrough(id: string | undefined): LazySection[] {
+  const before = lazySectionsBefore(id);
+  return (LAZY_SECTIONS as readonly string[]).includes(id ?? '') ? [...before, id as LazySection] : before;
 }
