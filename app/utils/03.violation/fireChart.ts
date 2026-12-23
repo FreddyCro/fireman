@@ -8,6 +8,7 @@
 //   mob 6：長條圖比畫面寬，長到右緣之後整張圖（座標軸、年份）跟著往左平移，標題、圖例（#133）、資料來源不動
 // 三個斷點共用同一套點陣、長條尺寸與時間軸，只有擺放位置不同（LAYOUTS）。座標都是該斷點的設計 px。
 
+import { gridDot, gridPitch } from '../chart-grid';
 import { ORANGE } from '../constants';
 import { SCROLL_TIMING } from '../scroll-timing';
 
@@ -82,9 +83,17 @@ export const LAYOUTS: Record<LayoutId, FireChartLayout> = {
 
 export const LABEL_GAP = 20;
 
-/** 點陣：點 2.06、欄距 ≈3.02（一列 50 點剛好寬 150）、列距 2.867 */
-export const DOT = { size: 2.06, pitchX: (150 - 2.06) / 49, pitchY: 2.867, cols: 50 };
-export const GROUP_W = (DOT.cols - 1) * DOT.pitchX + DOT.size; // 150
+/**
+ * 點陣：點 2.06、點距 ≈3.02（一列 50 點剛好寬 150）。上下也用同一個點距
+ * （1223 設計回饋「上下左右都等距」；原本列距 2.867）。實際畫的時候點距再換成整數裝置像素（dotGrid）。
+ */
+export const DOT = { size: 2.06, pitch: (150 - 2.06) / 49, cols: 50 };
+export const GROUP_W = (DOT.cols - 1) * DOT.pitch + DOT.size; // 150
+/**
+ * 整數像素的點距最多比理想點距大幾倍：點陣往上長，近 10 年工廠 87 排超過就會壓到上面的年份
+ * （點陣底線到年份底約 279，87 排 × 3.02 ≈ 262，留 5%）
+ */
+const DOT_MAX_GROW = 1.05;
 
 /** 標籤中心 */
 export const labelX = (L: FireChartLayout, id: SeriesId) => L.groupX[id] + GROUP_W / 2;
@@ -97,8 +106,35 @@ export const labelX = (L: FireChartLayout, id: SeriesId) => L.groupX[id] + GROUP
 export function dotAt(L: FireChartLayout, i: number, id: SeriesId) {
   const row = Math.floor(i / DOT.cols);
   const col = i % DOT.cols;
-  return { x: L.groupX[id] + col * DOT.pitchX, y: L.dotsBottom - DOT.size - row * DOT.pitchY };
+  return { x: L.groupX[id] + col * DOT.pitch, y: L.dotsBottom - DOT.size - row * DOT.pitch };
 }
+
+/**
+ * 點陣的整數像素格子（單位都是裝置像素；px = 一個裝置像素等於幾個設計 px）。
+ * #131（1223 設計回饋「上下左右都等距、有摩爾紋」）：點距 3.02 ÷ px 通常不是整數，原本逐顆四捨五入，
+ * 間距 4、5px 混在一起（dpr 1.5）。改成點距先取整數（gridPitch）、左右上下同一個值，
+ * 每顆點都是「原點 + 第幾欄／排 × 點距」。整組寬度因此跟稿差一點，所以以標籤中心水平置中、底邊貼齊點陣底線。
+ * pitch：點距；n：點的邊長；left：第 0 欄左緣；bottom：第 0 排下緣。
+ */
+export interface DotGrid {
+  pitch: number;
+  n: number;
+  left: number;
+  bottom: number;
+}
+
+export function dotGrid(L: FireChartLayout, id: SeriesId, px: number): DotGrid {
+  const pitch = gridPitch(DOT.pitch / px, DOT_MAX_GROW);
+  const n = gridDot(pitch, DOT.size / DOT.pitch);
+  const w = (DOT.cols - 1) * pitch + n;
+  return { pitch, n, left: Math.round(labelX(L, id) / px - w / 2), bottom: Math.round(L.dotsBottom / px) };
+}
+
+/** 第 i 點的左上角（裝置像素），排法同 dotAt */
+export const dotGridAt = (g: DotGrid, i: number) => ({
+  x: g.left + (i % DOT.cols) * g.pitch,
+  y: g.bottom - g.n - Math.floor(i / DOT.cols) * g.pitch,
+});
 
 /**
  * 設計稿 4、5 的圖表，座標相對 (chart.x, chart.top)＝圖例頂、圖表左緣；寬 620。
@@ -233,10 +269,8 @@ export function shownAt(id: SeriesId, s: FireChartState) {
 }
 
 // ── 畫（Canvas，設計 px）──
-/** px：一個裝置像素等於幾個設計 px。點對齊整數像素，避免反鋸齒糊成一片 */
+/** px：一個裝置像素等於幾個設計 px。點照整數像素格子畫（dotGrid），間距才會一樣、不會糊 */
 export function drawFireChart(ctx: CanvasRenderingContext2D, L: FireChartLayout, s: FireChartState, px = 1) {
-  const snap = (v: number) => Math.round(v / px) * px;
-  const size = Math.max(1, Math.round(DOT.size / px)) * px;
   const ax = smooth(clamp01(s.align / 0.5));
   const ay = smooth(clamp01((s.align - 0.5) / 0.5));
   const chartX = L.chart.x - chartPan(L, s.bars);
@@ -245,24 +279,26 @@ export function drawFireChart(ctx: CanvasRenderingContext2D, L: FireChartLayout,
 
   for (const id of SERIES) {
     ctx.fillStyle = COLOR[id];
+    const g = dotGrid(L, id, px);
+    const size = g.n * px;
     // 點陣（左下那一顆在放大前也照點陣畫）
     const shown = shownAt(id, s);
     const from = s.enlarge > 0 ? 1 : 0;
     if (shown > from) {
       ctx.beginPath();
       for (let i = from; i < shown; i++) {
-        const d = dotAt(L, i, id);
-        ctx.rect(snap(d.x), snap(d.y), size, size);
+        const d = dotGridAt(g, i);
+        ctx.rect(d.x * px, d.y * px, size, size);
       }
       ctx.fill();
     }
-    // 主角方塊：以左下角為準放大 → 移到第一根長條底部
+    // 主角方塊：以左下角為準（格子上實際畫的那顆）放大 → 移到第一根長條底部
     if (s.enlarge > 0 && heroFade > 0) {
-      const x0 = L.groupX[id];
-      const y0 = L.dotsBottom;
+      const x0 = g.left * px;
+      const y0 = g.bottom * px;
       const x1 = chartX + barX(id, 0);
       const y1 = L.chart.top + CHART.base;
-      const side = lerp(DOT.size, HERO, smooth(s.enlarge));
+      const side = lerp(size, HERO, smooth(s.enlarge));
       ctx.globalAlpha = heroFade;
       ctx.fillRect(lerp(x0, x1, ax), lerp(y0, y1, ay) - side, side, side);
       ctx.globalAlpha = 1;

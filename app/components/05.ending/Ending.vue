@@ -14,8 +14,10 @@ import {
   LAYOUTS,
   PHOTOS,
   SUPPORT_REVEAL,
+  supportRevealDelays,
   type Breakpoint,
 } from '~/utils/05.ending/collage';
+import { createRevealGate } from '~/utils/05.ending/reveal-gate';
 import { TABLET_BREAKPOINTS } from '~/utils/constants';
 import { getDeviceTypeByResolution } from '~/utils/get-device';
 import { lineRootMargin, SCROLL_TIMING } from '~/utils/scroll-timing';
@@ -83,15 +85,32 @@ const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.foc
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
-/** 導購文字依序淡入的時間（見 SUPPORT_REVEAL） */
+/** 導購文字依序淡入的時間（見 SUPPORT_REVEAL；彼此重疊，不等上一項淡完） */
+const revealDelays = supportRevealDelays();
 const supportStyle = {
   '--reveal-fade': `${SUPPORT_REVEAL.fadeMs}ms`,
-  '--reveal-d1': `${SUPPORT_REVEAL.textDelayMs}ms`,
-  '--reveal-d2': `${SUPPORT_REVEAL.textDelayMs + SUPPORT_REVEAL.staggerMs}ms`,
-  '--reveal-d3': `${SUPPORT_REVEAL.textDelayMs + SUPPORT_REVEAL.staggerMs * 2}ms`,
+  '--reveal-d1': `${revealDelays.title}ms`,
+  '--reveal-d2': `${revealDelays.body}ms`,
+  '--reveal-d3': `${revealDelays.cta}ms`,
 };
+/** 文字開始依時間差淡入：火球影片真的開始播（或逾時）才成立，見 reveal-gate.ts */
+const textShown = ref(false);
+const revealGate = createRevealGate({
+  timeoutMs: revealDelays.fallbackStartMs,
+  onReveal: () => {
+    textShown.value = true;
+  },
+});
 watch(finaleSupport, (v) => {
   if (v) gaSectionViewOnce('ending_support');
+  if (!v) {
+    // 離開導購：文字直接淡掉，作廢還沒放行的這次點火
+    revealGate.reset();
+    textShown.value = false;
+  } else if (!fireMotion) {
+    // 減少動態（不播影片）：文字隨導購直接出現
+    textShown.value = true;
+  }
   playFire(v);
 });
 let finaleSt: ScrollTrigger | null = null;
@@ -110,8 +129,13 @@ function playFire(show: boolean) {
   const v = fireVideo.value;
   if (!v || !fireMotion) return;
   if (show) {
+    const token = revealGate.arm();
     v.currentTime = 0;
-    void v.play().catch(() => {});
+    // play() 成功＝影片真的開始播，文字的時間差從這裡算；失敗或一直沒開始就等 revealGate 逾時
+    void v
+      .play()
+      .then(() => revealGate.started(token))
+      .catch(() => {});
   } else {
     v.pause();
     v.currentTime = 0;
@@ -124,7 +148,10 @@ const onFireEnded = () => {
   void v.play().catch(() => {});
 };
 
-onBeforeUnmount(() => fireIo?.disconnect());
+onBeforeUnmount(() => {
+  fireIo?.disconnect();
+  revealGate.reset();
+});
 
 onMounted(() => {
   gsap.registerPlugin(ScrollTrigger);
@@ -238,7 +265,7 @@ onBeforeUnmount(() => {
   <section id="ending" ref="root" class="sec-ending">
     <div ref="heroSpacer" class="sec-ending__hero" aria-hidden="true" />
 
-    <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport }" :style="trackStyle">
+    <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport, 'sec-ending__track--text': finaleSupport && textShown }" :style="trackStyle">
       <div ref="collage" class="sec-ending__collage">
         <figure ref="hero" class="sec-ending__photo sec-ending__photo--hero" :style="heroStyle">
           <!-- heroImg 要拿 <img> 做 GSAP，所以手寫 <picture>（同 UImg：webp 優先，原格式 fallback） -->

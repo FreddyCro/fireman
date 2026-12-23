@@ -41,15 +41,34 @@ export const FIRE_LOOP = { src: '/img/ending/fire-loop', w: 302, h: 406, loopFro
  * 導購依序出現（設計師回饋 1217「火球提早露餡了，先火球出現再依序出現文字標題、內文、訂閱按鈕（設定時間差）」）：
  * 點火（影片從第 0 格播，第 0 格全黑）後，標題、內文、訂閱按鈕依時間差淡入。依時間、不綁捲動：停在導購也一定會出現。
  * 影片 0.25 秒冒出火星、約 1 秒火球成形（loopFrom 1.29 秒開始循環）
+ *
+ * 1223 第 59 列「目前時間拖太長，不用等全部出現完才出現下一個」：順序不變，改成重疊——
+ * 標題在火球成形途中（火星冒出後）就開始，內文、按鈕在上一項淡入約 4 成時接著開始。
+ * 點火到按鈕完整出現 2.4 秒 → 1.55 秒（改前：標題 1.0 秒、內文 1.4 秒、按鈕 1.8 秒開始）
+ *
+ * 時間差從火球影片「真的開始播」算起（play() 成功），不是從點火（叫 play）算起：網路慢時影片晚到，
+ * 文字也跟著晚，不會比火球先出現。影片一直沒開始就在 fallbackStartMs 後照樣開始算，標題最晚 maxTitleMs 出現（見 reveal-gate.ts）。
+ * 減少動態時不播影片，文字隨導購直接出現。
  */
 export const SUPPORT_REVEAL = {
-  /** 點火後多久開始淡入標題（ms） */
-  textDelayMs: 1000,
-  /** 標題 → 內文 → 訂閱按鈕之間的時間差（ms） */
-  staggerMs: 400,
+  /** 影片開始播後多久開始淡入標題（ms） */
+  textDelayMs: 450,
+  /** 標題 → 內文 → 訂閱按鈕之間的時間差（ms）；小於 fadeMs 的一半＝上一項還在淡入時下一項就開始 */
+  staggerMs: 250,
   /** 每一項淡入的長度（ms） */
   fadeMs: 600,
+  /** 影片一直沒開始播時，點火後最晚多久出現標題（ms） */
+  maxTitleMs: 1200,
 };
+
+/** 開始播後各項開始淡入的時間、按鈕完整出現的時間，與影片沒開始時的逾時（點火後，ms） */
+export function supportRevealDelays() {
+  const { textDelayMs, staggerMs, fadeMs, maxTitleMs } = SUPPORT_REVEAL;
+  const title = textDelayMs;
+  const body = title + staggerMs;
+  const cta = body + staggerMs;
+  return { title, body, cta, total: cta + fadeMs, fallbackStartMs: maxTitleMs - title };
+}
 
 export interface CollagePhoto {
   id: string;

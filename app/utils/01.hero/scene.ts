@@ -174,16 +174,18 @@ const T3 = T1 + 400;
 const ROLL_IN = T1 + 80;
 /**
  * 標題段長度（vh），從 T3 算起：停格（第一格）→ 粉末化 scrub → 結尾到跑道結束。
- * 1217 為 160／155／10（共 325）；1218 設計師要整段 450，依原比例分配成 222／214／14
+ * 1217 為 160／155／10（共 325）；1218 設計師要整段 450，依原比例分配成 222／214／14。
+ * 1223 標題時間保底（見 TITLE_AFTER_C4、HERO_TITLE_DISSOLVE_MIN_S）：捲得快時粉末化會落後捲動位置最多約 1.5 秒，
+ * 結尾 14 → 100vh，影片追完前舞台不會馬上被捲走（舞台要再捲 100vh 才完全離開畫面）
  */
 const TITLE_HOLD = 222;
 const TITLE_SCRUB_LEN = 214;
-const TITLE_TAIL = 14;
+const TITLE_TAIL = 100;
 
 /**
  * 跑道長度（vh）；捲動距離 = 跑道 − 一個畫面（舞台 100lvh）。由時間軸推出來，調 HERO_FAST 會跟著變。
  * 設計師回饋（1203）刪掉 4-3 後的教訓文字卡，跑道少 200vh；（1217）C1～C2 加快 1.5 倍、標題動態往後挪 100vh，2290 → 2180；
- * （1218）標題段 325 → 450vh，2305；（1222 #124）C1～C3 靜態圖改 2 倍速，2305 → 1878
+ * （1218）標題段 325 → 450vh，2305；（1222 #124）C1～C3 靜態圖改 2 倍速，2305 → 1878；（1223）標題結尾 14 → 100vh，1878 → 1964
  */
 export const HERO_TRACK_VH = T3 + TITLE_HOLD + TITLE_SCRUB_LEN + TITLE_TAIL + 100;
 const DIST = HERO_TRACK_VH - 100;
@@ -194,14 +196,34 @@ const DIST = HERO_TRACK_VH - 100;
  */
 const C4_3_FIRE_OUT_S = 4.55;
 /**
+ * 4-3 回光返照前的起點（秒）：第 96 格（0 起算）。三載具關鍵幀位置不同，seek 過去要從前一個關鍵幀解碼起
+ * （pc 3.54、pad 3.83、mob 3.875 秒，最多 11 格）。逐格看（見 C4_3_FIRE_OUT_S）4.0 秒剩殘火、
+ * 4.083～4.125 秒全黑、4.167 秒起回光返照——從殘火接過去，不會從大火直接跳到全黑再冒火。用在 C4_3_PUSH_RATE.tail
+ */
+export const C4_3_FLARE_FROM_S = 4;
+/**
  * 4-3 綁捲動推進的距離（vh）。1222 改回 1217 前的綁捲動（push）：捲得比影片快就跟著捲動往前推，捲到終點一定熄滅。
  * push 終點對應的秒數是片長 − 1 格（4.583 − 1/30 ≈ 4.55 秒，scrubTime），剛好是 C4_3_FIRE_OUT_S，回光返照一定播過。
  * 1217 前是 40vh，回光返照（4.167～4.417 秒）只佔約 2vh、一捲就過；拉長到 120vh，回光返照約佔 6.6vh，
  * 推完到粉末化（HERO_TITLE_SCRUB）前還有約 100vh 完整的標題（同 1217 粉末化往後挪 100vh 的用意），跑道不必加長
  */
 const C4_3_PUSH_VH = 120;
-/** 4-3 綁捲動推進的區間（T3 觸發 → 火熄滅）：捲到終點序列就當 4-3 播完，標題依時間淡入 */
+/**
+ * 4-3 綁捲動推進的區間（T3 觸發 → 火熄滅）。1223 起「推」的方式改成加速播（C4_3_PUSH_RATE）：
+ * 捲過終點才 seek 一次（還沒到回光返照就 seek 到回光返照前、2 倍播完），等結尾那一格畫出來序列才當 4-3 播完，標題依時間淡入
+ */
 export const HERO_C4_3_PUSH = range(T3, T3 + C4_3_PUSH_VH);
+/**
+ * 4-3 加速播（1223 設計師回饋「Pad 跳針」）：4-3 是 24fps、約 12 格一個關鍵幀，原本每幀 seek 到捲動位置，
+ * 每次 seek 都要從關鍵幀解碼，畫面卡在舊的一格再跳（Pad 慢捲也只畫出幾格，回光返照常被切掉）。
+ * 改成不 seek、依落後秒數調 playbackRate：落後越多越快、最快 4 倍，約 0.5 秒追上；沒落後（停住不捲）就原速。
+ * 捲過 push 終點時影片通常還落後一點（中速捲動約 0.5 秒，剛好是回光返照那段）：剩下的 4 倍速 0.35 秒內播得完
+ * （剩 ≤ 1.4 秒）就 4 倍速播完。不必重新編碼影片。
+ * 1223 第 7 列（#125 回光返照一定要看得到）：落後更多（一撥就越過終點）時不再直接 seek 到結尾，
+ * 改 seek 到回光返照前（C4_3_FLARE_FROM_S），從那裡起最快 2 倍播到結尾（回光返照約 0.125 秒、看得出來）；
+ * 推進中播到這段也最快 2 倍。代價：快捲時標題晚約 0.3 秒出現（4.0 → 4.55 秒以 2 倍播約 0.275 秒）
+ */
+const C4_3_PUSH_RATE = { max: 4, catchUpS: 0.5, finishS: 0.35, tail: { fromS: C4_3_FLARE_FROM_S, rate: 2 } };
 
 type TextRange = { in: [number, number]; out: [number, number] };
 
@@ -240,10 +262,19 @@ function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementCon
 }
 
 /**
- * 4-3 播完（火熄滅）後標題依時間淡入 400ms。淡入不看捲動位置：停下來看火熄滅的人，火一熄標題就出現，不會停在全黑畫面；
- * 一直往下捲的人，4-3 被捲動推到 HERO_C4_3_PUSH 終點時熄滅，標題就在那個位置淡入
+ * 4-3 播完（火熄滅）後標題依時間淡入。淡入不看捲動位置：停下來看火熄滅的人，火一熄標題就出現，不會停在全黑畫面；
+ * 一直往下捲的人，4-3 被捲動推到 HERO_C4_3_PUSH 終點時熄滅，標題就在那個位置淡入。
+ * 1223（Pad 捲太快看不到標題）：淡入 400 → 200ms；holdMs：淡入完成後完整的字至少停 0.5 秒才開始粉末化
+ * （捲動早就過了粉末化起點也一樣，停完從第一格開始、以 HERO_TITLE_DISSOLVE_MIN_S 的速度追）
  */
-export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 400 };
+export const TITLE_AFTER_C4 = { delayMs: 0, durationMs: 200, holdMs: 500 };
+
+/**
+ * 標題粉末化最快幾秒播完（1223 時間保底）：粉末化仍綁捲動，但捲得比這快時影片以這個速度追趕捲動位置
+ * （每秒最多前進整段的 1/1.5），捲得慢（粉末化區間 214vh，每秒少於約 143vh）完全 1:1，往回捲直接倒回。
+ * 跟 1217 否決的「標題從第一格原速追趕」不同：那是固定照影片原速（6 秒）播、捲多快都一樣慢；這裡只限最高速度
+ */
+export const HERO_TITLE_DISSOLVE_MIN_S = 1.5;
 
 /**
  * 標題影片綁捲動播放（字粉末化消失）的區間，原本沿用 1217 前標題淡入完成處（T3 + 60）到原本文字標題退場結束，
@@ -293,7 +324,7 @@ function title(d: Device, locale: HeroLocale): ElementConfig {
     holdFrame: 0,
     cover: d === 'mob' ? undefined : 'stage-contain',
     containWidth: d === 'pc' ? HERO_TITLE_PC_FIT : undefined,
-    playback: { mode: 'scroll', range: HERO_TITLE_SCRUB },
+    playback: { mode: 'scroll', range: HERO_TITLE_SCRUB, minDurationS: HERO_TITLE_DISSOLVE_MIN_S },
     afterSequence: true,
     afterSequenceFade: TITLE_AFTER_C4,
     keyframes: [
@@ -343,8 +374,10 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
     slide('3-3', wide('3-3', mobCrop), { layer: 8, fadeIn: [c3(187), c3(255)], hideAt: c3(340), cover: 'stage' }),
     slide('3-4', wide('3-4', mobCrop), { layer: 9, fadeIn: [c3(272), c3(340)], hideAt: c3(425), cover: 'stage' }),
     slide('3-5', wide('3-5', mobCrop), { layer: 10, fadeIn: [c3(357), c3(425)], hideAt: c3(578), cover: 'stage' }),
-    // 3-6：從 3-5 淡入，在 V0 硬切成影片
-    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [c3(510), c3(578)], hideAt: V0, cover: 'stage' }),
+    // 3-6：從 3-5 淡入，在 V0 硬切成影片（構圖與影片首格相同）。
+    // 之後墊在 3-6v 下面撐到 V1 才一起消失：影片還沒載到、或 seek 到還沒緩衝的位置時（drawImage 不畫），
+    // 看到的是 3-6 而不是黑底（設計師回饋 1223「PAD 海浪動畫還沒載入會一片黑」）；影片到了就整個蓋過去
+    slide('3-6', wide('3-6', mobCrop), { layer: 11, fadeIn: [c3(510), c3(578)], hideAt: V1, cover: 'stage' }),
     // 3-6v 橫式影片（1209 定稿 C03 轉場火焰 firewave，重新編碼成逐格 keyframe（-g 1、crf 24）才能順暢 scrub）：
     // 前後硬切、捲動 scrub，播完切成全黑（背景）；不跟場景的 smart，桌機滿版、平板手機高度頂滿左右裁。
     // 整頁最大的單一素材（6.9MB，mob 裁切版 2.9MB）：捲到 VIDEO_LOAD_FROM 才開始載，不跟前面的幻燈片、C4 影片搶頻寬
@@ -364,12 +397,13 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
       cover: c4('4-1', d).cover,
     }),
     slide('4-2', c4('4-2', d).sprite, { layer: 14, hidden: true, playback: { mode: 'loop' }, cover: c4('4-2', d).cover }),
-    // 4-3 熄滅退場：1217 改成不綁捲動、照原速播；1222 改回綁捲動（push，見 HERO_C4_3_PUSH），停住不捲時照原速播完。
+    // 4-3 熄滅退場：1217 改成不綁捲動、照原速播；1222 改回綁捲動（push，見 HERO_C4_3_PUSH），停住不捲時照原速播完；
+    // 1223 push 改加速播（C4_3_PUSH_RATE），不再逐格 seek。
     // 火熄滅（原速播到 C4_3_FIRE_OUT_S 或捲到 push 終點）就當播完、消失（最後一段、fade 0，直接切到背景），標題接著淡入
     slide('4-3', c4('4-3', d).sprite, {
       layer: 15,
       hidden: true,
-      playback: { mode: 'trigger', push: HERO_C4_3_PUSH, endAt: C4_3_FIRE_OUT_S },
+      playback: { mode: 'trigger', push: HERO_C4_3_PUSH, endAt: C4_3_FIRE_OUT_S, pushRate: C4_3_PUSH_RATE },
       cover: c4('4-3', d).cover,
     }),
     title(d, locale),

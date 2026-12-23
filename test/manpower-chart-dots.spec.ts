@@ -270,3 +270,48 @@ describe('chartCounts（大數字跳動）', () => {
     expect(chartCounts(2.7).tw).toBe(1280);
   });
 });
+
+// #131（1223 設計回饋）：「元素沒有上下左右都等距、有摩爾紋」。點距換成裝置像素不是整數時（dpr 1.5：7px → 10.5），
+// 圓點的反鋸齒一顆偏左一顆偏右，間距看起來 10、11px 交錯。點距改成裝置像素的整數倍（傳入 dpr）。
+describe('點距是裝置像素的整數倍，同一方塊、同一長條的點上下左右等距', () => {
+  const geoms = [
+    { w: 720, h: 720, wide: true, titleBottom: 90, introX: 360, introY: 400 },
+    { w: 375, h: 600, wide: false, titleBottom: 80, introX: 187, introY: 300 },
+    { w: 360, h: 560, wide: false, titleBottom: 110, introX: 180, introY: 280 },
+  ];
+  /** 某 stage 看得見的點，取某範圍內的 x、y（四捨五入到 1/1000 裝置像素）後的相鄰間距 */
+  const steps = (L: ReturnType<typeof buildLayout>, stage: number, dpr: number, pick: (x: number) => boolean) => {
+    const s = L.stages[stage]!;
+    const xs = new Set<number>();
+    const ys = new Set<number>();
+    for (let k = 0; k < L.n; k++) {
+      if (s.r[k]! <= 0.2 || s.a[k]! <= 0.02 || !pick(s.x[k]!)) continue;
+      xs.add(Math.round(s.x[k]! * dpr * 1000));
+      ys.add(Math.round(s.y[k]! * dpr * 1000));
+    }
+    const diff = (set: Set<number>) => {
+      const v = [...set].sort((a, b) => a - b);
+      return [...new Set(v.slice(1).map((x, i) => x - v[i]!))];
+    };
+    return { dx: diff(xs), dy: diff(ys) };
+  };
+
+  it.each([1, 1.5, 2])('dpr %f', (dpr) => {
+    for (const g of geoms) {
+      const L = buildLayout({ ...g, dpr });
+      // stage 1 日本方塊（台灣白底疊在同一位置）
+      const s1 = steps(L, 1, dpr, () => true);
+      expect(s1.dx, `${g.w} stage 1 左右`).toHaveLength(1);
+      expect(s1.dy, `${g.w} stage 1 上下`).toEqual(s1.dx);
+      expect(s1.dx[0]! % 1000, `${g.w} stage 1 整數像素`).toBe(0);
+      // stage 3 每條長條
+      for (const c of COUNTRIES) {
+        const cx = L.labelX[c.id][3]!;
+        const s3 = steps(L, 3, dpr, (x) => Math.abs(x - cx) < L.slotW / 2);
+        expect(s3.dx, `${g.w} ${c.id} 左右`).toHaveLength(1);
+        expect(s3.dy, `${g.w} ${c.id} 上下`).toEqual(s3.dx);
+        expect(s3.dx[0]! % 1000, `${g.w} ${c.id} 整數像素`).toBe(0);
+      }
+    }
+  });
+});

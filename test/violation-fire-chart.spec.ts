@@ -5,8 +5,11 @@ import {
   countsAt,
   DOT,
   dotAt,
+  dotGrid,
+  dotGridAt,
   FACTORY,
   GROUP_W,
+  labelX,
   LAYOUTS,
   PERIODS,
   SERIES,
@@ -43,9 +46,10 @@ describe('violation fireChart', () => {
     const right = dotAt(pc, 1, 'factory');
     const up = dotAt(pc, DOT.cols, 'factory');
     expect(right.y).toBe(a.y);
-    expect(right.x).toBeCloseTo(a.x + DOT.pitchX, 5);
+    expect(right.x).toBeCloseTo(a.x + DOT.pitch, 5);
     expect(up.x).toBe(a.x);
-    expect(a.y - up.y).toBeCloseTo(DOT.pitchY, 5);
+    // 1223 設計回饋：上下左右都等距（原本上下 2.867、左右 3.02）
+    expect(a.y - up.y).toBeCloseTo(DOT.pitch, 5);
   });
 
   /** n 顆點各列的點數（由下往上）與最上面那列的最左 x */
@@ -134,5 +138,42 @@ describe('violation fireChart', () => {
       expect(v).toBeGreaterThanOrEqual(prev);
       prev = v;
     }
+  });
+});
+
+// #131（1223 設計回饋）：「元素沒有上下左右都等距、有摩爾紋」。點距換成裝置像素不是整數，逐顆四捨五入後
+// 間距 4、5px 混在一起（dpr 1.5）。改成整數點距、左右上下同一個值（dotGrid）。
+describe('violation fireChart 點陣等距（裝置像素）', () => {
+  // 舞台縮放 × dpr：pc、pad 縮放 1（dpr 1、1.25、1.5、2），mob 375／360 寬縮放約 0.906／0.87（dpr 2）
+  const pixelScales = { pc: [1, 1.25, 1.5, 2, 0.8], pad: [1, 1.5, 2], mob: [2 * 0.906, 2 * 0.87, 2] };
+  const rows = Math.ceil(PERIODS[1].factory / DOT.cols);
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：每一欄、每一排的間距都一樣，左右等於上下，點不黏在一起', (id) => {
+    const L = LAYOUTS[id];
+    for (const K of pixelScales[id])
+      for (const s of SERIES) {
+        const g = dotGrid(L, s, 1 / K);
+        const xs = new Set<number>();
+        const ys = new Set<number>();
+        for (let c = 1; c < DOT.cols; c++) xs.add(dotGridAt(g, c).x - dotGridAt(g, c - 1).x);
+        for (let r = 1; r < rows; r++) ys.add(dotGridAt(g, (r - 1) * DOT.cols).y - dotGridAt(g, r * DOT.cols).y);
+        expect([...xs], `${id} K=${K} 左右`).toHaveLength(1);
+        expect([...ys], `${id} K=${K} 上下`).toEqual([...xs]);
+        expect([...xs][0]!, `${id} K=${K}`).toBeGreaterThan(g.n);
+        expect(Number.isInteger(g.left) && Number.isInteger(g.bottom)).toBe(true);
+      }
+  });
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：點陣以標籤為中心、底邊貼齊點陣底線，近 10 年也不壓到年份', (id) => {
+    const L = LAYOUTS[id];
+    for (const K of pixelScales[id])
+      for (const s of SERIES) {
+        const g = dotGrid(L, s, 1 / K);
+        const w = (DOT.cols - 1) * g.pitch + g.n;
+        expect(Math.abs((g.left + w / 2) / K - labelX(L, s)), `${id} K=${K} 置中`).toBeLessThanOrEqual(1 / K);
+        expect(Math.abs(g.bottom / K - L.dotsBottom), `${id} K=${K} 底`).toBeLessThanOrEqual(1 / K);
+        const top = dotGridAt(g, PERIODS[1][s] - 1).y / K;
+        expect(top, `${id} K=${K} 年份`).toBeGreaterThan(L.periodTop + 35);
+      }
   });
 });

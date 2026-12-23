@@ -63,6 +63,14 @@ const FEET_PLAY: [number, number] = [540, 700];
  * 樓梯是滿高的長圖、走廊只有 550 高，交叉淡化時樓梯會從走廊上下露出來，淡入完成那一刻再硬切消失
  */
 const STAIR_OUT: [number, number] = [720, 760];
+/**
+ * 淡到黑的方式（設計師回饋 1223 #30「走路的腳會變得有透明度，但應該要是實心（消失時比照逃跑的處理方式變暗）」，
+ * Figma 便條「滾動消失時會這樣／比照逃跑變黑」）：疊在一起的圖（樓梯＋腳、暗燈關門＋效果框）各自降透明度時，
+ * 下層會從上層透出來——腳變半透明、看得到底下的水；效果框的暗角變淡、暗燈關門的方框透出來。
+ * 改成底下的圖都不動，上面疊一層滿版黑幕 0 → 1（＝整組一起變暗，同逃跑 6-3 在黑底上透明度 100 → 0），
+ * 黑幕蓋滿那一刻才把底下的圖收掉；黑幕等下一段蓋上來（或畫面要變白）才收
+ */
+const DIM_SRC = `${DIR}/black.jpg`;
 /** 4 走廊：1217 交件改成單張（設計「不做 3 卡，一張過度」），淡入後停住 */
 const WALK_IN: [number, number] = [760, 800];
 /** 5 開關門（淡入蓋掉走廊） */
@@ -140,8 +148,10 @@ type CaptionBox = [number, number, number];
  * 樓梯到關門改成靠左一條線（「位置錯誤 要左移」「要上移」）、工廠大火往上移（「目前壓圖太多 要上移」）。
  * 英文字較多，框的位置、寬度和中文不同；寬度決定換行，英文寬度取「換行和稿一樣」的範圍內
  * （走廊、關門的英文稿是照句子手動斷行，PC 照稿斷行，見 ESCAPE_PC_BREAKS_EN；Pad／Mob 自動換行）。
- * 火燒工廠中文、爆炸中文、逃跑（中英文置中，見 ESCAPE_CENTER_CUES）沿用原本的分鏡位置；
- * run 照 Figma「All_story6-1」（1920×1080 的 x 670、y 101、寬 580.5，等比換成 1280×720）。
+ * 火燒工廠中文、爆炸中文沿用原本的分鏡位置。
+ * 逃跑（中英文置中，見 ESCAPE_CENTER_CUES）：設計師回饋 1223 #35「逃跑字體加粗放大」，字級見 NoTrappedEscape.scss。
+ * 框頂照「建議調整後」6-1 的稿：中文 32/54 第一行中心約 y 101 → 74；英文稿 24/40、第一行基線約 y 142 → 113（英文比中文低）。
+ * 框寬 560 置中（x 360～920），放得下中文最長一行（32px、字距 5%，「然後連滾帶爬逃出來......」約 372）。
  */
 export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>> = {
   zh: {
@@ -152,7 +162,7 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     labels: [152, 174, 303],
     closeDoor: [152, 174, 303],
     explosion: [447, 300, 387],
-    run: [447, 67, 387],
+    run: [360, 74, 560],
     burn: [453, 116, 387],
   },
   en: {
@@ -164,7 +174,7 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     labels: [136, 163, 444],
     closeDoor: [136, 163, 400],
     explosion: [373, 280, 540],
-    run: [447, 67, 387],
+    run: [360, 113, 560],
     burn: [403, 78, 490],
   },
 };
@@ -172,12 +182,13 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
 /**
  * Pad 字幕位置（設計畫布 768×1024），中英文共用（Figma 只有英文的 pad_內文圖）。
  * 水簾洞、腳踩水、爆炸照稿；火燒工廠、走廊、鋼瓶標示、關門、工廠大火字底靠插畫（見 PAD_ANCHOR），
- * 逃跑交給 CSS（上方置中）
+ * 逃跑（上方置中）照 1223「建議調整後」PAD_story6-1（中文 32/54，第一行中心約 y 131 → 框頂 104；英文沒稿，共用），框寬 600 置中
  */
 export const ESCAPE_CAPTION_PAD: Partial<Record<EscapeCue, CaptionBox>> = {
   stair: [74, 182, 368],
   acid: [136, 170, 486],
   explosion: [164, 409, 440],
+  run: [84, 104, 600],
 };
 
 interface PadAnchor {
@@ -212,12 +223,75 @@ export const ESCAPE_PAD_GAP = 40;
 /** 錨定的字幕最高到這裡（畫布高的比例，同 CSS 預設 top 6%）：字太多時從這裡往下排，不跑出畫面頂、不鑽進 header */
 export const ESCAPE_CAPTION_MIN_TOP = 0.06;
 
-export const escapeCaptionAnchored = (d: EscapeDevice, c: EscapeCue) => d === 'pad' && c in PAD_ANCHOR;
+/**
+ * Mob 字幕依插畫定位（設計師回饋 1223 #136 Mob「走路（要靠下）、探勘（要靠下）、逃跑（某些尺寸載具會壓圖）、
+ * 火燒小屋（要靠近小屋上方）」）。Mob 沒有這幾段的稿，位置從素材量：
+ * - 探勘（腳踩水 acid）、走路（走廊 corridor）：人物下方是空的暗色地面／水面，字頂 ＝ 人物底 ＋ ESCAPE_MOB_GAP，往下排
+ * - 火燒小屋（工廠大火 burn）：字底 ＝ 火焰頂 − ESCAPE_MOB_GAP，字多往上長（--anchored）
+ * - 逃跑（run）：字底固定在 Figma MOB 6-1 的位置（框頂 50 ＋ 兩行 24/40 ＝ 130），往上長
+ * Mob 是滿版 cover，CSS 的 % 是看得到的那塊（overlay），手機高矮不同時跟插畫不同步（字壓圖、離圖太遠），
+ * 所以用設計畫布 y 換算成 overlay 座標（見 escapeMobDesignTop）。
+ */
+type MobAnchor = { top: number } | { bottom: number; minTop: number };
+
+/** Mob 字幕和人物／火焰的間距（設計畫布 px，跟著畫布縮放）。Pad 用 40，Mob 畫面矮、字要留在網址列以上，取 24 */
+export const ESCAPE_MOB_GAP = 24;
+/** 逃跑字幕的最小 top（overlay 高的比例）：LINE 內建瀏覽器這種矮畫面字頂約 3%，6% 會把字推回煙霧裡 */
+export const ESCAPE_MOB_RUN_MIN_TOP = 0.02;
+/** story3-2 鞋底最低在素材第 818 列（2x）→ 設計 y 409（腳踩水 3 張裡最低的） */
+const MOB_FOOT_BOTTOM = 409;
+/** story4-1 消防員腳底約在素材第 1040 列（2x）→ 設計 y 520 */
+const MOB_WALK_FEET = 520;
+/** 工廠大火火焰頂在插畫格內的位置：story7-3（3 張裡最高）第 152 列（2x）→ 76 */
+const MOB_BURN_FLAME = 76;
+/** Figma MOB 6-1 逃跑字框底（框頂 50 ＋ 兩行 40） */
+const MOB_RUN_BOTTOM = 130;
+
+let mobAnchors: Partial<Record<EscapeCue, MobAnchor>> | undefined;
+function mobAnchor(c: EscapeCue): MobAnchor | undefined {
+  mobAnchors ??= {
+    acid: { top: MOB_FOOT_BOTTOM + ESCAPE_MOB_GAP },
+    corridor: { top: MOB_WALK_FEET + ESCAPE_MOB_GAP },
+    burn: {
+      bottom: escapeIllustrationRect('mob', 'burn').top + MOB_BURN_FLAME - ESCAPE_MOB_GAP,
+      minTop: ESCAPE_CAPTION_MIN_TOP,
+    },
+    run: { bottom: MOB_RUN_BOTTOM, minTop: ESCAPE_MOB_RUN_MIN_TOP },
+  };
+  return mobAnchors[c];
+}
+
+/**
+ * Mob 設計畫布 y → overlay y（px）。overlay ＝ 舞台上看得到的設計畫布，設計畫布垂直置中：
+ * y′ ＝ overlay 高/2 ＋ (y − 368) × 縮放，縮放 ＝ max(overlay 寬/414, overlay 高/736)
+ * （cover 時 overlay 就是舞台，取蓋滿的那個比值；smart 退回 contain 時 overlay 就是設計畫布，兩個比值相等）。
+ * 給測試對照 fitTransform；CSS 版見 escapeMobDesignTop
+ */
+export function escapeMobOverlayY(y: number, w: number, h: number) {
+  const { w: W, h: H } = SPEC.mob.design;
+  return h / 2 + (y - H / 2) * Math.max(w / W, h / H);
+}
+
+const mobScaleCss = () => `max(100cqw / ${SPEC.mob.design.w}, 100cqh / ${SPEC.mob.design.h})`;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** escapeMobOverlayY 的 CSS 版（overlay 是 size container），當 top 用 */
+export const escapeMobDesignTop = (y: number) =>
+  `calc(50cqh + (${round2(y)} - ${SPEC.mob.design.h / 2}) * ${mobScaleCss()})`;
+
+/** 同上，換成離 overlay 底的距離，當 bottom 用 */
+export const escapeMobDesignBottom = (y: number) =>
+  `calc(50cqh - (${round2(y)} - ${SPEC.mob.design.h / 2}) * ${mobScaleCss()})`;
+
+/** 字底靠插畫、往上長的字幕（元件加 --anchored）：Pad 見 PAD_ANCHOR，Mob 見 mobAnchor */
+export const escapeCaptionAnchored = (d: EscapeDevice, c: EscapeCue) =>
+  d === 'pad' ? c in PAD_ANCHOR : d === 'mob' ? 'bottom' in (mobAnchor(c) ?? {}) : false;
 
 /**
  * 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）。
  * PC 與 Pad 照稿的段落給 left／top／width；Pad 字底靠插畫的段落（PAD_ANCHOR）給 left／width ＋ top（最小值）＋ bottom，
- * 元件加 --anchored（flex 靠底）；其他（Mob、逃跑）回 undefined，用 CSS 預設
+ * 元件加 --anchored（flex 靠底）；Mob 依插畫定位的段落（mobAnchor）給 top 或 top（最小值）＋ bottom，
+ * 其他 Mob 段落回 undefined，用 CSS 預設
  */
 export function escapeCaptionBox(
   d: EscapeDevice,
@@ -225,6 +299,13 @@ export function escapeCaptionBox(
   c: EscapeCue,
 ): { left?: string; top: string; width?: string; bottom?: string } | undefined {
   const { w: W, h: H } = SPEC[d].design;
+  if (d === 'mob') {
+    const a = mobAnchor(c);
+    if (!a) return undefined;
+    return 'top' in a
+      ? { top: escapeMobDesignTop(a.top) }
+      : { top: `${a.minTop * 100}%`, bottom: escapeMobDesignBottom(a.bottom) };
+  }
   if (escapeCaptionAnchored(d, c)) {
     const anchor = PAD_ANCHOR[c]!;
     const cell = escapeIllustrationRect(d, anchor.el);
@@ -335,8 +416,21 @@ const PAD_CELL: Cell = { w: 620, h: 478 };
  * 1217～1222 照 PC 的 720/550 開到 626，比其他步驟高一截
  */
 const PAD_STAIR_WINDOW = PAD_CELL.h;
-/** Pad 長圖的水面位置（1x 格內 px）：素材 1240×2600 的第 1219 列 */
-const PAD_STAIR_WATER = (1219 / 2600) * 1300;
+/**
+ * 腳踩水時效果框裡只留平的水面（設計師回饋 1222 Pad「調整位置不要露出梯子，水可以多一點」；
+ * 1223 #30「滴水長圖依然會露出背景」＋ #134「水簾洞 PC/PAD 定位不要看到背景樓梯和水反光」）：
+ * 長圖往下看到底時，水面上的反光帶（樓梯腳下那段亮的水紋）的底要在效果框上緣以上 STAIR_CLEAR_GAP（框外塗黑）。
+ * 長圖高 ＝ 長圖底（露出段底；PC 是設計畫布底）− 框上緣 ＋ 反光帶底 ＋ STAIR_CLEAR_GAP
+ */
+const STAIR_CLEAR_GAP = 10;
+/** 長圖的反光帶底（1x 格內 px）：PC 素材 1620×3200 第 1700 列（水面 1510）；Pad 1240×2600 第 1370 列（水面 1213） */
+const PC_STAIR_REFLECTION_END = (1700 / 3200) * 1600;
+const PAD_STAIR_REFLECTION_END = (1370 / 2600) * 1300;
+/** 長圖高度（見 STAIR_CLEAR_GAP） */
+const stairClearH = (bottom: number, frameTop: number, reflectionEnd: number) =>
+  Math.round(bottom - frameTop + reflectionEnd + STAIR_CLEAR_GAP);
+/** PC 效果框上緣（設計畫布 720 高、框 550 高置中） */
+const PC_FRAME_TOP = (720 - 550) / 2;
 /** Pad 樓梯露出段底、效果框上緣（設計畫布 px） */
 const PAD_STAIR_BOTTOM = PAD_ILLUSTRATION_TOP + PAD_STAIR_WINDOW;
 const PAD_FRAME_TOP = PAD_ILLUSTRATION_TOP;
@@ -347,7 +441,10 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     design: { w: 1280, h: 720 },
     maxScale: 1,
     fire: { w: 810, h: 550 },
-    stair: { w: 810, h: 1337 },
+    // 長圖取素材（1620×3200 → 1x 810×1600）最上面 h 高，由上往下看到底（底對齊畫布底 720）。
+    // h ＝ 720 − 85 ＋ 850 ＋ 10 ＝ 1495（原本 1337，到底時框上緣對到樓梯腳、反光帶在框裡）；
+    // 框下緣對到素材約第 1410 列，還在底部暗角（約 1441）之前
+    stair: { w: 810, h: stairClearH(720, PC_FRAME_TOP, PC_STAIR_REFLECTION_END) },
     scene: { w: 810, h: 550 },
     frame: { w: 810, h: 550 },
     run: { w: 1920, h: 1080 },
@@ -358,11 +455,9 @@ const SPEC: Record<EscapeDevice, DeviceSpec> = {
     fire: PAD_CELL,
     illustrationTop: PAD_ILLUSTRATION_TOP,
     // 長圖只取素材（1240×2600 → 1x 620×1300）最上面 h 高，在 stairWindow 裡由上往下看到底（底對齊露出段的底）。
-    // 設計師回饋 1222「調整位置不要露出梯子，水可以多一點」：腳踩水時水面（素材第 1219 列 → 609.5）要在效果框上緣
-    // 以上 30px（框外塗黑），框裡只看到水：h ＝ 露出段底 − 框上緣 ＋ 609.5 ＋ 30。
-    // 露出段和框都從 PAD_ILLUSTRATION_TOP 開始、同高（478），h ＝ 478 ＋ 609.5 ＋ 30 ≈ 1118；
-    // 框下緣對到素材約第 1118 列，還在底部暗角（約 1186）之前
-    stair: { w: PAD_CELL.w, h: Math.round(PAD_STAIR_BOTTOM - PAD_FRAME_TOP + PAD_STAIR_WATER + 30) },
+    // 露出段和框都從 PAD_ILLUSTRATION_TOP 開始、同高（478），h ＝ 478 ＋ 685 ＋ 10 ＝ 1173
+    // （1222 是「水面以上 30px」的 1118，反光帶還在框裡）；框下緣對到素材約第 1173 列，還在底部暗角（約 1213）之前
+    stair: { w: PAD_CELL.w, h: stairClearH(PAD_STAIR_BOTTOM, PAD_FRAME_TOP, PAD_STAIR_REFLECTION_END) },
     stairWindow: PAD_STAIR_WINDOW,
     scene: PAD_CELL,
     frame: PAD_CELL,
@@ -412,6 +507,21 @@ function opacity(o: { fadeIn?: [number, number]; cutIn?: number; fadeOut?: [numb
   if (o.fadeOut) k.push({ p: at(o.fadeOut[0]), opacity: 1 }, { p: at(o.fadeOut[1]), opacity: 0, ease: 'inOut' });
   else if (o.hideAt !== undefined) k.push({ p: at(o.hideAt) - EPS, opacity: 1 }, { p: at(o.hideAt), opacity: 0 });
   return k;
+}
+
+/**
+ * 黑幕（見 DIM_SRC）：滿版的黑圖，fadeIn 區間淡入，到 hideAt 才收（收之前要有別的東西蓋上來，或底下本來就是黑的）。
+ * cover: 'stage' 蓋住整個舞台，三載具同一套
+ */
+function dim(id: string, fadeIn: [number, number], hideAt: number, layer: number): ElementConfig {
+  return {
+    id,
+    cover: 'stage',
+    sprite: sprite(id, [DIM_SRC], { w: 16, h: 16 }),
+    frameMode: 'hold',
+    holdFrame: 0,
+    keyframes: keys([{ p: 0, x: 0.5, y: 0.5, layer }], opacity({ fadeIn, hideAt })),
+  };
 }
 
 export function escapeScene(d: EscapeDevice): SceneConfig {
@@ -465,7 +575,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       keyframes: keys(
         [{ p: 0, x: 0.5, y: stairStartY, layer: 2 }],
         [{ p: at(STAIR_PAN[0]), y: stairStartY }, { p: at(STAIR_PAN[1]), y: stairEndY, ease: 'inOut' }],
-        opacity({ fadeIn: STAIR_IN, fadeOut: STAIR_OUT }),
+        opacity({ fadeIn: STAIR_IN, hideAt: STAIR_OUT[1] }),
       ),
     },
     // 3 腳踩水：PNG 疊在樓梯底上，捲動播一次（逐格交叉淡化），走廊淡入蓋滿後連底圖一起消失。
@@ -482,10 +592,13 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       maxStepPerTick: 0,
       keyframes: keys(
         [{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 3 }],
-        opacity({ fadeIn: FEET_IN, fadeOut: STAIR_OUT }),
+        opacity({ fadeIn: FEET_IN, hideAt: STAIR_OUT[1] }),
       ),
     },
-    // 3' 效果框（PC／Pad）：腳踩水淡入，一路留著蓋過走廊、開關門，跟暗燈關門一起淡到黑；框外塗黑。
+    // 3″ 樓梯＋腳淡到黑：疊在兩張上面的黑幕 0 → 1，蓋滿才收掉樓梯和腳（見 DIM_SRC）；在效果框底下（框不暗），
+    // 壓在走廊底下、等走廊完全淡入才收
+    dim('stairDim', STAIR_OUT, WALK_IN[1], 3.5),
+    // 3' 效果框（PC／Pad）：腳踩水淡入，一路留著蓋過走廊、開關門，跟暗燈關門一起淡到黑（closedDim）；框外塗黑。
     // 設計師回饋（1217）「只有 PAD PC 有邊框（從走路開始出現到關門）」：原本只跟著腳，現在疊在走廊、門之上（layer 5.8 < 逃跑 6）
     ...(s.frame
       ? [
@@ -495,7 +608,7 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
             sprite: sprite('frame', [`${DIR}/frame_${d}.png`], s.frame),
             frameMode: 'hold',
             holdFrame: 0,
-            keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.frame!, 0.5), layer: 5.8 }], opacity({ fadeIn: FEET_IN, fadeOut: CLOSED_OUT })),
+            keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.frame!, 0.5), layer: 5.8 }], opacity({ fadeIn: FEET_IN, hideAt: CLOSED_OUT[1] })),
           } satisfies ElementConfig,
         ]
       : []),
@@ -520,15 +633,17 @@ export function escapeScene(d: EscapeDevice): SceneConfig {
       maxStepPerTick: 0,
       keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 5 }], opacity({ fadeIn: DOOR_IN, hideAt: CLOSED_IN[1] })),
     },
-    // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑
+    // 5' 暗燈關門：疊在 5-1 上淡入，停一下再淡到黑（closedDim）
     {
       id: 'closed',
       ...framedEdge,
       sprite: sprite('closed', [`${DIR}/story5-4_closedoor_${d}.jpg`], s.scene),
       frameMode: 'hold',
       holdFrame: 0,
-      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, fadeOut: CLOSED_OUT })),
+      keyframes: keys([{ p: 0, x: 0.5, y: cellY(s.scene, 0.5), layer: 5.5 }], opacity({ fadeIn: CLOSED_IN, hideAt: CLOSED_OUT[1] })),
     },
+    // 5″ 暗燈關門＋效果框淡到黑：黑幕疊在框之上、逃跑之下，蓋滿才收掉兩張；黑畫面停到背景要變白才收
+    dim('closedDim', CLOSED_OUT, WHITE[0], 5.9),
     // 7 逃跑：白底上 6-1 淡入（停兩格）→ 6-2 → 6-3 交叉淡化，滿版蓋住整個舞台；播完連同白底一起淡到黑
     {
       id: 'run',

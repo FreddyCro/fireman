@@ -53,11 +53,24 @@ export interface SpriteConfig {
  * 序列也在這時把它當播完，接在後面的東西（afterSequence）不會因為使用者捲太快而整段錯過。
  * trigger 的 endAt（秒）：播到這裡序列就當播完、往下走（影片尾段是不需要等的空白，例：火熄滅後的全黑）；
  * 影片本身照播到底，但畫面已交給 then（沒有 then 的最後一段淡到背景）。進區後的時間保險也改以 endAt 算（見 video.ts videoEnded）
+ * trigger 的 pushRate：push 改成「加速播」——不逐格 seek，改依影片落後捲動位置的秒數調 playbackRate（1～max 倍，
+ * 約 catchUpS 秒追上，見 video.ts chaseRate），沒落後就原速。關鍵幀間隔大的影片（例：hero 4-3，約 12 格一個）逐格 seek
+ * 會卡在舊的一格再跳。捲過區間終點時，剩下的以 max 倍 finishS 秒內播得完就照 max 倍播完（中途的畫面照樣播出來），
+ * 來不及（或沒設 finishS）才 seek 到結尾一次；等結尾那一格真的畫出來（或 1 秒保險）序列才把它當播完（見 scene.ts）。
+ * pushRate 的 tail：結尾段一定要播出來（例：4-3 回光返照）——捲過終點時還沒到 tail.fromS，就 seek 到 tail.fromS
+ * （max 倍 finishS 秒內到得了就照 max 倍播過去）而不是結尾；從 tail.fromS 起（推進中也一樣）最快 tail.rate 倍，播到結尾。
+ * scroll 的 minDurationS：限速 scrub——往前最快 minDurationS 秒播完整段（捲太快時影片以這個速度追趕捲動位置），
+ * 捲得比這慢時完全綁捲動，往回直接跟上（見 video.ts chaseScrub）
  */
 export type PlaybackConfig =
-  | { mode: 'scroll'; range: [number, number] }
+  | { mode: 'scroll'; range: [number, number]; minDurationS?: number }
   | { mode: 'loop' }
-  | { mode: 'trigger'; push?: [number, number]; endAt?: number };
+  | {
+      mode: 'trigger';
+      push?: [number, number];
+      endAt?: number;
+      pushRate?: { max: number; catchUpS?: number; finishS?: number; tail?: { fromS: number; rate: number } };
+    };
 
 /** 序列的一段：捲動進度正向越過 trigger 時從頭播放 play，播完接 then（通常是 loop 影片）；沒有 then 就淡到背景 */
 export interface SequenceStep {
@@ -133,8 +146,12 @@ export interface ElementConfig {
   containWidth?: { maxW: number; keepH: number };
   /** 場景 sequence 最後一段播完前一律不顯示（opacity 0）；例：等收尾影片播完才出現的標題 */
   afterSequence?: boolean;
-  /** afterSequence 的元素在序列播完後依時間淡入（序列自然播完才淡；捲回、跳轉造成的「已播完」直接顯示） */
-  afterSequenceFade?: { delayMs: number; durationMs: number };
+  /**
+   * afterSequence 的元素在序列播完後依時間淡入（序列自然播完才淡；捲回、跳轉造成的「已播完」直接顯示）。
+   * holdMs：淡入完成後至少完整停這麼久，scroll 影片才開始 scrub（捲得再快，第一格也看得到 holdMs）；
+   * 停完之後若已捲過 scrub 起點，從第一格開始追（配 PlaybackConfig scroll 的 minDurationS 限速）
+   */
+  afterSequenceFade?: { delayMs: number; durationMs: number; holdMs?: number };
   /** 四邊淡出成透明（見 edge-mask.ts）；cover: 'stage' 的元素不支援 */
   edgeMask?: EdgeMaskConfig;
   /**

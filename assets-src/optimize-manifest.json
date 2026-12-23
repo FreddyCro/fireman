@@ -269,6 +269,12 @@
     "fallback": "7cf0342fef690663",
     "ext": ".jpg"
   },
+  "no-trapped/escape/black": {
+    "src": "1d4f8798d01afd3a",
+    "webp": "725ffaeda664219e",
+    "fallback": "1d4f8798d01afd3a",
+    "ext": ".jpg"
+  },
   "no-trapped/escape/frame_pad": {
     "src": "c391a25ccb308e23",
     "webp": "0627934273c362e4",
@@ -948,12 +954,6 @@
     "ext": ".jpg"
   },
   "violation/pic0205": {
-    "src": "5feee822cb735f4f",
-    "webp": "4fdbaae318e62834",
-    "fallback": "5146535d82b1f471",
-    "ext": ".jpg"
-  },
-  "violation/pic0205_en": {
     "src": "f9e16721ec34e071",
     "webp": "5ca852f6127abfda",
     "fallback": "98d64314d769397f",

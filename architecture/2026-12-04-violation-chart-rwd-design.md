@@ -20,7 +20,7 @@
 | 倉庫色 | #C1A165 | 白 |
 | 標題 | 設計稿 1、2 各一句，第 3 幕淡出 | 全程同一句「近10年間工廠、倉庫火災件數飆升後居高不下」，第 3 幕留著、→ 4 往上移成長條圖標題 |
 | 年份 | 20px、「2004-2014年」 | 25px、「2004-2014」 |
-| 標籤 | 兩行「工廠火災件數／2947件」＋增加數（+1390） | 一行「工廠：2947件」，沒有增加數 |
+| 標籤 | 兩行「工廠火災件數／2947件」＋增加數（+1390） | 一行「工廠：2947件」，沒有增加數（後續回饋已改，見下方「1223 設計回饋」） |
 | 收完的點 | 放大成圓 | 9×9 方塊，以左下角為準，最後貼在 2004 長條底部 |
 | 長條圖 | 圖表頂 y=92 | 標題 81.46、圖例 149.46（25px）、0 刻度 550.08、資料來源 616.54 |
 
@@ -41,8 +41,23 @@ EN 頁（`2464:1095`）的這張圖還是舊稿：標題是「Earlier 10 Years: 
 | key | 來源 | 中文 | 英文 |
 |---|---|---|---|
 | `chart.title` | 自譯（EN 稿標題是舊的） | 近10年間工廠、倉庫火災件數飆升後居高不下 | Past Decade: Factory and Warehouse Fires Surged and Stayed High |
-| `chart.factory.legend`／`count` | 沿用原本 `fireChart` 的用語（EN 稿「Factories Fires」文法不對，沒照抄） | 工廠／工廠：{n}件 | Factory Fires／Factory Fires\n{n} |
-| `chart.warehouse.legend`／`count` | 同上 | 倉庫／倉庫：{n}件 | Warehouse Fires／Warehouse Fires\n{n} |
+| `chart.factory.legend`／`label`／`count` | 見下方「1223 設計回饋」 | 工廠／工廠／{n}件 | Factory Fires／Factory Fires／{n} |
+| `chart.warehouse.legend`／`label`／`count` | 同上 | 倉庫／倉庫／{n}件 | Warehouse Fires／Warehouse Fires／{n} |
 | `chart.periods` | 沿用 | 2004-2014、2015-2025 | 2004–2014、2015–2025 |
 
 mob 英文標題在長條圖那幕是三行，頂端離 frame 上緣約 5px。英文標題如果要更長，要再調位置。
+
+## 1223 設計回饋（#131）
+
+### 標籤
+
+- 中文改回兩行、不加冒號：「工廠」／「2,947件」（12/22 曾改成一行「工廠：4,293件」，撤回）。`ViolationFireChart.scss` 的 `__name`、`__value` 中英文都 `display: block`。字級照稿：類別 20/44、數字 32/44、增減 18/35；三行共 123，pc／pad 下緣在 frame 663、mob 688，都在 720 內。數字仍用千分位（#131 全站數字規則；稿上的增減註記寫「1390」沒逗點）。
+- 英文標籤改單數：「Factory Fires」／「Warehouse Fires」。
+- **圖例也改單數**：EN 長條圖稿上的圖例仍是複數「Factories Fires」／「Warehouses Fires」，使用者決定跟點陣下方類別一致改成單數（`test/chart-format.spec.ts` 鎖住）。
+
+### 點陣等距
+
+- 原因：設計點距 ×（舞台縮放 × dpr）不是整數，每個點各自四捨五入到裝置像素，相鄰點的間距就會 2／3 px（或 4／5 px）交錯，間距等於點大小的地方點會黏在一起，整片看起來是疊紋。
+- 做法（`utils/chart-grid.ts`）：點距先換成**整數裝置像素**（`gridPitch`，x、y 同一個值），點大小依設計比例取整（`gridDot`，至少比點距小 1），每個點 ＝ 原點 ＋ 欄／列 × 點距。點陣以標籤中心置中、以底線對齊；四捨五入有放大上限（03 為 1.05），點陣不會往上長到年份。
+- 設計點距改成 x、y 相同：`DOT.pitch = (150 − 2.06) / 49`（原本 x 3.02、y 2.867，「上下左右都等距」）。
+- 代價：點陣實際大小依縮放 × dpr 會比稿上大或小（最多約 ±20%），中心與底線不變。

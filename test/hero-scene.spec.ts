@@ -4,12 +4,14 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
 import {
+  C4_3_FLARE_FROM_S,
   HERO_C4_3_PUSH,
   HERO_FAST,
   HERO_FIRST_IMAGE,
   HERO_SCROLL,
   HERO_SEQUENCE,
   HERO_TEXT,
+  HERO_TITLE_DISSOLVE_MIN_S,
   HERO_TITLE_SCRUB,
   HERO_TRACK_VH,
   TITLE_AFTER_C4,
@@ -17,7 +19,7 @@ import {
   scrollT,
 } from '../app/utils/01.hero/scene';
 import type { Device } from '../app/utils/get-device';
-import { PaperScene } from '../app/utils/paper-scroll/scene';
+import { PUSH_END_TIMEOUT_MS, PaperScene } from '../app/utils/paper-scroll/scene';
 import { scrubTime } from '../app/utils/paper-scroll/video';
 import { readMp4 } from './helpers/mp4';
 
@@ -144,14 +146,19 @@ describe('hero 3-6v 捲動影片（設計師測試）', () => {
     expect(range[1]).toBeLessThan(t1);
   });
 
-  it('3-6 靜態圖同樣 cover 舞台，在 3-6v 出現的同一點硬切消失', () => {
+  // 設計師回饋（1223 Loading 列）「PAD 海浪動畫還沒載入會一片黑」：3-6v 捲到 VIDEO_LOAD_FROM 才開始載（Pad／PC 6.9MB），
+  // 捲得快時到 V0 還沒載到、或 seek 到還沒緩衝的位置（readyState < 2，drawImage 什麼都不畫），整段 scrub 只剩黑底。
+  // 3-6 與影片首格構圖相同：墊在 3-6v 下面撐到 V1 一起硬切，影片沒到時看到靜態的 3-6，到了就蓋過去
+  it('3-6 靜態圖同樣 cover 舞台，墊在 3-6v 下面（圖層較低）到 3-6v 播完才一起硬切消失', () => {
     const still = scene.elements.find((e) => e.id === '3-6')!;
     expect(still.cover).toBe('stage');
-    const range = el.playback!.mode === 'scroll' ? el.playback!.range : [0, 0];
-    const gone = still.keyframes.find((k) => k.p >= range[0] && k.opacity === 0);
-    const shown = el.keyframes.find((k) => k.p === range[0]);
-    expect(gone?.p).toBe(range[0]);
-    expect(shown?.opacity).toBe(1);
+    const [v0, v1] = el.playback!.mode === 'scroll' ? el.playback!.range : [0, 0];
+    expect(still.keyframes[0]!.layer!).toBeLessThan(el.keyframes[0]!.layer!);
+    const opacityAt = (p: number) => still.keyframes.filter((k) => k.opacity !== undefined && k.p <= p).at(-1)?.opacity;
+    expect(opacityAt(v0)).toBe(1);
+    expect(opacityAt((v0 + v1) / 2)).toBe(1);
+    expect(opacityAt(v1)).toBe(0);
+    expect(el.keyframes.find((k) => k.p === v0)?.opacity).toBe(1);
   });
 
   it('scrub 區間內沒有文字', () => {
@@ -205,11 +212,14 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
   });
 
   // 火熄滅（4-3 播完：原速播完或捲到 push 終點）標題才出現，依時間淡入
-  it('等 4-3 播完才出現（時間淡入），之後綁捲動播放到原本標題退場結束', () => {
+  // 1223（Pad 捲太快看不到標題）：淡入 400 → 200ms、完整的字至少停 0.5 秒才粉末化、粉末化限速（最快 HERO_TITLE_DISSOLVE_MIN_S 秒播完）
+  it('等 4-3 播完才出現（時間淡入 200ms、完整停 0.5 秒），之後綁捲動播放（限速）到原本標題退場結束', () => {
     const el = scene.elements.find((e) => e.id === 'title')!;
     expect(el.afterSequence).toBe(true);
-    expect(el.afterSequenceFade).toEqual({ delayMs: 0, durationMs: 400 });
-    expect(el.playback).toEqual({ mode: 'scroll', range: HERO_TITLE_SCRUB });
+    expect(el.afterSequenceFade).toEqual({ delayMs: 0, durationMs: 200, holdMs: 500 });
+    expect(el.playback).toEqual({ mode: 'scroll', range: HERO_TITLE_SCRUB, minDurationS: HERO_TITLE_DISSOLVE_MIN_S });
+    expect(HERO_TITLE_DISSOLVE_MIN_S).toBeGreaterThanOrEqual(1.2);
+    expect(HERO_TITLE_DISSOLVE_MIN_S).toBeLessThanOrEqual(1.5);
     // 關鍵幀不擋：T3 起就是 1，出現與否只看序列（4-3 在 T3 觸發，之前不可能播完）
     expect(el.keyframes.find((k) => k.opacity === 1)!.p).toBe(t3);
   });
@@ -223,8 +233,27 @@ describe('hero 標題影片（Pad／Mob 共用 pad 版）', () => {
     if (pb?.mode !== 'trigger') throw new Error('4-3 應由序列觸發播放');
     expect(pb.push).toEqual(HERO_C4_3_PUSH);
     expect(pb.push![0]).toBe(t3);
+    // 1223：4-3 關鍵幀約 12 格一個，逐格 seek 會卡在舊的一格再跳（Pad 跳針）→ 改加速播，最快 4 倍
+    // 捲過終點時剩下的 4 倍速 0.35 秒內播得完（中速捲動時剛好是回光返照那段）就播完，不直接跳到結尾
+    // 1223 第 7 列（#125 回光返照一定要看得到）：捲過終點時還沒到回光返照，就跳到回光返照前（tail.fromS）以 2 倍播完
+    expect(pb.pushRate).toEqual({ max: 4, catchUpS: 0.5, finishS: 0.35, tail: { fromS: C4_3_FLARE_FROM_S, rate: 2 } });
     const info = readMp4(readFileSync(resolve(__dirname, '../public', `.${c43.sprite.src}`)));
     const duration = info.duration / info.timescale;
+    const tail = pb.pushRate!.tail!;
+    // 結尾段起點在回光返照（4.167 秒起）之前、殘火那一格（不從大火直接跳到全黑），對齊格線（24fps）
+    expect(tail.fromS).toBeLessThan(4.167);
+    expect(tail.fromS).toBeGreaterThanOrEqual(3.9);
+    expect(Math.round(tail.fromS * 24) / 24).toBeCloseTo(tail.fromS, 6);
+    // seek 過去要從前一個關鍵幀解碼起：三載具關鍵幀位置不同（pc 3.54、pad 3.83、mob 3.875 秒），最多解 12 格
+    const frame = Math.round(tail.fromS * 24); // 0 起算
+    const prevKey = info.syncSamples ? Math.max(...info.syncSamples.filter((s) => s - 1 <= frame)) - 1 : frame;
+    expect(frame - prevKey).toBeLessThanOrEqual(12);
+    // 回光返照（4.167～4.417 秒）以 tail.rate 播，至少停 0.12 秒（看得出來）
+    expect((4.417 - 4.167) / tail.rate).toBeGreaterThanOrEqual(0.12);
+    // 最慢的交棒：max 倍 finishS 秒播到起點 + 結尾段 + seek 約 0.3 秒，仍在等結尾畫出來的保險時間內
+    const tailS = (scrubTime(pb.push!, pb.push![1], duration) - tail.fromS) / tail.rate;
+    expect(tailS).toBeLessThanOrEqual(0.3); // 標題最多晚約 0.3 秒出現
+    expect((pb.pushRate!.finishS! + tailS + 0.3) * 1000).toBeLessThanOrEqual(PUSH_END_TIMEOUT_MS);
     expect(pb.endAt).toBeGreaterThan(4.5);
     expect(pb.endAt).toBeLessThan(duration);
     // push 終點對應的秒數（scrubTime 停在最後一格前）：回光返照結束之後
@@ -316,6 +345,62 @@ describe('hero 標題在 4-3 播完後一定出現（不看捲動位置）', () 
   });
 });
 
+// 1223（Pad 一撥 150～270vh、每秒 200～500vh，標題常被整段捲過）：標題時間保底。
+// 粉末化仍綁捲動，但完整的字至少停 0.5 秒、粉末化最快 HERO_TITLE_DISSOLVE_MIN_S 秒播完；捲得慢時 1:1、往回直接倒回
+describe('hero 標題時間保底（捲很快也看得到）', () => {
+  const titleSrc = scene.elements.find((e) => e.id === 'title')!.sprite.src;
+  const pOf = (v: number) => Math.min(1, v / (HERO_TRACK_VH - 100));
+  const make = () => {
+    const v = { paused: true, currentTime: 0, duration: 6.167, seeking: false, readyState: 4, pause() {} };
+    const video = v as unknown as HTMLVideoElement;
+    const s = new PaperScene(scene, new Map([[titleSrc, { source: video, pixelRatio: 1, video }]]));
+    return { s, v };
+  };
+  const end = 6.167 - 1 / 30;
+  /** 從 T3 前 10vh 以 speed（vh/s）一路往下捲，回傳各事件的時刻（ms） */
+  const flyThrough = (speed: number) => {
+    const { s, v } = make();
+    let now = 0;
+    let at = vh(t3) - 10;
+    const ev: Record<string, number> = {};
+    while (now < 8000) {
+      s.update({ progress: pOf(at), scrollPx: 0, dtMs: 16, nowMs: now });
+      if (ev.c43Done === undefined && s.sequenceDone()) ev.c43Done = now;
+      if (ev.full === undefined && s.stateOf('title')!.opacity === 1) ev.full = now;
+      if (ev.dissolve === undefined && v.currentTime > 0) ev.dissolve = now;
+      if (ev.done === undefined && v.currentTime >= end - 1 / 120) ev.done = now; // syncVideo 差不到 1/120 秒就不 seek
+      now += 16;
+      at += (speed * 16) / 1000;
+    }
+    return ev;
+  };
+
+  it.each([200, 500, 1000])('一路以 %i vh/s 往下捲：淡入 ≤ 200ms、完整的字至少 0.5 秒、粉末化至少 HERO_TITLE_DISSOLVE_MIN_S 秒', (speed) => {
+    const ev = flyThrough(speed);
+    // 以 4-3 播完那一刻為準（每幀 16ms，「淡入完成」的那一幀可能晚幾 ms）
+    expect(ev.full! - ev.c43Done!).toBeLessThanOrEqual(TITLE_AFTER_C4.durationMs + 16);
+    expect(ev.dissolve! - ev.c43Done!).toBeGreaterThanOrEqual(TITLE_AFTER_C4.durationMs + 500);
+    expect(ev.done! - ev.dissolve!).toBeGreaterThanOrEqual(HERO_TITLE_DISSOLVE_MIN_S * 1000 - 16);
+  });
+
+  it('慢慢捲（50vh/s）：粉末化完全跟著捲動（1:1），往回捲直接倒回', () => {
+    const { s, v } = make();
+    let now = 0;
+    const tick = (at: number) => s.update({ progress: pOf(at), scrollPx: 0, dtMs: 16, nowMs: (now += 16) });
+    for (let at = vh(t3) - 10; at < vh(HERO_TITLE_SCRUB[1]); at += 0.8) {
+      tick(at);
+      expect(v.currentTime, `${at}vh`).toBeCloseTo(scrubTime(HERO_TITLE_SCRUB, pOf(at), v.duration), 2);
+    }
+    const mid = (vh(HERO_TITLE_SCRUB[0]) + vh(HERO_TITLE_SCRUB[1])) / 2;
+    tick(mid);
+    expect(v.currentTime).toBeCloseTo(end / 2, 2);
+  });
+
+  it('粉末化結束後跑道還留約 100vh（TITLE_TAIL），捲得快時影片追完前舞台不會馬上被捲走', () => {
+    expect(vh(1) - vh(HERO_TITLE_SCRUB[1])).toBeGreaterThanOrEqual(90);
+  });
+});
+
 describe('hero 素材載入', () => {
   // 2-1（1217 起）、2-2、3-1～3-6 是 16:9 橫式、cover 舞台；mob 直式舞台改載裁切版（何時用、畫面是否一致見 hero-mob-crop.spec.ts）
   it.each([false, true])('mobCrop=%s：橫式幻燈片都 cover 舞台、檔案存在', (mobCrop) => {
@@ -389,8 +474,8 @@ describe('hero 靜態圖加速（HERO_FAST）', () => {
     expect(Math.abs(fadeOf('3-1')[0] - fadeOf('2-2')[1] - 102 / HERO_FAST)).toBeLessThanOrEqual(0.5);
   });
 
-  it('3-6 停留接 3-6v：3-6 在 V0 硬切，停留長度是原始 68vh 的 1/HERO_FAST', () => {
-    expect(hideOf('3-6')).toBe(v0);
+  it('3-6 停留接 3-6v：停留到 V0 是原始 68vh 的 1/HERO_FAST；之後墊在 3-6v 下面，V1 一起硬切', () => {
+    expect(hideOf('3-6')).toBe(v1);
     expect(v0 - fadeOf('3-6')[1]).toBeCloseTo(68 / HERO_FAST, 3);
   });
 
@@ -409,7 +494,7 @@ describe('hero 靜態圖加速（HERO_FAST）', () => {
     expect(ma - fadeOf('3-1')[0]).toBeCloseTo(13 / HERO_FAST, 3);
   });
 
-  it('3-6v 之後長度不變：scrub 150、黑底 140、4-1 push 80、區 0 400、4-3 push 120、標題停格 222、粉末化 214、結尾 14', () => {
+  it('3-6v 之後長度不變：scrub 150、黑底 140、4-1 push 80、區 0 400、4-3 push 120、標題停格 222、粉末化 214、結尾 100（1223 時間保底由 14 加長）', () => {
     expect(v1 - v0).toBe(150);
     expect(vh(t1) - v1).toBe(140);
     expect(rollIn - vh(t1)).toBe(80);
@@ -417,10 +502,10 @@ describe('hero 靜態圖加速（HERO_FAST）', () => {
     expect(vh(HERO_C4_3_PUSH[1]) - vh(t3)).toBe(120);
     expect(vh(HERO_TITLE_SCRUB[0]) - vh(t3)).toBe(222);
     expect(vh(HERO_TITLE_SCRUB[1]) - vh(HERO_TITLE_SCRUB[0])).toBe(214);
-    expect(vh(1) - vh(HERO_TITLE_SCRUB[1])).toBe(14);
+    expect(vh(1) - vh(HERO_TITLE_SCRUB[1])).toBe(100);
   });
 
-  it('跑道 ＝ C3 起點 ＋ C3（原始 646vh）/HERO_FAST ＋ 3-6v 之後 1590 ＋ 一個畫面 100', () => {
-    expect(HERO_TRACK_VH).toBe(Math.round(C3_ORIGINAL / HERO_FAST) + 646 / HERO_FAST + 150 + 140 + 400 + 450 + 100);
+  it('跑道 ＝ C3 起點 ＋ C3（原始 646vh）/HERO_FAST ＋ 3-6v 之後 1676 ＋ 一個畫面 100', () => {
+    expect(HERO_TRACK_VH).toBe(Math.round(C3_ORIGINAL / HERO_FAST) + 646 / HERO_FAST + 150 + 140 + 400 + 222 + 214 + 100 + 100);
   });
 });

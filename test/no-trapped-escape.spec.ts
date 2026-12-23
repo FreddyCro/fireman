@@ -1,5 +1,5 @@
 // 02「超哥故事」捲動動畫。設計見 architecture/archive/2026-11-16-no-trapped-escape-design.md，轉場見 architecture/no-trapped-escape-transitions.md
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../app/locales/en/section-no-trapped.json';
@@ -10,6 +10,8 @@ import {
   ESCAPE_CAPTION_PC,
   ESCAPE_CUES,
   ESCAPE_MIDDLE_CUES,
+  ESCAPE_MOB_GAP,
+  ESCAPE_MOB_RUN_MIN_TOP,
   ESCAPE_PAD_GAP,
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
@@ -18,6 +20,9 @@ import {
   escapeCaptionBox,
   escapeCaptionText,
   escapeDeviceOf,
+  escapeMobDesignBottom,
+  escapeMobDesignTop,
+  escapeMobOverlayY,
   escapeScene,
   type EscapeCue,
   type EscapeDevice,
@@ -79,19 +84,64 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(burn.fps).toBe(6);
   });
 
-  // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入
-  it('樓梯＋腳淡出完，走廊才開始淡入（不交叉）', () => {
-    const walk = scene.elements.find((e) => e.id === 'walk')!;
-    const full = walk.keyframes.find((k) => k.opacity === 1)!.p;
-    const start = walk.keyframes.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
-    for (const id of ['stair', 'feet']) {
-      const el = scene.elements.find((e) => e.id === id)!;
-      const gone = el.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
-      const lastFull = el.keyframes.filter((k) => k.opacity === 1).at(-1)!.p;
-      expect(gone, id).toBeLessThanOrEqual(start);
-      // 是淡出，不是硬切
-      expect(gone - lastFull, id).toBeGreaterThan(0.001);
-    }
+  // 設計師回饋：前面背景還沒淡出、走廊就疊上來 → 樓梯＋腳先淡到黑，走廊再淡入。
+  // 1223 #30「走路的腳會變得有透明度，但應該要是實心（消失時比照逃跑的處理方式變暗）」：
+  // 樓梯、腳各自降透明度時，樓梯會從腳裡透出來。改成兩張不動、上面疊黑幕 0 → 1（整組一起變暗），黑幕蓋滿才收掉
+  const opacityKeys = (id: string) =>
+    scene.elements.find((e) => e.id === id)!.keyframes.filter((k) => k.opacity !== undefined);
+  /** 黑幕：滿版、不透明的黑圖，淡入區間 [開始, 蓋滿]、收掉的點 */
+  const dimOf = (id: string) => {
+    const el = scene.elements.find((e) => e.id === id)!;
+    expect(el.cover, id).toBe('stage');
+    expect(el.sprite.srcs, id).toEqual(['/img/no-trapped/escape/black.jpg']);
+    const ks = opacityKeys(id);
+    const full = ks.find((k) => k.opacity === 1)!.p;
+    const start = ks.filter((k) => k.opacity === 0 && k.p < full).at(-1)!.p;
+    const gone = ks.filter((k) => k.opacity === 0).at(-1)!.p;
+    return { el, start, full, gone };
+  };
+  const layerOf = (id: string) => scene.elements.find((e) => e.id === id)!.keyframes[0]!.layer!;
+  /** 這個元素在 [a, b) 之間不透明度一直是 1，到 b 才硬切成 0 */
+  const solidUntil = (id: string, a: number, b: number) => {
+    const ks = opacityKeys(id);
+    const lastFull = ks.filter((k) => k.opacity === 1).at(-1)!.p;
+    const gone = ks.filter((k) => k.opacity === 0).at(-1)!.p;
+    expect(ks.filter((k) => k.p > a && k.p < b && k.opacity !== 1), id).toEqual([]);
+    expect(lastFull, id).toBeGreaterThanOrEqual(b - 0.001);
+    expect(gone, id).toBeCloseTo(b, 6);
+  };
+
+  it('樓梯＋腳整組變暗（黑幕淡入蓋滿才收掉，腳不會半透明），走廊才開始淡入（不交叉）', () => {
+    const dim = dimOf('stairDim');
+    // 黑幕在樓梯、腳之上（PC／Pad 在效果框之下，框不跟著暗）
+    expect(layerOf('stairDim')).toBeGreaterThan(layerOf('stair'));
+    expect(layerOf('stairDim')).toBeGreaterThan(layerOf('feet'));
+    if (d !== 'mob') expect(layerOf('stairDim')).toBeLessThan(layerOf('frame'));
+    // 是淡入，不是硬切（720～760）
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    expect([vh(dim.start), vh(dim.full)]).toEqual([720, 760]);
+    for (const id of ['stair', 'feet']) solidUntil(id, dim.start, dim.full);
+    // 走廊等黑幕蓋滿才淡入；黑幕壓在走廊底下，等走廊完全不透明才收
+    const walk = opacityKeys('walk');
+    const walkFull = walk.find((k) => k.opacity === 1)!.p;
+    const walkStart = walk.filter((k) => k.opacity === 0 && k.p < walkFull).at(-1)!.p;
+    expect(walkStart).toBeGreaterThanOrEqual(dim.full);
+    expect(layerOf('stairDim')).toBeLessThan(layerOf('walk'));
+    expect(dim.gone).toBeGreaterThanOrEqual(walkFull);
+  });
+
+  // 1223 Figma 便條「滾動消失時會這樣」（暗燈關門淡到黑時，效果框的暗角變半透明、底下暗燈關門的方框透出來）：同上，整組變暗
+  it('暗燈關門（＋效果框）整組變暗：黑幕淡入蓋滿才收掉，在畫面變白之前收', () => {
+    const dim = dimOf('closedDim');
+    expect(layerOf('closedDim')).toBeGreaterThan(layerOf('closed'));
+    if (d !== 'mob') expect(layerOf('closedDim')).toBeGreaterThan(layerOf('frame'));
+    expect(layerOf('closedDim')).toBeLessThan(layerOf('run'));
+    const vh = (p: number) => Math.round(p * (ESCAPE_TRACK_VH - 100));
+    expect([vh(dim.start), vh(dim.full)]).toEqual([1540, 1580]);
+    for (const id of d === 'mob' ? ['closed'] : ['closed', 'frame']) solidUntil(id, dim.start, dim.full);
+    // 背景從黑轉白（爆炸之後）前收掉，不然會蓋住白底
+    const whiteStart = escapeScene(d).background.find((s) => s.color === '#000000' && s.p > 0)!.p;
+    expect(dim.gone).toBeLessThanOrEqual(whiteStart);
   });
 
   // 設計師回饋：腳接走廊時走廊看起來變小——樓梯與腳原本放大過，改成跟其他插畫同寬（滿版的逃跑段不算）
@@ -232,7 +282,7 @@ describe.each(devices)('escape 場景（%s）', (d) => {
     expect(fadeStart).toBeGreaterThanOrEqual(door.range![1]);
     const doorGone = door.keyframes.filter((k) => k.opacity === 0).at(-1)!.p;
     expect(doorGone).toBeCloseTo(fadeEnd, 3);
-    // 暗燈關門最後淡到黑（不是硬切）
+    // 暗燈關門最後消失（1223 起由上面的黑幕淡到黑，本身蓋滿後才硬切，見「暗燈關門（＋效果框）整組變暗」）
     const last = closed.keyframes.filter((k) => k.opacity !== undefined).at(-1)!;
     expect(last.opacity).toBe(0);
   });
@@ -348,7 +398,7 @@ describe('escape 字幕位置', () => {
 
   it('Pad 只有有稿的段落給位置（設計畫布 768×1024），其他交給 CSS 預設', () => {
     // 火燒工廠改成依插畫往上推算（水平照稿，見下方錨定）
-    expect(Object.keys(ESCAPE_CAPTION_PAD).sort()).toEqual(['acid', 'explosion', 'stair']);
+    expect(Object.keys(ESCAPE_CAPTION_PAD).sort()).toEqual(['acid', 'explosion', 'run', 'stair']);
     for (const [c, [x, y, w]] of Object.entries(ESCAPE_CAPTION_PAD)) {
       expect(x, c).toBeGreaterThanOrEqual(0);
       expect(x + w, c).toBeLessThanOrEqual(768);
@@ -369,8 +419,27 @@ describe('escape 字幕位置', () => {
       top: `${(py / 1024) * 100}%`,
       width: `${(pw / 768) * 100}%`,
     });
-    expect(escapeCaptionBox('pad', 'en', 'run')).toBeUndefined();
     expect(escapeCaptionBox('mob', 'zh', 'fire')).toBeUndefined();
+    expect(escapeCaptionBox('mob', 'en', 'stair')).toBeUndefined();
+  });
+
+  // 設計師回饋 1223 #35「逃跑字體加粗放大」：Figma「建議調整後」（中英文｜超哥故事）逃跑 6-1 的稿與標註
+  // （PC/PAD 32/54、MOB 24/40，semi bold，字距 5%）。字變大，框位置照稿重量：
+  // PC 中文第一行中心約 y 101（32/54 → 框頂 74），PC 英文稿 24px、第一行基線約 y 142（→ 框頂 113）；Pad 中文第一行中心約 y 131（→ 框頂 104）
+  it('逃跑字幕水平置中（PC 中英文、Pad），框頂照 1223 稿，框寬放得下最長一行', () => {
+    expect(ESCAPE_CAPTION_PC.zh.run[1]).toBe(74);
+    expect(ESCAPE_CAPTION_PC.en.run[1]).toBe(113);
+    for (const lang of langs) {
+      const [x, , w] = ESCAPE_CAPTION_PC[lang].run;
+      expect(Math.abs(x + w / 2 - 640), lang).toBeLessThanOrEqual(1);
+      // 中文 32px、字距 0.05em：「然後連滾帶爬逃出來......」9 字 ＋ 6 個點約 372px
+      expect(w, lang).toBeGreaterThanOrEqual(420);
+    }
+    const [x, y, w] = ESCAPE_CAPTION_PAD.run!;
+    expect(y).toBe(104);
+    expect(Math.abs(x + w / 2 - 384)).toBeLessThanOrEqual(1);
+    expect(w).toBeGreaterThanOrEqual(420);
+    expect(x + w).toBeLessThanOrEqual(768);
   });
 
   // 設計師回饋 1222「文字的位置不是算 absolute top，而是根據中間插畫往上推算」（使用者決定：只改 Pad）：
@@ -431,16 +500,113 @@ describe('escape 字幕位置', () => {
       expect(390).toBeLessThan(20 * 19.8);
     });
 
-    it('有稿的段落、爆炸、逃跑、PC、Mob 都不錨定', () => {
+    it('有稿的段落、爆炸、逃跑、PC 都不錨定（Mob 見下方）', () => {
       for (const c of ['stair', 'acid', 'explosion', 'run'] as EscapeCue[]) {
         expect(escapeCaptionAnchored('pad', c), c).toBe(false);
         expect(escapeCaptionBox('pad', 'en', c)?.bottom, c).toBeUndefined();
       }
       for (const c of ESCAPE_CUES) {
-        for (const d of ['pc', 'mob'] as EscapeDevice[]) {
-          expect(escapeCaptionAnchored(d, c), `${d} ${c}`).toBe(false);
-          expect(escapeCaptionBox(d, 'en', c)?.bottom, `${d} ${c}`).toBeUndefined();
+        expect(escapeCaptionAnchored('pc', c), c).toBe(false);
+        expect(escapeCaptionBox('pc', 'en', c)?.bottom, c).toBeUndefined();
+      }
+    });
+  });
+
+  // 設計師回饋 1223 #136 Mob「走路（要靠下）、探勘（要靠下）、逃跑（某些尺寸載具會壓圖）、火燒小屋（要靠近小屋上方）」：
+  // Mob 滿版 cover，CSS 的 % 是看得到的那塊，跟插畫不同步；改用設計畫布 y 換算，字跟著插畫走
+  describe('Mob 字幕依插畫定位', () => {
+    const mob = escapeScene('mob');
+    const { design } = mob;
+    /** 設計畫布 y → overlay y（舞台 CSS px），用 paper-scroll 的 fitTransform 算，跟 CSS 的算式對照 */
+    const viaFit = (y: number, w: number, h: number) => {
+      const t = fitTransform(design, { w, h }, mob.fit, mob.anchor, mob.maxCrop, mob.maxScale);
+      return t.offsetY + y * t.scale - Math.max(0, t.offsetY);
+    };
+    const overlayOf = (w: number, h: number) => {
+      const t = fitTransform(design, { w, h }, mob.fit, mob.anchor, mob.maxCrop, mob.maxScale);
+      return {
+        w: Math.min(w, t.offsetX + design.w * t.scale) - Math.max(0, t.offsetX),
+        h: Math.min(h, t.offsetY + design.h * t.scale) - Math.max(0, t.offsetY),
+      };
+    };
+    // 常見手機（直拿）＋ Mob 設計畫布；摺疊機外螢幕（344×882）是 smart 退回 contain 的情況
+    const phones: [number, number][] = [
+      [414, 736],
+      [375, 667],
+      [360, 640],
+      [390, 844],
+      [414, 896],
+      [430, 932],
+      [390, 664],
+      [344, 882],
+    ];
+
+    it('escapeMobOverlayY（CSS 算式的 JS 版）跟 fitTransform 一致：cover 與 contain 都對', () => {
+      for (const [w, h] of phones) {
+        const o = overlayOf(w, h);
+        for (const y of [0, 130, 368, 433, 544, 736]) {
+          expect(escapeMobOverlayY(y, o.w, o.h), `${w}×${h} y ${y}`).toBeCloseTo(viaFit(y, w, h), 6);
         }
+      }
+    });
+
+    it('CSS：top／bottom 用 cqw／cqh 寫成同一條算式', () => {
+      expect(escapeMobDesignTop(433)).toBe('calc(50cqh + (433 - 368) * max(100cqw / 414, 100cqh / 736))');
+      expect(escapeMobDesignBottom(130)).toBe('calc(50cqh - (130 - 368) * max(100cqw / 414, 100cqh / 736))');
+    });
+
+    it('走路、探勘：字頂在人物（腳底）下方 ESCAPE_MOB_GAP，往下排', () => {
+      // 素材量的：story3-2 鞋底最低在第 818 列（2x）→ 409；story4-1 消防員腳底約第 1040 列 → 520
+      expect(ESCAPE_MOB_GAP).toBe(24);
+      for (const lang of langs) {
+        expect(escapeCaptionBox('mob', lang, 'acid')).toEqual({ top: escapeMobDesignTop(409 + ESCAPE_MOB_GAP) });
+        expect(escapeCaptionBox('mob', lang, 'corridor')).toEqual({ top: escapeMobDesignTop(520 + ESCAPE_MOB_GAP) });
+        expect(escapeCaptionAnchored('mob', 'acid')).toBe(false);
+        expect(escapeCaptionAnchored('mob', 'corridor')).toBe(false);
+      }
+    });
+
+    it('火燒小屋：字底在火焰頂上方 ESCAPE_MOB_GAP，字多往上長（--anchored），最高到 top 6%', () => {
+      const burn = mob.elements.find((e) => e.id === 'burn')!;
+      const k = burn.keyframes[0]!;
+      const cellTop = k.y! * design.h - 0.5 * burn.sprite.cellH;
+      // story7-3 火焰最高在第 152 列（2x）→ 格內 76
+      const flameTop = cellTop + 76;
+      for (const lang of langs) {
+        expect(escapeCaptionBox('mob', lang, 'burn')).toEqual({
+          top: `${ESCAPE_CAPTION_MIN_TOP * 100}%`,
+          bottom: escapeMobDesignBottom(flameTop - ESCAPE_MOB_GAP),
+        });
+      }
+      expect(escapeCaptionAnchored('mob', 'burn')).toBe(true);
+    });
+
+    // 設計師的截圖是 LINE 內建瀏覽器（約 390×652）：原本字頂 7%＋兩行 80px，畫面越矮字越往圖裡鑽（字底約在設計 y 155，橘色煙霧裡）
+    it('逃跑：字底固定在設計畫布 y 130（Figma MOB 6-1：框頂 50＋兩行 24/40），跟著滿版的圖縮放，不壓到橘色煙霧', () => {
+      for (const lang of langs) {
+        expect(escapeCaptionBox('mob', lang, 'run')).toEqual({
+          top: `${ESCAPE_MOB_RUN_MIN_TOP * 100}%`,
+          bottom: escapeMobDesignBottom(130),
+        });
+      }
+      expect(ESCAPE_MOB_RUN_MIN_TOP).toBe(0.02);
+      expect(escapeCaptionAnchored('mob', 'run')).toBe(true);
+      // 414×736 時跟稿一樣：字頂 130 − 80 ＝ 50
+      expect(escapeMobOverlayY(130, 414, 736) - 80).toBeCloseTo(50, 6);
+      // 直拿手機（cover）兩行字放得下、不會被最小 top 往下推：字底就是 130
+      for (const [w, h] of [...phones, [390, 652] as [number, number]].filter(
+        ([w, h]) => w / h <= 0.5625 / 0.75 && w / h >= 0.5625 * 0.75,
+      )) {
+        const o = overlayOf(w, h);
+        const top = escapeMobOverlayY(130, o.w, o.h) - 80;
+        expect(top, `${w}×${h}`).toBeGreaterThanOrEqual(ESCAPE_MOB_RUN_MIN_TOP * o.h);
+      }
+    });
+
+    it('其他段落 Mob 用 CSS 預設（爆炸垂直置中），不錨定', () => {
+      for (const c of ['fire', 'stair', 'labels', 'closeDoor', 'explosion'] as EscapeCue[]) {
+        for (const lang of langs) expect(escapeCaptionBox('mob', lang, c), `${lang} ${c}`).toBeUndefined();
+        expect(escapeCaptionAnchored('mob', c), c).toBe(false);
       }
     });
   });
@@ -521,24 +687,32 @@ describe('escape 載具與縮放', () => {
     expect(ys.at(-1)! + stair.sprite.cellH / H).toBeCloseTo(w1, 6);
   });
 
-  // 設計師回饋（1222）Pad 腳踩水：「調整位置不要露出梯子，水可以多一點」
-  it('Pad 腳踩水時效果框裡只看到水：水面在框上緣以上，框下緣還沒到素材底部的暗角', () => {
-    const pad = escapeScene('pad');
-    const stair = pad.elements.find((e) => e.id === 'stair')!;
-    const frame = pad.elements.find((e) => e.id === 'frame')!;
-    const H = pad.design.h;
+  // 設計師回饋（1222）Pad 腳踩水：「調整位置不要露出梯子，水可以多一點」；
+  // 1223 #30「滴水長圖依然會露出背景」＋ #134 紅字「水簾洞 PC/PAD 定位不要看到背景樓梯和水反光」：
+  // 往下看到底（腳踩水）時，效果框裡只留平的水面——樓梯、水面上的反光帶都要在框上緣以上（框外塗黑）
+  it.each([
+    // 素材（2x）：PC 1620×3200 → 格內 810×1600，水面第 1510 列、反光帶到約第 1700 列、底部暗角從約第 2882 列開始；
+    // Pad 1240×2600 → 620×1300，水面第 1213 列、反光帶到約第 1370 列、暗角從約第 2427 列開始
+    { dev: 'pc' as EscapeDevice, assetH: 3200, cellMax: 1600, reflectionEnd: 1700, vignette: 2882 },
+    { dev: 'pad' as EscapeDevice, assetH: 2600, cellMax: 1300, reflectionEnd: 1370, vignette: 2427 },
+  ])('$dev 腳踩水時效果框裡只看到水：樓梯與水面反光都在框上緣以上，框下緣還沒到素材底部的暗角', (c) => {
+    const s = escapeScene(c.dev);
+    const stair = s.elements.find((e) => e.id === 'stair')!;
+    const frame = s.elements.find((e) => e.id === 'frame')!;
+    const H = s.design.h;
+    const toCell = (row: number) => (row / c.assetH) * c.cellMax;
     const endY = stair.keyframes.filter((k) => k.y !== undefined).at(-1)!.y! * H;
-    const fk = frame.keyframes[0]!;
-    const frameTop = fk.y! * H - frame.sprite.cellH / 2;
+    const frameTop = frame.keyframes[0]!.y! * H - frame.sprite.cellH / 2;
     const frameBottom = frameTop + frame.sprite.cellH;
-    expect(frameTop).toBeCloseTo(PAD_ILLUSTRATION_TOP, 6);
-    // 素材 1240×2600 → 格內 620×1300；水面在第 1219 列，樓梯扶手就在水面上方。
-    // 長圖高度照「水面在框上緣以上 30px」算（取整到 px，容差 1）
-    const water = endY + (1219 / 2600) * 1300;
-    expect(Math.abs(water - (frameTop - 30))).toBeLessThanOrEqual(0.5);
-    // 長圖不能超出素材，框下緣對到的素材列要在底部暗角（約 1x 第 1186 列）之前
-    expect(stair.sprite.cellH).toBeLessThanOrEqual(1300);
-    expect(frameBottom - endY).toBeLessThan(1186 - 40);
+    if (c.dev === 'pad') expect(frameTop).toBeCloseTo(PAD_ILLUSTRATION_TOP, 6);
+    // 反光帶的底在框上緣以上（留 10px）
+    expect(endY + toCell(c.reflectionEnd)).toBeLessThanOrEqual(frameTop - 10 + 0.5);
+    // 往下看到底的那一刻長圖要接著框：長圖不能超出素材，框下緣對到的素材列在底部暗角之前
+    expect(stair.sprite.cellH).toBeLessThanOrEqual(c.cellMax);
+    expect(frameBottom - endY).toBeLessThan(toCell(c.vignette));
+    // 往下看到底時長圖底對齊露出段底（PC 是設計畫布底）
+    const winBottom = (stair.designFade!.window?.[1] ?? 1) * H;
+    expect(endY + stair.sprite.cellH).toBeCloseTo(winBottom, 6);
   });
 
   // 使用者 1223 決定 Pad 插畫統一格頂 373；PC／Mob 不動（火燒工廠、工廠大火 y 0.56，其他置中，樓梯露出整張畫布）
@@ -561,5 +735,56 @@ describe('escape 載具與縮放', () => {
     const t = fitTransform(design, { w: 1920, h: 1080 }, fit, anchor, maxCrop, maxScale);
     expect(t.scale).toBe(1);
     expect(t.offsetX).toBe((1920 - 1280) / 2);
+  });
+});
+
+// 設計師回饋 1223 #35「逃跑字體加粗放大」（All 載具／中&英）。Figma 標註：逃跑文字 #000、semi bold，
+// PC/PAD 32/54、MOB 24/40，字距 5%；PC 英文稿量起來 24px（行高約 40）。Pad 跟著設計畫布縮放（cqw）
+describe('escape 逃跑字幕字級', () => {
+  const scss = readFileSync(
+    resolve(__dirname, '../app/components/02.no-trapped/NoTrappedEscape.scss'),
+    'utf8',
+  ).replace(/\r\n/g, '\n');
+  /** 從 `selector {` 開始、大括號配對的區塊內容 */
+  const block = (src: string, selector: string): string => {
+    const start = src.indexOf(`${selector} {`);
+    if (start < 0) throw new Error(`${selector} not found`);
+    const open = src.indexOf('{', start);
+    let depth = 0;
+    for (let i = open; i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}' && --depth === 0) return src.slice(open + 1, i);
+    }
+    throw new Error(`${selector} not closed`);
+  };
+  /** 區塊本身（不含巢狀區塊）的宣告 */
+  const own = (body: string) => body.replace(/[^{};]*\{[^{}]*\}/g, '');
+
+  it('PC（預設）中文 32/54、英文 24/40，semi bold、字距 5%', () => {
+    const run = block(scss, '&__caption--center');
+    expect(own(run)).toMatch(/font-weight:\s*600;/);
+    expect(own(run)).toMatch(/font-size:\s*32px;/);
+    expect(own(run)).toMatch(/line-height:\s*54px;/);
+    expect(own(run)).toMatch(/letter-spacing:\s*0\.05em;/);
+    const en = block(run, '&:lang(en)');
+    expect(en).toMatch(/font-size:\s*24px;/);
+    expect(en).toMatch(/line-height:\s*40px;/);
+  });
+
+  it('Pad 跟著設計畫布縮放：中文 32/54、英文 24/40（768 寬的設計 px）', () => {
+    const pad = block(scss, '&--pad &__caption--center');
+    expect(own(pad)).toMatch(/font-size:\s*calc\(32 \/ 768 \* 100cqw\);/);
+    expect(own(pad)).toMatch(/line-height:\s*calc\(54 \/ 32 \* 1em\);/);
+    const en = block(pad, '&:lang(en)');
+    expect(en).toMatch(/font-size:\s*calc\(24 \/ 768 \* 100cqw\);/);
+    expect(en).toMatch(/line-height:\s*calc\(40 \/ 24 \* 1em\);/);
+  });
+
+  it('Mob 中英文 24/40，蓋過英文依畫面高度縮行高的規則（寫在它後面、權重一樣高）', () => {
+    const sel = '&--mob &__caption--center,\n  &--mob &__caption--center:lang(en)';
+    const mob = block(scss, sel);
+    expect(mob).toMatch(/font-size:\s*24px;/);
+    expect(mob).toMatch(/line-height:\s*40px;/);
+    expect(scss.indexOf(sel)).toBeGreaterThan(scss.indexOf('&--mob &__caption:lang(en)'));
   });
 });

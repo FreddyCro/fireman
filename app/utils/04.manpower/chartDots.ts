@@ -12,6 +12,7 @@
 // 例外是拆兩段的轉場：stage 0 → 1 大白點先走（introPhase）、stage 1 → 2 橘點後走（comparePhase）；同一段裡的點仍然同時出發。
 import { COUNTRIES, COMPARE } from './staffing';
 import type { CountryId } from './staffing';
+import { snapPitch } from '../chart-grid';
 import { ORANGE } from '../constants';
 import { SCROLL_TIMING } from '../scroll-timing';
 
@@ -27,6 +28,8 @@ export interface ChartGeom {
   /** stage 0 大白點圓心（量 HTML 佔位元素） */
   introX: number;
   introY: number;
+  /** Canvas 的 dpr（點距取它的整數倍，見 snapPitch；沒給當 1） */
+  dpr?: number;
 }
 
 /** 每顆點在某 stage 的狀態：x, y, 半徑, 透明度, 橘色比例（0 白 → 1 橘） */
@@ -97,14 +100,14 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   const baseline = g.h - m.bottom;
   const labelTop = g.titleBottom + (g.wide ? 10 : 6);
 
-  // 點距：塞得下最高的那疊（stage 2 台灣 1280 顆 → 43 列；stage 3 台灣長條 128 列）
+  // 點距：塞得下最高的那疊（stage 2 台灣 1280 顆 → 43 列；stage 3 台灣長條 128 列）。
+  // 再取裝置像素的整數倍（#131 1223 設計回饋「上下左右都等距、有摩爾紋」：dpr 1.5 時 7px = 10.5 裝置像素，
+  // 圓點的反鋸齒一顆偏左一顆偏右，間距看起來 10、11 交錯）。整數倍之後同一方塊、同一長條的點落在同一個次像素位置
+  const dpr = g.dpr ?? 1;
   const twRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
-  const pitch = Math.max(
-    2,
-    Math.min(m.maxPitch, (baseline - labelTop - m.bigLabel - m.diff - 8) / twRows),
-  );
+  const pitch = snapPitch(Math.min(m.maxPitch, (baseline - labelTop - m.bigLabel - m.diff - 8) / twRows), dpr, 2);
   const barRows = Math.ceil(tw.perFirefighter / BAR_COLS);
-  const barPitch = Math.max(1.2, Math.min(m.maxBarPitch, (baseline - labelTop - m.barLabel - 8) / barRows));
+  const barPitch = snapPitch(Math.min(m.maxBarPitch, (baseline - labelTop - m.barLabel - 8) / barRows), dpr, 1.2);
 
   // 各國在各 stage 的方塊中心 x
   const blockW = BLOCK_COLS * pitch;

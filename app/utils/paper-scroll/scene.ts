@@ -6,7 +6,7 @@ import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeB
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
 import type { ClipConfig, ElementConfig, PlaybackConfig, SceneConfig, SpriteConfig } from './types';
-import { applySequenceEvent, releaseVideo, syncVideo, videoEnded } from './video';
+import { applySequenceEvent, chaseScrub, pushEndTime, releaseVideo, scrubFraction, syncVideo, videoEnded } from './video';
 import type { ComposeLayer } from './compose';
 import { fitTransform, type CoverTransform } from './viewport';
 
@@ -43,7 +43,12 @@ export interface ElementRuntime {
   jitterRot: number;
   jitterX: number;
   jitterY: number;
+  /** playback scroll 目前 scrub 到區間的哪裡（0～1）；限速 scrub 時會落後捲動位置（見 video.ts chaseScrub） */
+  scrub?: number;
 }
+
+/** pushRate 影片捲過 push 終點後，最多等多久（ms）結尾那一格畫出來；超過就當播完，seek 卡住時序列不會停住 */
+export const PUSH_END_TIMEOUT_MS = 1000;
 
 export interface TickInput {
   progress: number;
@@ -232,6 +237,10 @@ export class PaperScene {
   private two: ComposeLayer[] = [blankLayer(), blankLayer()];
   /** 上次 draw 時的畫面參數（見 needsDraw）；空陣列＝一定要重畫 */
   private drawnSig: number[] = [];
+  /** 每支影片最後一次真的畫到 canvas 上的秒數（seek 完成、有畫面時才記）；pushRate 捲過終點時等它到結尾 */
+  private presented = new Map<HTMLVideoElement, number>();
+  /** pushRate 影片捲過 push 終點的時刻；seq 是當時序列的 since，重新進區（since 不同）就重新計時 */
+  private pushEndAt = new Map<string, { seq: number; at: number }>();
   private nextSig: number[] = [];
 
   constructor(
@@ -274,8 +283,14 @@ export class PaperScene {
       const o = overrides?.get(rt.config.id);
       if (o !== undefined) state.opacity = o;
       if (cfg.afterSequence) state.opacity *= this.afterSequenceOpacity(cfg, input.nowMs ?? 0);
+      // scroll 影片：場景先算 scrub 到哪（閘門＝afterSequenceFade.holdMs、限速＝minDurationS），影片還沒載到也照算，載到時才接得上
+      let scrub: number | undefined;
+      if (cfg.playback?.mode === 'scroll') {
+        const target = this.scrubOpen(cfg, input.nowMs ?? 0) ? scrubFraction(cfg.playback.range, input.progress) : 0;
+        scrub = rt.scrub = rt.scrub === undefined ? target : chaseScrub(rt.scrub, target, input.dtMs, cfg.playback.minDurationS);
+      }
       const video = this.strips.get(cfg.sprite.src)?.video;
-      if (video && cfg.playback) syncVideo(video, cfg.playback, input.progress, state.opacity > 0.001, this.reduceMotion);
+      if (video && cfg.playback) syncVideo(video, cfg.playback, input.progress, state.opacity > 0.001, this.reduceMotion, scrub);
     }
   }
 
@@ -286,6 +301,29 @@ export class PaperScene {
     if (!f) return 1;
     const t = (now - this.sequence.since - f.delayMs) / f.durationMs;
     return Math.min(Math.max(t, 0), 1);
+  }
+
+  /**
+   * scroll 影片可以開始 scrub 了：afterSequenceFade 設了 holdMs 時，要等淡入完成後再停 holdMs（完整顯示第一格）；
+   * 捲回、跳轉造成的「已播完」（since = -Infinity）直接開始。其他元素一律可以
+   */
+  private scrubOpen(cfg: ElementConfig, now: number): boolean {
+    const f = cfg.afterSequenceFade;
+    if (!cfg.afterSequence || f?.holdMs === undefined) return true;
+    if (!this.sequenceDone()) return false;
+    return now - this.sequence.since >= f.delayMs + f.durationMs + f.holdMs;
+  }
+
+  /**
+   * pushRate 影片捲過 push 終點後：結尾那一格（seek 完成後）真的畫到 canvas 上才算播完，
+   * 免得一捲過終點就收掉、最後的畫面（例：4-3 火熄滅）一格都沒畫到。最多等 PUSH_END_TIMEOUT_MS
+   */
+  private endPresented(id: string, video: HTMLVideoElement, push: [number, number], now: number): boolean {
+    let mark = this.pushEndAt.get(id);
+    if (!mark || mark.seq !== this.sequence.since) this.pushEndAt.set(id, (mark = { seq: this.sequence.since, at: now }));
+    if (now - mark.at >= PUSH_END_TIMEOUT_MS) return true;
+    const shown = this.presented.get(video);
+    return shown !== undefined && Number.isFinite(video.duration) && shown >= pushEndTime(push, video.duration) - 1e-3;
   }
 
   /** sequence 已到最後一段且播完（沒有 sequence 視為已完成） */
@@ -311,19 +349,25 @@ export class PaperScene {
       // 找不到影片（載入失敗）就當播完；有影片則連同「進區後經過的時間」一起判斷，play() 被拒絕也不會卡在 playing
       ended: (id) => {
         const trigger = this.triggerOf.get(id);
-        // 捲過 push 終點：影片已被快轉到結尾（還在載入的也一樣跳過），序列往下走
-        if (input.progress >= (trigger?.push?.[1] ?? Infinity)) return true;
+        const pastPush = input.progress >= (trigger?.push?.[1] ?? Infinity);
         const src = this.srcOf.get(id);
-        if (src && this.pending.has(src)) return false;
+        const loading = !!src && this.pending.has(src);
+        // 捲過 push 終點：影片已被快轉到結尾（還在載入的也一樣跳過），序列往下走；加速播（pushRate）的要等結尾那一格畫出來
+        if (pastPush && (!trigger?.pushRate || loading)) return true;
+        if (loading) return false;
         const v = this.videoOf(id);
-        return !v || videoEnded(v, now - this.sequence.since, trigger?.endAt);
+        if (!v) return true;
+        if (pastPush) return this.endPresented(id, v, trigger!.push!, now);
+        return videoEnded(v, now - this.sequence.since, trigger?.endAt);
       },
       reduceMotion: this.reduceMotion,
     });
     this.sequence = state;
     for (const ev of events) {
       const v = this.videoOf(ev.id);
-      if (v) applySequenceEvent(v, ev.type);
+      if (!v) continue;
+      applySequenceEvent(v, ev.type);
+      this.presented.delete(v); // 回到第 0 格：上一輪畫過的結尾不算數
     }
     return sequenceOpacities(cfg, state, now, this.seqOpacity);
   }
@@ -376,7 +420,9 @@ export class PaperScene {
       if (st) s.push(st.x, st.y, st.scale, st.rot, st.opacity, st.layer);
       else s.push(NaN); // 還沒 update 過：NaN 不等於自己，一定重畫
     }
-    for (const strip of this.strips.values()) if (strip.video) s.push(strip.video.currentTime, strip.video.readyState);
+    // seeking：設 currentTime 時數值立刻變、畫面要等 seek 完成，完成那一刻只有 seeking 變（不重畫的話新的一格畫不出來）
+    for (const strip of this.strips.values())
+      if (strip.video) s.push(strip.video.currentTime, strip.video.readyState, strip.video.seeking ? 1 : 0);
     const prev = this.drawnSig;
     let same = prev.length === s.length;
     for (let i = 0; same && i < s.length; i++) same = prev[i] === s[i];
@@ -425,6 +471,9 @@ export class PaperScene {
       const mix = rt.mix ?? 0;
       // 影片每幀內容都不同，不能快取合成結果
       const cacheKey = strip.video ? undefined : rt.config.id;
+      // 記下這一幀真的畫出來的影片秒數（seek 中畫的是舊的一格、readyState < 2 什麼都不畫，都不算）
+      const v = strip.video;
+      if (v && !v.seeking && v.readyState >= 2) this.presented.set(v, v.currentTime);
 
       ctx.save();
       if (r.cfg.cover) {

@@ -48,19 +48,7 @@ $hero-inter: Inter, $hero-sans;
     gap: 2.42cqw; // 10px
   }
 
-  // 設計師回饋 1222 #128：日期改成「2026.1.21」、樣式同內文（18px Regular，置中）。原本 28px／行高 40px
-  &__incident-date {
-    margin: 0;
-    font-family: $hero-inter;
-    font-size: 4.35cqw; // 18px
-    line-height: 2; // 36px
-    letter-spacing: 0.1em;
-    text-align: center;
-
-    &:lang(en) {
-      letter-spacing: 0;
-    }
-  }
+  // 1223 #119：單獨一行的日期（1222 #128 的 __incident-date）拿掉，日期併進 __incident-body 第一句
 
   &__incident-body,
   &__caption {

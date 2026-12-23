@@ -62,9 +62,27 @@ describe('文案中英對照', () => {
     expect(hero.victim).toContain('Chan Neng-Chieh');
   });
 
-  // #128（設計稿 1-3，使用者 1222 確認）：開頭事件日期中英文同格式，字級同內文（樣式見 Hero.scss __incident-date）
-  it.each(['zh', 'en'])('%s：開頭事件日期是「2026.1.21」', (lang) => {
-    expect(load(lang, 'section-hero.json').incident.date).toBe('2026.1.21');
+  // 1223 #119：日期併進開頭第一句，不再有單獨一行的日期（取代 1222 #128 的 incident.date）
+  it.each([
+    ['zh', '2026.1.21，'],
+    ['en', 'On Jan. 21, 2026, '],
+  ])('%s：開頭事件第一句以日期開頭，沒有單獨的日期欄位', (lang, head) => {
+    const { incident } = load(lang, 'section-hero.json');
+    expect(incident.body.startsWith(head)).toBe(true);
+    expect(incident).not.toHaveProperty('date');
+  });
+
+  // 1223 #154（含 #121）：受訪者人名連字號後首字母也大寫（Cheng Shao-Shu、Lin Chang-Chih），張博士一律 Ray Hsienho Chang
+  it('en：受訪者人名連字號後首字母大寫，不再有舊拼法', () => {
+    const text = readdirSync(dir('en'))
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => readFileSync(resolve(dir('en'), f), 'utf8'))
+      .join('\n');
+    expect(text).not.toMatch(/Shao-shu|Chang-chih|Chang Hsien-ho/);
+    expect(text).toContain('Cheng Shao-Shu');
+    expect(text).toContain('Lin Chang-Chih');
+    const duties: string[] = load('en', 'section-manpower.json').duties.body;
+    expect(duties.some((p) => p.startsWith('Given the staffing shortage, Cheng said'))).toBe(true);
   });
 
   // #129（使用者 1222 確認）：其他章節提到殉職者時，寫法要和 hero 名單一致；受訪者、記者等其他人名不在此限

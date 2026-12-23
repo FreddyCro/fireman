@@ -92,6 +92,8 @@ function measure() {
     titleBottom: titleEl.value.getBoundingClientRect().bottom - b.top,
     introX: d.left - b.left + d.width / 2,
     introY: d.top - b.top + d.height / 2,
+    // 點距取裝置像素的整數倍，點才會等距（#131）
+    dpr,
   });
 }
 

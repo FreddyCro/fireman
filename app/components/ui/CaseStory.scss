@@ -328,7 +328,7 @@ $ease: 0.3s ease;
       text-align: left;
     }
 
-    // 02 台中：中文 pc 稿靠左（pad、mob 置中）；英文三載具 16/25、字距 10%
+    // 02 台中：中文 pc 稿靠左（pad、mob 置中）；英文三載具 16/25、字距 0%（1223 #125，原本 10%）
     .case-story--taichung & {
       @include rwd-min('pc') {
         text-align: left;
@@ -336,7 +336,7 @@ $ease: 0.3s ease;
 
       &:lang(en) {
         line-height: 25px;
-        letter-spacing: 0.1em;
+        letter-spacing: 0;
       }
     }
   }
@@ -375,22 +375,13 @@ $ease: 0.3s ease;
     object-fit: cover;
   }
 
-  // 文件 active 換焦點圖：疊在原圖上淡入
+  // 文件 active 換焦點圖：疊在原圖上淡入（三載具都換，設計師回饋 #137：mob 原本不換、只放大）
   &__img--focus {
     opacity: 0;
     transition: opacity $ease;
 
     .case-story__item--active & {
       opacity: 1;
-    }
-  }
-
-  // 焦點圖只有 pc／pad 版：mob 不換圖、只放大
-  &__img--pcpad {
-    display: none;
-
-    @include rwd-min('tablet') {
-      display: block;
     }
   }
 
@@ -513,41 +504,115 @@ $ease: 0.3s ease;
     }
   }
 
+  // 疊字、箭頭的位置由 CaseStory.vue 的 placeStyle 給變數：--at-* 是 pc（pad 同），--at-*-mob 是手機
   &__arrow {
     position: absolute;
+    top: var(--at-y-mob);
+    left: var(--at-x-mob);
     display: block;
+    width: var(--at-w-mob);
     height: auto;
     pointer-events: none;
+    rotate: var(--at-r-mob, 0deg);
+
+    @include rwd-min('tablet') {
+      top: var(--at-y);
+      left: var(--at-x);
+      width: var(--at-w);
+      rotate: var(--at-r, 0deg);
+    }
   }
 
   &__overlay {
     position: absolute;
+    top: var(--at-y-mob);
+    left: var(--at-x-mob);
+    width: var(--at-w-mob, auto);
     margin: 0;
     font-size: 4.5cqw; // 18 / 400
     line-height: 2;
     color: #fff;
     white-space: nowrap;
+
+    @include rwd-min('tablet') {
+      top: var(--at-y);
+      left: var(--at-x);
+      width: var(--at-w, auto);
+    }
   }
 
-  &__overlay--wrap {
-    line-height: calc(25 / 18);
-    white-space: normal;
+  // ── 兩階段照片（reveal）：第一階段原圖，捲過一半（--on）才壓暗、淡入疊字與箭頭 ──
+  &__dim {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity $ease;
   }
 
-  &__overlay--center {
-    line-height: 1.4;
-    letter-spacing: 0.1em;
-    text-align: center;
-    white-space: normal;
-    transform: translateX(-50%);
+  &__frame--reveal &__arrow,
+  &__frame--reveal &__overlay {
+    opacity: 0;
+    transition: opacity $ease;
   }
 
-  // 白底深色疊字：Inter Medium 18/25、字距 10%（中英文同）
-  &__overlay--dark {
-    font-family: $inter;
+  &__frame--on &__dim {
+    opacity: var(--dim);
+  }
+
+  &__frame--on &__arrow,
+  &__frame--on &__overlay {
+    opacity: 1;
+  }
+
+  // 1223 稿的疊字（設計師回饋 #47「注意字級設定」）：字級固定、不隨照片放大（pad 放大到 600 時原本會變 27px），
+  // 位置以文字塊中心定位，照片放大縮小時文字留在箭頭之間。
+  // 中文 Noto Sans TC Medium pc/pad 20/32、mob 18/28、字距 5%；英文 Noto Sans Medium 18/26、字距 0，三載具同。
+  // 換行照文案的 \n（pre 不自動換行：絕對定位的寬度只到照片右緣，置中前就會被擠到換行）
+  &__overlay--fixed {
+    font-family: $font-body;
+    font-size: 18px;
     font-weight: 500;
-    letter-spacing: 0.1em;
-    color: #404040;
+    line-height: calc(28 / 18);
+    letter-spacing: 0.05em;
+    text-align: left;
+    white-space: pre;
+    transform: translate(-50%, -50%);
+
+    @include rwd-min('tablet') {
+      font-size: 20px;
+      line-height: calc(32 / 20);
+    }
+
+    &:lang(en) {
+      font-size: 18px;
+      line-height: calc(26 / 18);
+      letter-spacing: 0;
+    }
+  }
+
+  // fixed 疊字改以左上角定位（設計師回饋 #48 照片 04：字在照片左上的天空，往右下長）。
+  // 換行照文案的 \n，另給換行寬（--at-wrap，px）時依框寬自動換行：英文 pc/pad 244 換三行、mob 180 換四行
+  &__overlay--start {
+    width: var(--at-wrap-mob, auto);
+    white-space: pre-line;
+    transform: none;
+
+    @include rwd-min('tablet') {
+      width: var(--at-wrap, auto);
+    }
+  }
+
+  // 淺色天空上的黑色疊字（1223 稿照片 04）：字級、行高、字距同 --fixed；
+  // 中文 Noto Sans TC Bold，英文 Noto Sans SemiBold（稿上標註；箭頭 SVG 本身就是黑色）
+  &__overlay--ink {
+    font-weight: 700;
+    color: #000;
+
+    &:lang(en) {
+      font-weight: 600;
+    }
   }
 
   // ── 情境圖：標題＋圖（＋溫度計），捲過時換圖 ──

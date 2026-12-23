@@ -43,7 +43,8 @@ const scene = computed(() => escapeScene(device.value));
 
 /**
  * PC（中英文各一套）與 Pad 有稿的段落照 Figma 定位（設計畫布的比例）；
- * Pad 沒稿的段落依插畫往上推算（top 最小值＋bottom 錨點，寬度同插畫格、左緣對齊）；其他交給 CSS
+ * Pad 沒稿的段落依插畫往上推算（top 最小值＋bottom 錨點，寬度同插畫格、左緣對齊）；
+ * Mob 腳踩水、走廊、逃跑、工廠大火依插畫定位（只給 top 或 top＋bottom，左右用 CSS 預設）；其他交給 CSS
  */
 const captionStyle = (cue: EscapeCue, p: number) => {
   const v = escapePresence(cue, p);

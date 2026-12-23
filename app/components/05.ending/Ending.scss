@@ -163,7 +163,7 @@ $red: #ca2528;
     }
   }
 
-  // 導購文字：火球點著後依時間差淡入（標題 → 內文 → 訂閱按鈕，時間見 collage.ts SUPPORT_REVEAL）；離開導購時直接淡掉、不等
+  // 導購文字：火球影片真的開始播後（--text，見 Ending.vue textShown）依時間差淡入（標題 → 內文 → 訂閱按鈕，時間見 collage.ts SUPPORT_REVEAL）；離開導購時直接淡掉、不等
   &__title,
   &__body,
   &__cta {
@@ -175,17 +175,17 @@ $red: #ca2528;
     transition: opacity 0.3s ease;
   }
 
-  &__track--support &__title {
+  &__track--text &__title {
     opacity: 1;
     transition: opacity var(--reveal-fade) ease var(--reveal-d1);
   }
 
-  &__track--support &__body {
+  &__track--text &__body {
     opacity: 1;
     transition: opacity var(--reveal-fade) ease var(--reveal-d2);
   }
 
-  &__track--support &__cta {
+  &__track--text &__cta {
     opacity: 1;
     transition:
       background 0.2s ease,
@@ -198,9 +198,9 @@ $red: #ca2528;
     &__title,
     &__body,
     &__cta,
-    &__track--support &__title,
-    &__track--support &__body,
-    &__track--support &__cta {
+    &__track--text &__title,
+    &__track--text &__body,
+    &__track--text &__cta {
       transition: none;
     }
   }

@@ -9,6 +9,7 @@ import {
   dotRectBox,
   FIRE_COLS,
   fireFieldGeometry,
+  fireGrid,
   FIRES,
   firesShown,
   LAYOUTS,
@@ -257,5 +258,57 @@ describe('fireChart 點陣快取：看得到的點用矩形表示', () => {
       expect(bad, id).toEqual([]);
       if (K >= 1) expect(overlap, `${id} K=${K}`).toBe(false);
     }
+  });
+});
+
+// #131（1223 設計回饋）：「元素沒有上下左右都等距、有摩爾紋」。點距換成裝置像素不是整數，逐顆四捨五入後
+// 間距 2、3px 混在一起（dpr 1.5 時每 8 排就有一排黏在一起）。改成整數點距、左右上下同一個值。
+describe('fireChart 點陣等距（裝置像素）', () => {
+  const dots = buildFireDots();
+  const rows = Math.ceil(dots.x.length / FIRE_COLS);
+  // 舞台縮放 × dpr：pc、pad 縮放 1（dpr 1、1.25、1.5、2），mob 375／360 寬縮放約 0.906／0.87（dpr 2）
+  const pixelScales = { pc: [1, 1.25, 1.5, 2], pad: [1, 1.5, 2], mob: [2 * 0.906, 2 * 0.87, 2] };
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：每一欄、每一排的間距都一樣，左右等於上下，點不黏在一起', (id) => {
+    const L = LAYOUTS[id];
+    for (const K of pixelScales[id]) {
+      const g = fireFieldGeometry(L, dots, 1 / K);
+      const xs = new Set<number>();
+      const ys = new Set<number>();
+      for (let c = 1; c < FIRE_COLS; c++) xs.add(g.dx[c]! - g.dx[c - 1]!);
+      for (let r = 1; r < rows; r++) ys.add(g.dy[(r - 1) * FIRE_COLS]! - g.dy[r * FIRE_COLS]!);
+      expect([...xs], `${id} K=${K} 左右`).toHaveLength(1);
+      expect([...ys], `${id} K=${K} 上下`).toEqual([...xs]);
+      expect([...xs][0]!, `${id} K=${K}`).toBeGreaterThan(g.n);
+    }
+  });
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：點陣以標籤為中心、底邊貼齊點陣區底，不壓到年份、不碰到殉職點', (id) => {
+    const L = LAYOUTS[id];
+    const c = L.compare[0];
+    const bottom = L.dots.top + 384 * L.dots.scale;
+    for (const K of [...pixelScales[id], 0.8, 1.75]) {
+      const g = fireFieldGeometry(L, dots, 1 / K);
+      const center = c.fireX + (g.x0 + g.w / 2) / K;
+      expect(Math.abs(center - c.fireLabelX), `${id} K=${K} 置中`).toBeLessThanOrEqual(1 / K);
+      expect(Math.abs((g.y0 + g.h) / K - bottom), `${id} K=${K} 底`).toBeLessThanOrEqual(1 / K);
+      expect(g.y0 / K, `${id} K=${K} 年份`).toBeGreaterThan(L.periodTop + 35);
+      expect(c.fireX + (g.x0 + g.w) / K, `${id} K=${K} 殉職點`).toBeLessThan(c.deathX + 25 * L.dots.scale);
+    }
+  });
+});
+
+// 點距不到 2 個裝置像素（例如桌機把視窗拉窄到 mob、dpr 1～1.5）時，放不下「點＋1px 間距」：
+// 整片填滿，但用點的覆蓋率當透明度，看起來是均勻的灰，不會變成一塊亮白或一條條的摩爾紋。
+describe('fireChart 點陣：點距不到 2px 時整片均勻填滿', () => {
+  it('mob、dpr 1.5：點距 1、整片半透明；dpr 2 以上：點距 ≥ 2、不透明', () => {
+    const L = LAYOUTS.mob;
+    const low = fireGrid(L, 1 / (1.5 * 0.906));
+    expect(low.pitch).toBe(1);
+    expect(low.alpha).toBeGreaterThan(0.2);
+    expect(low.alpha).toBeLessThan(0.5);
+    const high = fireGrid(L, 1 / (2 * 0.906));
+    expect(high.pitch).toBeGreaterThanOrEqual(2);
+    expect(high.alpha).toBe(1);
   });
 });

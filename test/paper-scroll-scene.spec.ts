@@ -382,6 +382,221 @@ describe('PaperScene.needsDraw（靜止時不重畫）', () => {
     (video as { currentTime: number }).currentTime = 0.033;
     expect(s.needsDraw(stage)).toBe(true);
   });
+
+  // 設 currentTime 時數值立刻變、畫面要等 seek 完成：seek 完成那一刻 currentTime 不變，只有 seeking 變
+  it('seek 完成（seeking 由 true 變 false）要重畫，新的一格才畫得出來', () => {
+    const video = { currentTime: 1, readyState: 4, paused: true, seeking: true } as unknown as HTMLVideoElement;
+    const strips = new Map([['f.png', { source: video, pixelRatio: 1, video }]]);
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [{ ...timed, frameMode: 'hold' }] }, strips);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    (video as { seeking: boolean }).seeking = false;
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+});
+
+/** node 沒有 canvas：draw() 只需要這些方法（全部 no-op） */
+const fakeCtx = () =>
+  new Proxy({ getTransform: () => ({ a: 1, b: 0 }) } as Record<string, unknown>, {
+    get: (t, k) => (k in t ? t[k] : () => {}),
+    set: () => true,
+  }) as unknown as CanvasRenderingContext2D;
+
+describe('PaperScene + push 加速播（pushRate）', () => {
+  // 只做序列、syncVideo、draw 會碰到的欄位；設 currentTime 就進入 seeking，由測試把 seeking 設回 false 當作 seek 完成
+  const fakeVideo = (duration: number) => {
+    let time = 0;
+    const v = {
+      paused: true,
+      ended: false,
+      loop: true,
+      get currentTime() {
+        return time;
+      },
+      set currentTime(x: number) {
+        time = x;
+        v.seeking = true;
+      },
+      duration,
+      seeking: false,
+      readyState: 4,
+      playbackRate: 1,
+      play: () => ((v.paused = false), Promise.resolve()),
+      pause: () => (v.paused = true),
+    };
+    return v;
+  };
+  const a: ElementConfig = {
+    id: 'a',
+    sprite: { src: 'a.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+    frameMode: 'hold',
+    holdFrame: 0,
+    cover: 'stage',
+    playback: { mode: 'trigger', push: [0.5, 0.7], pushRate: { max: 4, catchUpS: 0.5 } },
+    keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 0 }],
+  };
+  const t: ElementConfig = { ...a, id: 't', sprite: { ...a.sprite, src: 't.mp4' }, playback: undefined, afterSequence: true, keyframes: [{ p: 0, opacity: 1 }] };
+  const make = () => {
+    const v = fakeVideo(3);
+    const strips = new Map([['a.mp4', { source: v as unknown as HTMLVideoElement, pixelRatio: 1, video: v as unknown as HTMLVideoElement }]]);
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [a, t], sequence: { steps: [{ trigger: 0.5, play: 'a' }], fade: 0 } },
+      strips,
+    );
+    const ctx = fakeCtx();
+    const stage = { w: 100, h: 100 };
+    const frame = (progress: number, nowMs: number) => {
+      s.update({ progress, scrollPx: 0, dtMs: 16, nowMs });
+      if (s.needsDraw(stage)) s.draw(ctx, stage);
+    };
+    return { s, v, frame };
+  };
+
+  it('push 區間內落後捲動：調快倍率、不 seek', () => {
+    const { s, v, frame } = make();
+    frame(0.5, 0); // 進區：play
+    v.currentTime = 0.1;
+    frame(0.65, 16);
+    expect(v.playbackRate).toBeGreaterThan(1);
+    expect(v.currentTime).toBe(0.1);
+    expect(s.sequenceDone()).toBe(false);
+  });
+
+  it('捲過 push 終點：seek 到結尾，等那一格真的畫出來（seek 完成後的 draw）才當播完、交給 afterSequence', () => {
+    const { s, v, frame } = make();
+    frame(0.5, 0);
+    v.currentTime = 1;
+    v.seeking = false;
+    frame(0.75, 16); // 捲過終點：seek 到結尾
+    expect(v.currentTime).toBeCloseTo(3 - 1 / 30);
+    expect(v.seeking).toBe(true);
+    frame(0.75, 32); // seek 中：畫的還是舊的一格
+    expect(s.sequenceDone()).toBe(false);
+    expect(s.stateOf('a')?.opacity).toBe(1);
+    v.seeking = false;
+    frame(0.75, 48); // seek 完成：這一幀把結尾那格畫出來
+    expect(s.sequenceDone()).toBe(false);
+    expect(s.stateOf('a')?.opacity).toBe(1);
+    frame(0.75, 64); // 畫過了：當播完，收掉 a、t 出現
+    expect(s.sequenceDone()).toBe(true);
+    expect(s.stateOf('a')?.opacity).toBe(0);
+    expect(s.stateOf('t')?.opacity).toBe(1);
+  });
+
+  it('seek 一直沒完成（解碼卡住）：捲過終點 1 秒後仍當播完，序列不會卡住', () => {
+    const { s, v, frame } = make();
+    frame(0.5, 0);
+    frame(0.75, 16); // seek 到結尾，之後一直沒完成
+    frame(0.75, 600);
+    expect(s.sequenceDone()).toBe(false);
+    frame(0.75, 1100);
+    expect(s.sequenceDone()).toBe(true);
+  });
+
+  it('還在載入就捲過終點：照舊直接跳過', () => {
+    const { s, frame } = make();
+    s.pending.add('a.mp4');
+    frame(0.5, 0);
+    frame(0.75, 16);
+    frame(0.75, 32);
+    expect(s.sequenceDone()).toBe(true);
+  });
+
+  it('捲回觸發點前再重來：上一輪畫過的結尾不算數，要重新等', () => {
+    const { s, v, frame } = make();
+    frame(0.5, 0);
+    v.seeking = false;
+    frame(0.75, 16); // seek 到結尾
+    v.seeking = false;
+    frame(0.75, 32); // 畫出結尾
+    frame(0.75, 48);
+    expect(s.sequenceDone()).toBe(true);
+    frame(0.4, 64); // 捲回：reset
+    expect(v.currentTime).toBe(0);
+    frame(0.75, 80); // 一次跳過終點：play，currentTime 0
+    frame(0.75, 96); // seek 到結尾（seek 中）
+    frame(0.75, 112);
+    expect(s.sequenceDone()).toBe(false);
+  });
+});
+
+describe('PaperScene + 限速 scrub（minDurationS）與完整顯示時間（afterSequenceFade.holdMs）', () => {
+  const fakeVideo = () => ({ paused: true, currentTime: 0, duration: 6.1, seeking: false, readyState: 4, pause() {} });
+  const gate: ElementConfig = {
+    id: 'g',
+    sprite: { src: 'g.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+    frameMode: 'hold',
+    holdFrame: 0,
+    playback: { mode: 'trigger' },
+    keyframes: [{ p: 0, opacity: 0 }],
+  };
+  const title: ElementConfig = {
+    id: 't',
+    sprite: { src: 't.mp4', kind: 'video', frames: 1, cellW: 10, cellH: 10 },
+    frameMode: 'hold',
+    holdFrame: 0,
+    playback: { mode: 'scroll', range: [0.6, 0.8], minDurationS: 1.5 },
+    afterSequence: true,
+    afterSequenceFade: { delayMs: 0, durationMs: 200, holdMs: 500 },
+    keyframes: [{ p: 0, opacity: 1 }],
+  };
+  const make = () => {
+    const v = fakeVideo();
+    const strips = new Map([['t.mp4', { source: v as unknown as HTMLVideoElement, pixelRatio: 1, video: v as unknown as HTMLVideoElement }]]);
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [gate, title], sequence: { steps: [{ trigger: 0.5, play: 'g' }], fade: 0 } },
+      strips,
+    );
+    return { s, v, tick: (progress: number, nowMs: number, dtMs = 16) => s.update({ progress, scrollPx: 0, dtMs, nowMs }) };
+  };
+  const end = 6.1 - 1 / 30;
+
+  it('捲到 scrub 區間也要等「淡入完成 + holdMs」才開始：完整的字至少停 holdMs', () => {
+    const { s, v, tick } = make();
+    tick(0.5, 0); // 進區（g 不存在 → 下一幀播完）
+    tick(0.7, 16); // 播完（since = 16），已捲到 scrub 區間中段
+    expect(s.sequenceDone()).toBe(true);
+    tick(0.7, 216); // 淡入完成
+    expect(s.stateOf('t')?.opacity).toBe(1);
+    tick(0.7, 700); // 淡入完成後 484ms：還停在第一格
+    expect(v.currentTime).toBe(0);
+    tick(0.7, 732); // 516ms：開始
+    expect(v.currentTime).toBeGreaterThan(0);
+  });
+
+  it('開始後往前限速：捲到底也要 minDurationS 秒才播完；往回直接跟上', () => {
+    const { v, tick } = make();
+    tick(0.5, 0);
+    tick(0.9, 16); // 一次捲過整段
+    let now = 16;
+    while (now < 700) tick(0.9, (now += 16)); // 淡入 200 + 停 500（閘門 716 才開）
+    expect(v.currentTime).toBe(0);
+    const start = now;
+    while (v.currentTime < end - 1e-6 && now < start + 3000) tick(0.9, (now += 16));
+    expect(now - start).toBeGreaterThanOrEqual(1500);
+    expect(now - start).toBeLessThan(1600);
+    tick(0.65, (now += 16)); // 往回：直接倒到 25%
+    expect(v.currentTime).toBeCloseTo(0.25 * end);
+  });
+
+  it('捲得慢：完全跟著捲動（1:1）', () => {
+    const { v, tick } = make();
+    tick(0.5, 0);
+    tick(0.55, 16);
+    let now = 16;
+    while (now < 800) tick(0.55, (now += 16)); // 停在 scrub 前，閘門早就開了
+    for (let p = 0.6; p <= 0.7; p += 0.001) tick(p, (now += 16)); // 每幀前進 0.5%（限速每幀約 1%）
+    expect(v.currentTime).toBeCloseTo(0.5 * end, 1);
+  });
+
+  it('捲回、跳轉造成的「已播完」（since = -Infinity）不必等：直接綁捲動', () => {
+    const { s, v, tick } = make();
+    s.reduceMotion = true; // 進區直接當播完
+    tick(0.7, 0);
+    expect(s.sequenceDone()).toBe(true);
+    tick(0.7, 16, 2000); // 限速仍在：一幀 2 秒，夠跑完 0 → 50%
+    expect(v.currentTime).toBeCloseTo(0.5 * end);
+  });
 });
 
 describe('PaperScene 影片生命週期', () => {

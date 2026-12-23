@@ -47,11 +47,26 @@ describe('chart-format', () => {
     expect(formatDiff(1863, zh, createCountFormat('zh'))).toBe('（增加1,863）');
   });
 
-  it('03 英文圖例與點陣下方的類別同字（設計稿 Factories Fires／Warehouses Fires）', () => {
+  // 1223 設計回饋（表 152、153 列）：英文去掉複數。長條圖圖例設計稿仍是 Factories／Warehouses Fires，
+  // 使用者決定圖例跟點陣下方類別一致，也改單數
+  it('03 英文：點陣下方的類別與長條圖圖例都是單數 Factory Fires／Warehouse Fires', () => {
     const en = load('en', 'section-violation.json').chart;
-    expect(en.factory.legend).toBe('Factories Fires');
-    expect(en.warehouse.legend).toBe('Warehouses Fires');
-    expect(en.factory.label).toBe(en.factory.legend);
-    expect(en.warehouse.label).toBe(en.warehouse.legend);
+    expect(en.factory.label).toBe('Factory Fires');
+    expect(en.warehouse.label).toBe('Warehouse Fires');
+    expect(en.factory.legend).toBe('Factory Fires');
+    expect(en.warehouse.legend).toBe('Warehouse Fires');
+  });
+
+  // 1223 設計回饋（表 152、153 列）：中文類別拿掉冒號、數字換行，「工廠」／「2,947件」兩行（12/22 改成同一行「工廠：4,293件」）
+  it('03 中文：點陣下方的類別沒有冒號，數字另起一行（類別、數字都是 block）', () => {
+    const zh = load('zh', 'section-violation.json').chart;
+    expect(zh.factory.label).toBe('工廠');
+    expect(zh.warehouse.label).toBe('倉庫');
+    expect(zh.factory.count).toBe('{n}件');
+    const scss = readFileSync(resolve(__dirname, '../app/components/03.violation/ViolationFireChart.scss'), 'utf8');
+    const name = scss.slice(scss.indexOf('&__name {'), scss.indexOf('}', scss.indexOf('&__name {')));
+    const value = scss.slice(scss.indexOf('&__value {'), scss.indexOf('}', scss.indexOf('&__value {')));
+    expect(name).toMatch(/display: block/);
+    expect(value).toMatch(/display: block/);
   });
 });

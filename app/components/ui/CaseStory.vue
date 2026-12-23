@@ -3,7 +3,16 @@
   都在 scroll handler 裡即時量位置：active 會改變高度、推動下方素材，事先算好的 ScrollTrigger 會失準。
 -->
 <script setup lang="ts">
-import { forLocale, isMedia, stepAt, type CaseItem, type CaseLayout } from '~/utils/case-story';
+import {
+  isMedia,
+  placeFor,
+  stageCount,
+  stepAt,
+  type CaseItem,
+  type CaseLayout,
+  type CaseOverlayArrow,
+  type CaseOverlayText,
+} from '~/utils/case-story';
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
 import { SCROLL_TIMING } from '~/utils/scroll-timing';
 import './CaseStory.scss';
@@ -54,11 +63,30 @@ const items = computed(() =>
       ...(locale.value === 'en' ? it.en : undefined),
       index,
       copy,
-      overlayText: it.overlayText && forLocale(it.overlayText, locale.value),
-      arrows: it.arrows?.map((a) => forLocale(a, locale.value)),
+      overlayText: it.overlayText && placeFor(it.overlayText, locale.value),
+      arrows: it.arrows?.map((a) => ({ src: a.src, ...placeFor(a, locale.value) })),
     };
   }),
 );
+
+/**
+ * 疊字、箭頭的位置給 CSS 變數，mob／pad 以上在 SCSS 挑（行內樣式寫不了 media query）：
+ * --at-* 是 pc（pad 同），--at-*-mob 是手機
+ */
+function placeStyle(p: { pc: Partial<CaseOverlayArrow & CaseOverlayText>; mob: Partial<CaseOverlayArrow & CaseOverlayText> }) {
+  const style: Record<string, string> = {};
+  for (const [suffix, v] of [
+    ['', p.pc],
+    ['-mob', p.mob],
+  ] as const) {
+    style[`--at-x${suffix}`] = `${v.x}%`;
+    style[`--at-y${suffix}`] = `${v.y}%`;
+    if (v.w) style[`--at-w${suffix}`] = `${v.w}%`;
+    if (v.r) style[`--at-r${suffix}`] = `${v.r}deg`;
+    if (v.wrap) style[`--at-wrap${suffix}`] = `${v.wrap}px`;
+  }
+  return style;
+}
 
 /**
  * 英文翻譯框位置。有投影的 PNG 貼齊紙面後再往投影多蓋 1px：縮放後框邊落在小數像素，紙面邊緣的反鋸齒會透出一條亮線；
@@ -90,7 +118,7 @@ const countShown = useReveal(countEl, { threshold: SCROLL_TIMING.reveal.caseText
 
 /** 目前 active 的 item index（null＝還沒捲到第一個素材） */
 const active = ref<number | null>(null);
-/** steps item 的目前步驟，key 是 item id */
+/** steps item 的目前步驟（兩階段照片的目前階段也記這裡），key 是 item id */
 const steps = reactive<Record<string, number>>({});
 /** 左欄高度，PC sticky 垂直置中用 */
 const introH = ref(0);
@@ -119,7 +147,9 @@ const update = () => {
   for (const { node, i, it } of media) {
     const r = node.getBoundingClientRect();
     if (r.top <= mid && r.bottom >= mid) hit = i;
-    if (it.kind === 'steps') steps[it.id] = stepAt((mid - r.top) / r.height, it.srcs.length);
+    // steps 換圖、兩階段照片換階段：中線走過 item 的進度平均切段
+    const n = stageCount(it);
+    if (n > 1) steps[it.id] = stepAt((mid - r.top) / r.height, n);
   }
   if (hit !== null) active.value = hit;
   else if (media[0] && media[0].node.getBoundingClientRect().top > mid) active.value = null;
@@ -219,7 +249,6 @@ onBeforeUnmount(() => {
           <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? ''" loading="lazy" />
           <UImg
             class="case-story__img case-story__img--focus"
-            :class="{ 'case-story__img--pcpad': it.focusPcPadOnly }"
             :src="it.focus"
             alt=""
             aria-hidden="true"
@@ -235,8 +264,21 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div v-else-if="it.kind === 'photo'" class="case-story__frame" :style="{ aspectRatio: it.ratio }">
+        <!--
+          兩階段照片（reveal）：第一階段原圖；捲過一半（--on）才壓暗、淡入疊字與箭頭。
+          疊字用 v-text 原樣放入：--fixed 以 white-space: pre 保留文案的 \n，模板縮排的空白不能混進來
+        -->
+        <div
+          v-else-if="it.kind === 'photo'"
+          class="case-story__frame"
+          :class="{
+            'case-story__frame--reveal': it.reveal,
+            'case-story__frame--on': it.reveal && (steps[it.id] ?? 0) > 0,
+          }"
+          :style="{ aspectRatio: it.ratio, '--dim': it.reveal?.dim }"
+        >
           <UImg class="case-story__img" :src="it.src" :alt="it.copy.alt ?? it.copy.caption ?? ''" loading="lazy" />
+          <span v-if="it.reveal?.dim" class="case-story__dim" aria-hidden="true" />
           <img
             v-for="a in it.arrows"
             :key="a.src"
@@ -244,24 +286,19 @@ onBeforeUnmount(() => {
             :src="assetUrl(a.src)"
             alt=""
             aria-hidden="true"
-            :style="{ left: `${a.x}%`, top: `${a.y}%`, width: `${a.w}%` }"
+            :style="placeStyle(a)"
           />
           <p
             v-if="it.overlayText && it.copy.overlay"
             class="case-story__overlay"
             :class="{
-              'case-story__overlay--wrap': it.overlayText.w,
-              'case-story__overlay--center': it.overlayText.center,
-              'case-story__overlay--dark': it.overlayText.dark,
+              'case-story__overlay--fixed': it.overlayText.pc.fixed,
+              'case-story__overlay--start': it.overlayText.pc.origin === 'start',
+              'case-story__overlay--ink': it.overlayText.pc.ink,
             }"
-            :style="{
-              left: `${it.overlayText.x}%`,
-              top: `${it.overlayText.y}%`,
-              width: it.overlayText.w ? `${it.overlayText.w}%` : undefined,
-            }"
-          >
-            {{ it.copy.overlay }}
-          </p>
+            :style="placeStyle(it.overlayText)"
+            v-text="it.copy.overlay"
+          />
         </div>
         <!-- 圖說：放在照片下方（1211 設計師回饋：不壓在圖上），active（放大）時才展開、淡入；文字已當 img 的 alt，這裡不重複念 -->
         <div v-if="it.kind === 'photo' && it.copy.caption" class="case-story__caption" aria-hidden="true">

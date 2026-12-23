@@ -1,9 +1,9 @@
 {
   "intro": {
-    "title": "27 Firefighters Dead in a Decade: The Systemic Breaches Inside the Fire Service",
+    "title": "27 Firefighters Dead in a Decade: The System Behind the Risks",
     "lead": "According to the National Fire Agency’s annual reports, the number of major fires fell sharply over the past decade compared with the previous ten years. Yet the number of firefighters who died during fire rescue operations continued to rise."
   },
-  "transition": "The factors behind firefighter deaths are complex. For this special report, we spoke with Ray Hsienho Chang, Ph.D., as well as Lin Chang-chih, secretary-general of the National Association for Firefighters’ Rights (NAFR), and Cheng Shao-shu, its vice chair. From decisions about entering burning buildings and industrial safety to staffing, deployment, and routine duties, we examine how lessons from past tragedies can help reduce risks and save lives.",
+  "transition": "The factors behind firefighter deaths are complex. For this special report, we spoke with Ray Hsienho Chang, Ph.D., as well as Lin Chang-Chih, secretary-general of the National Association for Firefighters’ Rights (NAFR), and Cheng Shao-Shu, its vice chair. From decisions about entering burning buildings and industrial safety to staffing, deployment, and routine duties, we examine how lessons from past tragedies can help reduce risks and save lives.",
   "title": "If No One Is Trapped, Why Send Firefighters Inside?",
   "titleSvg": "/img/no-trapped/title0101_en_pc.svg",
   "titleSvgNarrow": "/img/no-trapped/title0101_en_pad.svg",
@@ -66,7 +66,7 @@
       "countSvg": "/img/no-trapped/number0105_en",
       "items": {
         "heading": {
-          "text": "United Daily News published a report in its print edition the day after the fire."
+          "text": "United Daily News covered the fire in its print edition the following day."
         },
         "clipping": {
           "translation": "A senior fire officer said that although no one was trapped at the time, firefighters must not only put out fires but also prevent them from spreading. If they fail to actively locate the source of a fire because no one is trapped, and the fire spreads and causes further property damage, factory owners could accuse them of neglecting their duties. “They're damned if they do and damned if they don't.”",
@@ -137,7 +137,7 @@
   "afterPriorities": [
     "Chang stressed that any increase in the risk of firefighter injury or death requires careful assessment. Decisions should not be driven solely by the desire to bring an incident under control quickly or protect property.",
     "These priorities must guide both training and emergency operations. Firefighters should not bear the consequences of preventable failures in management. This is especially important following Taiwan’s passage of legislation protecting three key firefighter rights in 2019: neglecting risk assessment can lead to devastating casualties.",
-    "Drawing on recent frontline experiences, NAFR (National Association for Firefighters' Rights) vice chair Cheng Shao-shu shared the account of a firefighter identified here by the pseudonym “Chao,” who narrowly escaped death during a factory fire."
+    "Drawing on recent frontline experiences, NAFR (National Association for Firefighters' Rights) vice chair Cheng Shao-Shu shared the account of a firefighter identified here by the pseudonym “Chao,” who narrowly escaped death during a factory fire."
   ],
   "quote": "“I went into a factory where no one was trapped. Then I heard an explosion and the sound of gas rushing out. I shouted, ‘Run!’ We scrambled out…”",
   "escape": {
@@ -150,11 +150,11 @@
     "closeDoor": "I closed the door and told the colleague beside me, ‘We shouldn’t stay here. Let’s keep moving.’",
     "explosion": "That afternoon, we went in for a second time. Before we even reached the area where we were supposed to work, we heard an explosion from the room we’d checked that morning, followed by the sound of gas rushing out.",
     "run": "I shouted, ‘Run!’\nWe scrambled out…",
-    "burn": "The fire grew even more intense. Tiles fell off the exterior walls, and the glass melted. It wasn’t until three days later that the fire was finally put out."
+    "burn": "The fire grew even more intense. Tiles fell off the exterior walls, and the glass melted. The fire burned for three consecutive days before it was finally extinguished."
   },
   "meifu": {
     "paragraphs": [
-      "Years later, on-site commanders' approach to assessing risks to firefighters has not completely changed, even after legal reforms gave firefighters the right to withdraw from dangerous situations. However, Cheng Shao-shu, vice chairman of the Firefighters' Rights Promotion Association, pointed to the 2022 Meifu warehouse fire as an example of a more cautious approach to risk assessment.",
+      "Years later, on-site commanders' approach to assessing risks to firefighters has not completely changed, even after legal reforms gave firefighters the right to withdraw from dangerous situations. However, Cheng Shao-Shu, vice chairman of the Firefighters' Rights Promotion Association, pointed to the 2022 Meifu warehouse fire as an example of a more cautious approach to risk assessment.",
       "Firefighters adopted a defensive strategy, gradually fighting the fire from the outside. It took 21 days to extinguish the blaze, with foul odors spreading across nearby communities. Despite pressure from local residents and elected officials, the incident commander prioritized firefighters' lives over putting out the fire as quickly as possible."
     ],
     "alt": [
