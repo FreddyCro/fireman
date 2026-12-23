@@ -17,7 +17,7 @@
 -->
 <script setup lang="ts">
 import { PC_BREAKPOINTS, TABLET_BREAKPOINTS } from '~/utils/constants';
-import { enterLeadPx, PIN_TITLE_TRACK, prevContentOf, SCROLL_TIMING } from '~/utils/scroll-timing';
+import { enterEarlyLeadPx, PIN_TITLE_TRACK } from '~/utils/scroll-timing';
 import './BlurTitle.scss';
 
 const props = withDefaults(
@@ -77,17 +77,8 @@ const stage = ref<HTMLElement | null>(null);
 const img = ref<HTMLElement | null>(null);
 
 // enterEarly：跑道上緣在視窗頂往下「視窗高 × titleEnterLine ＋ 上一段內容底緣到跑道的距離」時開始，
-// 也就是上一段內容底緣剛好捲到 titleEnterLine 那條線
-const lead =
-  props.pin && props.enterEarly
-    ? () => {
-        const el = root.value;
-        const prev = el && prevContentOf(el);
-        if (!el || !prev) return 0;
-        const gap = el.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
-        return enterLeadPx(window.innerHeight, SCROLL_TIMING.titleEnterLine, gap);
-      }
-    : undefined;
+// 也就是上一段內容底緣剛好捲到 titleEnterLine 那條線（enterEarlyLeadPx，ui/PinText 共用）
+const lead = props.pin && props.enterEarly ? () => enterEarlyLeadPx(root.value, window.innerHeight) : undefined;
 
 // pin：跑道從貼頂（enterEarly 提前 lead）到貼底、進度到 clearAt 全清；預設：元件本身從 start 到 end
 useScrollBlur(

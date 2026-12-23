@@ -88,8 +88,11 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
       <p v-for="p in str.afterPriorities" :key="p">{{ p }}</p>
     </div>
 
-    <!-- 引言原地淡入（模糊變清楚）、原地淡出，接著「超哥故事」第一張插畫原地淡入 -->
-    <PinText class="sec-no-trapped__quote-pin" blur>
+    <!--
+      引言淡入（模糊變清楚）、原地淡出，接著「超哥故事」第一張插畫原地淡入。
+      enter-early：上面那段文字底緣捲到畫面一半就開始進場（1223 第 80 列追加，同 03、04 大標）
+    -->
+    <PinText class="sec-no-trapped__quote-pin" blur enter-early>
       <blockquote class="sec-no-trapped__quote">
         <span class="sec-no-trapped__quote-mark" aria-hidden="true">“</span>
         <p>{{ str.quote }}</p>

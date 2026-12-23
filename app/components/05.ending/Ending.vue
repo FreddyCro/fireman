@@ -14,6 +14,7 @@ import {
   heroDockStartLine,
   LAYOUTS,
   PHOTOS,
+  revealLine,
   SUPPORT_REVEAL,
   supportRevealDelays,
   type Breakpoint,
@@ -94,7 +95,11 @@ const hero = ref<HTMLElement | null>(null);
 const heroImg = ref<HTMLElement | null>(null);
 const photoEls = ref<HTMLElement[]>([]);
 // 上緣過觸發線（預設視窗中線）才淡入
-const shown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.focusLine), threshold: 0 });
+const ioShown = useReveal(photoEls, { rootMargin: lineRootMargin(SCROLL_TIMING.focusLine), threshold: 0 });
+// Pad 的線隨大圖縮小進度往下移（collage.ts PAD_REVEAL_LEAD），IntersectionObserver 做不到會動的線，改在捲動時自己比；
+// null＝不是 Pad（或減少動態），照舊用 useReveal
+const padShown = ref<boolean[] | null>(null);
+const shown = computed(() => padShown.value ?? ioShown.value);
 let dockSt: ScrollTrigger | null = null;
 
 const finaleSupport = ref(false);
@@ -250,7 +255,31 @@ onMounted(() => {
     // 重新整理時可能已經停在導購（finaleSupport 在這之前就成立了）
     if (finaleSupport.value) playFire(true);
   }
+  // Pad 照片淡入（見 padShown）：上緣在 revealLine 以上＝出現，往回捲到線下方再藏回去（同 useReveal）。
+  // 縮小進度用 dockSt 的區間和目前捲動位置自己算，不必等 dockSt 這一格更新完
+  const updatePadReveal = () => {
+    if (getDeviceTypeByResolution() !== 'pad') {
+      padShown.value = null;
+      return;
+    }
+    const st = dockSt!;
+    const p = st.end > st.start ? (scrollY - st.start) / (st.end - st.start) : 1;
+    const line = revealLine('pad', innerWidth, innerHeight, p) * innerHeight;
+    const next = photoEls.value.map((el) => el.getBoundingClientRect().top < line);
+    const prev = padShown.value;
+    if (!prev || next.some((v, i) => v !== prev[i])) padShown.value = next;
+  };
+
   ctx = gsap.context(() => {
+    // 建在 dockSt 之後：refresh 時 dockSt 的區間先算好。整段通過視窗都要比（拼貼 sticky 時照片仍在畫面上）
+    ScrollTrigger.create({
+      trigger: root.value!,
+      start: 'top bottom',
+      end: 'bottom top',
+      onUpdate: updatePadReveal,
+      onToggle: updatePadReveal,
+      onRefresh: updatePadReveal,
+    });
     // 以空位當 trigger，不受縮小定位的 transform 影響
     gsap.fromTo(
       heroImg.value,

@@ -1,5 +1,7 @@
 // 座標是各斷點設計稿上的 px，以大圖上緣為 y=0。
 
+import { SCROLL_TIMING } from '../scroll-timing';
+
 /**
  * PC 拼貼框的寬度上限（設計師回饋 143「PC 超過 16:9 要滿版」，原本封頂 ULTRA_BREAKPOINTS 1920）。
  * 大圖起點是滿寬的空位（不封頂），縮回封頂、置中的拼貼框裡自己的格子（框的右上角）；縮小是線性的，
@@ -42,6 +44,43 @@ export function heroDockStartLine(bp: 'mob' | 'pad' | 'pc', vh: number, spacerH:
   if (bp !== 'pad') return 0;
   // end 時空位上緣在 vh × endLine − spacerH；往前推 padVh 就是 start。算出來小於 0（空位很高）時維持 top top，不會比原本縮得更快
   return Math.max(0, vh * (HERO_DOCK.endLine + HERO_DOCK.padVh / 100) - spacerH);
+}
+
+/**
+ * 照片淡入的觸發線提早（設計師回饋 1223 第 58 列「PAD 後面的圖出現的時間點可以再提早一點」）：只有 Pad。
+ *
+ * 照片上緣過觸發線才淡入，三載具原本都是視窗中線（SCROLL_TIMING.focusLine）。拼貼隨視窗「寬」縮放，
+ * PC 16:9 的拼貼框約 2 個畫面高，中線以下還沒出現的部分捲一下就補上；Pad 畫面直長、框不到 1 個畫面高
+ * （768×1024 框 896 高），中線以下大半個拼貼的位置在畫面上卻還是黑的，要等它們一張張捲到中線。
+ * （以捲動距離算，Pad 的「上一張 → 下一張」本來就比 PC 短，慢的是照片出現時在畫面上的位置。）
+ *
+ * 改法：Pad 的線往下移，讓「線到視窗底」這段（還沒出現的區域）以拼貼寬換算和 PC refAspect 畫面一樣大：
+ *   PC：(1 − focusLine) × vh ＝ (1 − focusLine) × vw / refAspect；Pad 照同樣的 px／vw 比例
+ *   提早量 lead（視窗高比例）＝ (1 − focusLine) × (1 − vw / (vh × refAspect))，夾在 0～max
+ *   768×1024、1024×1366 約 0.29（線 50% → 79%）、834×1194 約 0.30；橫放（1024×768）約 0.13
+ * 大圖縮小期間 lead 跟著縮小進度從 0 長到全額：還沒開始縮時跟原本一樣（不會在滿版大圖上提早疊照片），
+ * 縮完才是全額。線只看捲動位置，所以照片出現的順序不變、不會一次跳出好幾張。
+ *
+ * 改回：padRevealLead 回傳 0（或 max 改 0），Pad 就回到中線。
+ */
+export const PAD_REVEAL_LEAD = {
+  /** 比照的 PC 畫面比例（寬／高） */
+  refAspect: 16 / 9,
+  /** 提早量上限（視窗高比例）；0.5＝線在視窗底，照片一進畫面就淡入 */
+  max: 0.5,
+};
+
+/** Pad 大圖縮完後的提早量（視窗高比例）；vw、vh＝視窗寬高 */
+export function padRevealLead(vw: number, vh: number): number {
+  const lead = (1 - SCROLL_TIMING.focusLine) * (1 - vw / (vh * PAD_REVEAL_LEAD.refAspect));
+  return Math.min(PAD_REVEAL_LEAD.max, Math.max(0, lead));
+}
+
+/** 照片上緣過這條線（視窗高比例，0＝頂）就淡入；dockProgress＝大圖縮小進度 0～1（縮完之後是 1） */
+export function revealLine(bp: 'mob' | 'pad' | 'pc', vw: number, vh: number, dockProgress: number): number {
+  if (bp !== 'pad') return SCROLL_TIMING.focusLine;
+  const p = Math.min(1, Math.max(0, dockProgress));
+  return SCROLL_TIMING.focusLine + padRevealLead(vw, vh) * p;
 }
 
 /** 導購動態火：24fps、共 108 格（4.5 秒）；從頭播一次，之後在第 31 格（1 秒 07 格）～片尾（4 秒 12 格）循環 */

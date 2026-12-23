@@ -32,6 +32,7 @@ export const SCROLL_TIMING = {
    * 上一段內容的底緣往上捲到視窗這個比例時，大標就開始淡入、模糊變清楚（舞台跟著跑道從下方滑上來，貼頂後才 pin 住）。
    * 淡入、全清的捲動距離（fadeVh、clearVh）從新起點算、長度不變；停留、淡出、跑道長度不變。
    * 02 大標接在原地淡出的接續文字後面（__chain，中間沒有空白），不用。
+   * 02 超哥引言（ui/PinText 的 enterEarly，1223 第 80 列追加：設計稿便條指在「3 搶救財物」後兩段與引言之間）也用同一條線。
    */
   titleEnterLine: 0.5,
 
@@ -117,6 +118,18 @@ export function prevContentOf(el: Element): Element | null {
   while (node && !node.previousElementSibling) node = node.parentElement;
   const prev = node?.previousElementSibling ?? null;
   return prev?.lastElementChild ?? prev;
+}
+
+/**
+ * enterEarly 的 lead（px），給 usePinFade／useScrollBlur 的 lead 用（ui/BlurTitle、ui/PinText 共用）：
+ * 跑道上緣在視窗頂往下「視窗高 × line ＋ 上一段內容底緣到跑道的距離」時開始，也就是上一段內容底緣剛好捲到 line 那條線。
+ * 找不到上一段內容回 0（＝貼頂才開始）。
+ */
+export function enterEarlyLeadPx(track: Element | null, viewportH: number, line: number = SCROLL_TIMING.titleEnterLine) {
+  const prev = track && prevContentOf(track);
+  if (!track || !prev) return 0;
+  const gap = track.getBoundingClientRect().top - prev.getBoundingClientRect().bottom;
+  return enterLeadPx(viewportH, line, gap);
 }
 
 /** ui/PinText、ui/BlurTitle 的預設值（props 預設只能引用 import 進來的值，所以先算好） */

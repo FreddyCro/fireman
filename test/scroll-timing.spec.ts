@@ -4,6 +4,7 @@ import { TRACK_VH as VIOLATION_TRACK } from '../app/utils/03.violation/fireChart
 import { stagePos } from '../app/utils/04.manpower/chartDots';
 import { pinFadeOpacity } from '../app/composables/usePinFade';
 import {
+  enterEarlyLeadPx,
   enterLeadPx,
   leadScale,
   lineRootMargin,
@@ -115,5 +116,56 @@ describe('章節大標提前進場（enterEarly）', () => {
     expect(find(title)).toBe('text');
     // 找不到：null（lead 回 0，退回貼頂才開始）
     expect(find(el('orphan'))).toBeUndefined();
+  });
+});
+
+// 1223 第 80 列追加：02 超哥引言（ui/PinText blur）也在「3 搶救財物」後兩段的底緣捲到視窗一半時開始進場
+describe('02 超哥引言提前進場（PinText enterEarly）', () => {
+  type Box = { top: number; bottom: number };
+  type Fake = {
+    previousElementSibling: Fake | null;
+    parentElement: Fake | null;
+    lastElementChild: Fake | null;
+    getBoundingClientRect: () => Box;
+  };
+  const node = (box: Box = { top: 0, bottom: 0 }): Fake => ({
+    previousElementSibling: null,
+    parentElement: null,
+    lastElementChild: null,
+    getBoundingClientRect: () => box,
+  });
+
+  it('lead＝視窗高 × titleEnterLine ＋ 上一段最後一段文字底緣到跑道的距離（__text 的 margin-bottom 40）', () => {
+    const text = node();
+    text.lastElementChild = node({ top: -300, bottom: 100 }); // 最後一個 <p>
+    const track = node({ top: 140, bottom: 140 + 1642 });
+    track.previousElementSibling = text;
+    const el = track as unknown as Element;
+    expect(enterEarlyLeadPx(el, 720)).toBe(720 * SCROLL_TIMING.titleEnterLine + 40);
+    expect(enterEarlyLeadPx(el, 720, 0.25)).toBe(180 + 40);
+  });
+
+  it('找不到上一段內容、或沒有元素時回 0（＝貼頂才開始）', () => {
+    expect(enterEarlyLeadPx(null, 720)).toBe(0);
+    expect(enterEarlyLeadPx(node() as unknown as Element, 720)).toBe(0);
+  });
+
+  it('PinText 跑道提前 lead 後：淡入 28、全清 54 從新起點算，淡出位置不動', () => {
+    const vh = 7.2;
+    const dist = (PIN_TEXT_TRACK.trackVh - 100) * vh; // 128vh
+    const lead = 720 * SCROLL_TIMING.titleEnterLine + 40;
+    const k = leadScale(lead, dist);
+    const total = lead + dist;
+    const fade = {
+      fadeInTo: PIN_TEXT_TRACK.fadeInTo * k,
+      fadeOutAt: 1 - (1 - PIN_TEXT_TRACK.fadeOutAt) * k,
+    };
+    const at = (px: number) => pinFadeOpacity(px / total, fade);
+    expect(at(0)).toBe(0);
+    expect(at(SCROLL_TIMING.pinFadeVh * vh)).toBeCloseTo(1);
+    expect(at(lead)).toBe(1); // 跑道貼頂（原本才開始淡入）時已完整顯示
+    expect(at(total - SCROLL_TIMING.pinFadeVh * vh)).toBeCloseTo(1); // 淡出起點：貼頂後 100vh，不動
+    expect(at(total)).toBe(0);
+    expect(PIN_TEXT_TRACK.clearAt * k * total).toBeCloseTo(SCROLL_TIMING.pinText.clearVh * vh);
   });
 });
