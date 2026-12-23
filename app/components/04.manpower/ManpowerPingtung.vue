@@ -2,7 +2,7 @@
   04 屏東地圖 scrollytelling（設計稿 pc 2423:5543 → 2423:6234 → 2423:6247）。
   跑道每格 SCROLL_TIMING.manpower.pingtungStepVh（vh），舞台 sticky 100svh；分鏡見 stations.ts 的 PINGTUNG_BEATS（文字段落與動畫分開，換段先換字、再捲一格才動）。
   地圖用鄉鎮界圖資畫屏東縣（useTaiwanTowns）：第一格看全縣、屏東市標橘；之後 viewBox 補間 zoom in 到屏東市，
-  其他鄉鎮淡出、分隊點與人數淡入。動畫格：小圓點沿弧線在屏東／公館與建國之間移動，人數同步跳動並標增減，
+  其他鄉鎮淡出、分隊白點淡入，白點全亮後才淡入分隊名稱與人數（PINGTUNG_REVEAL）。動畫格：小圓點沿弧線在屏東／公館與建國之間移動，人數同步跳動並標增減，
   人數字級固定。往回捲反向播放。
   版面：mob 文字在上、地圖置中在下；tablet 以上文字在左、地圖在右。
 -->
@@ -21,6 +21,7 @@ import {
   PINGTUNG_CAMERA,
   PINGTUNG_CITY,
   PINGTUNG_COUNTY,
+  PINGTUNG_REVEAL,
   STATION_BASE,
   STATION_COORDS,
   STATION_IDS,
@@ -123,6 +124,12 @@ const stations = computed(() =>
 );
 // 點的半徑：在屏東市視角下約 8px（設計稿 r 7.7，容器 317 寬）
 const dotR = computed(() => (cityView.value ? (cityView.value.w / 317) * 7.7 : 0));
+// zoom 後的出場順序：白點全亮後才出分隊名稱＋人數（stations.ts 的 PINGTUNG_REVEAL）
+const revealVars = {
+  '--dot-delay': `${PINGTUNG_REVEAL.dotDelay}s`,
+  '--label-delay': `${PINGTUNG_REVEAL.labelDelay}s`,
+  '--reveal-fade': `${PINGTUNG_REVEAL.fade}s`,
+};
 
 // 移動中的小圓點：每條路線 FLOW_DOTS 顆，停在端點時隱藏
 const routes = FLOW_ROUTES.map((r) => ({
@@ -165,7 +172,7 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <div class="mp-pingtung__map" :class="{ 'mp-pingtung__map--zoomed': zoomed }">
+        <div class="mp-pingtung__map" :class="{ 'mp-pingtung__map--zoomed': zoomed }" :style="revealVars">
           <svg
             class="mp-pingtung__svg"
             :viewBox="viewBox"

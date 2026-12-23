@@ -12,6 +12,7 @@ import {
   type ElementRuntime,
 } from '../app/utils/paper-scroll/scene';
 import type { ElementConfig, SceneConfig } from '../app/utils/paper-scroll/types';
+import { trackPresentedFrames } from '../app/utils/paper-scroll/video';
 
 const sprite = { src: 'a.svg', frames: 4, cellW: 240, cellH: 320 };
 
@@ -337,8 +338,12 @@ describe('PaperScene.needsDraw（靜止時不重畫）', () => {
     fps: 10,
     keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }, { p: 1, x: 0.5, y: 0.5, opacity: 0 }],
   };
+  // 素材要在：看不到（沒有素材、透明度 0）的元素不影響畫面，不算進比對
   const make = () =>
-    new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [timed] }, new Map());
+    new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [timed] },
+      new Map([['f.png', { source: {} as CanvasImageSource, pixelRatio: 1 }]]),
+    );
   const stage = { w: 100, h: 100 };
 
   it('第一次一定畫；之後進度、格數都沒變就不畫', () => {
@@ -392,6 +397,150 @@ describe('PaperScene.needsDraw（靜止時不重畫）', () => {
     s.needsDraw(stage);
     (video as { seeking: boolean }).seeking = false;
     expect(s.needsDraw(stage)).toBe(true);
+  });
+
+  // 比對畫面狀態而不是進度：停格段捲動、看不到的元素在變，畫面都一樣
+  it('停格（hold、位置透明度不變）時只有進度在變：不重畫', () => {
+    const hold: ElementConfig = { ...timed, frameMode: 'hold', keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }] };
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [hold] },
+      new Map([['f.png', { source: {} as CanvasImageSource, pixelRatio: 1 }]]),
+    );
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    expect(s.needsDraw(stage)).toBe(true);
+    for (const p of [0.21, 0.3, 0.5]) {
+      s.update({ progress: p, scrollPx: 0, dtMs: 16 });
+      expect(s.needsDraw(stage)).toBe(false);
+    }
+  });
+
+  it('看不到的元素（透明度 0）怎麼變都不重畫；淡入那一刻要重畫', () => {
+    const hidden: ElementConfig = {
+      ...timed,
+      id: 'hidden',
+      sprite: { ...timed.sprite, src: 'h.png' },
+      keyframes: [{ p: 0, x: 0.1, opacity: 0 }, { p: 0.5, x: 0.9, opacity: 0 }, { p: 0.6, opacity: 1 }],
+    };
+    const bg: ElementConfig = { ...timed, frameMode: 'hold', keyframes: [{ p: 0, x: 0.5, y: 0.5, opacity: 1 }] };
+    const src = { source: {} as CanvasImageSource, pixelRatio: 1 };
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [bg, hidden] },
+      new Map([['f.png', src], ['h.png', src]]),
+    );
+    s.update({ progress: 0.1, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    s.update({ progress: 0.4, scrollPx: 0, dtMs: 500 }); // hidden 換格、x 在動，但看不到
+    expect(s.needsDraw(stage)).toBe(false);
+    s.update({ progress: 0.55, scrollPx: 0, dtMs: 16 });
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+
+  it('位置的變化小於量化單位（設計畫布 1/10000）不重畫', () => {
+    const slow: ElementConfig = { ...timed, frameMode: 'hold', keyframes: [{ p: 0, x: 0.5, y: 0.5 }, { p: 1, x: 0.50001, y: 0.5 }] };
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [slow] },
+      new Map([['f.png', { source: {} as CanvasImageSource, pixelRatio: 1 }]]),
+    );
+    s.update({ progress: 0, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    s.update({ progress: 0.4, scrollPx: 0, dtMs: 16 });
+    expect(s.needsDraw(stage)).toBe(false);
+  });
+
+  it('背景色改變要重畫', () => {
+    const s = new PaperScene(
+      { design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000000' }, { p: 1, color: '#ffffff' }], elements: [] },
+      new Map(),
+    );
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    s.update({ progress: 0.6, scrollPx: 0, dtMs: 16 });
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+
+  it('播放中的影片：有 presentedFrames（rVFC）時看影格數，currentTime 在走但沒換格就不重畫', () => {
+    let rvfc: ((now: number, meta: { presentedFrames: number }) => void) | undefined;
+    const video = {
+      currentTime: 0,
+      readyState: 4,
+      paused: false,
+      seeking: false,
+      requestVideoFrameCallback: (cb: typeof rvfc) => ((rvfc = cb), 1),
+    } as unknown as HTMLVideoElement;
+    trackPresentedFrames(video);
+    rvfc!(0, { presentedFrames: 10 });
+    const strips = new Map([['f.png', { source: video, pixelRatio: 1, video }]]);
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [{ ...timed, frameMode: 'hold' }] }, strips);
+    s.update({ progress: 0.2, scrollPx: 0, dtMs: 16 });
+    s.needsDraw(stage);
+    (video as { currentTime: number }).currentTime = 0.016; // 60Hz 的一幀，24fps 影片還沒換格
+    expect(s.needsDraw(stage)).toBe(false);
+    rvfc!(0, { presentedFrames: 11 });
+    expect(s.needsDraw(stage)).toBe(true);
+  });
+});
+
+describe('PaperScene 影片 poster（影片還沒第一格）', () => {
+  const el: ElementConfig = {
+    id: 'v',
+    sprite: { src: 'v.mp4', kind: 'video', frames: 1, cellW: 100, cellH: 200, poster: { src: 'p.jpg', rect: [0.25, 0.5, 0.5, 0.25] } },
+    frameMode: 'hold',
+    cover: 'stage',
+    keyframes: [{ p: 0, opacity: 1 }],
+  };
+  const stage = { w: 100, h: 200 };
+  const recCtx = () => {
+    const calls: unknown[][] = [];
+    const ctx = new Proxy({ getTransform: () => ({ a: 1, b: 0 }) } as Record<string, unknown>, {
+      get: (t, k) => (k in t ? t[k] : k === 'drawImage' ? (...a: unknown[]) => calls.push(a) : () => {}),
+      set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, calls };
+  };
+
+  it('影片 readyState < 2 時畫 poster（在格子的 rect 位置），到了改畫影片並重畫；missingVideos 是空的', () => {
+    const video = { readyState: 0, paused: true, seeking: false, currentTime: 0 } as unknown as HTMLVideoElement;
+    const poster = { source: { tag: 'poster' } as unknown as CanvasImageSource, pixelRatio: 1 };
+    const s = new PaperScene(
+      { design: { w: 100, h: 200 }, background: [{ p: 0, color: '#000' }], elements: [el] },
+      new Map([['v.mp4', { source: video, pixelRatio: 1, video }]]),
+      new Map([['v.mp4', poster]]),
+    );
+    s.update({ progress: 0, scrollPx: 0, dtMs: 16 });
+    expect(s.missingVideos()).toBe('');
+    expect(s.needsDraw(stage)).toBe(true);
+    const a = recCtx();
+    s.draw(a.ctx, stage);
+    // 格子以中心為原點（cover）：左上 (-50, -100)，rect → x = -50 + 0.25×100、y = -100 + 0.5×200、w 50、h 50
+    expect(a.calls).toEqual([[poster.source, -25, 0, 50, 50]]);
+    expect(s.needsDraw(stage)).toBe(false);
+    (video as { readyState: number }).readyState = 2;
+    expect(s.needsDraw(stage)).toBe(true);
+    const b = recCtx();
+    s.draw(b.ctx, stage);
+    expect(b.calls[0]?.[0]).toBe(video);
+  });
+
+  it('沒有 poster 又沒有第一格：不畫，missingVideos 列出它（頁面放替代內容）', () => {
+    const video = { readyState: 1, paused: true, seeking: false, currentTime: 0 } as unknown as HTMLVideoElement;
+    const s = new PaperScene(
+      { design: { w: 100, h: 200 }, background: [{ p: 0, color: '#000' }], elements: [{ ...el, sprite: { ...el.sprite, poster: undefined } }] },
+      new Map([['v.mp4', { source: video, pixelRatio: 1, video }]]),
+    );
+    s.update({ progress: 0, scrollPx: 0, dtMs: 16 });
+    expect(s.missingVideos()).toBe('v');
+    const a = recCtx();
+    s.draw(a.ctx, stage);
+    expect(a.calls).toEqual([]);
+  });
+
+  it('還沒載到（strips 裡沒有）時 poster 照樣畫', () => {
+    const poster = { source: {} as CanvasImageSource, pixelRatio: 1 };
+    const s = new PaperScene({ design: { w: 100, h: 200 }, background: [{ p: 0, color: '#000' }], elements: [el] }, new Map(), new Map([['v.mp4', poster]]));
+    s.update({ progress: 0, scrollPx: 0, dtMs: 16 });
+    const a = recCtx();
+    s.draw(a.ctx, stage);
+    expect(a.calls).toHaveLength(1);
   });
 });
 
@@ -637,5 +786,19 @@ describe('PaperScene 影片生命週期', () => {
     new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [el('loop', 'loop')] }, strips).dispose();
     expect(v.paused).toBe(true);
     expect(v.src).toBe('');
+  });
+
+  it('suspendVideos 停掉、拿掉 src；resumeVideos 用 strip.url 載回，同一支不重複釋放', () => {
+    let loads = 0;
+    const v = Object.assign(fakeVideo(), { play: () => Promise.resolve(), load: () => void loads++ });
+    const strips = new Map([['loop.mp4', { source: v as unknown as HTMLVideoElement, pixelRatio: 1, video: v as unknown as HTMLVideoElement, url: '/x/loop.mp4' }]]);
+    const s = new PaperScene({ design: { w: 100, h: 100 }, background: [{ p: 0, color: '#000' }], elements: [el('loop', 'loop')] }, strips);
+    s.suspendVideos();
+    s.suspendVideos();
+    expect(v.paused).toBe(true);
+    expect(v.src).toBe('');
+    expect(loads).toBe(1);
+    s.resumeVideos();
+    expect(v.src).toBe('/x/loop.mp4');
   });
 });

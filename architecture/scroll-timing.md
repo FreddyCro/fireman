@@ -18,13 +18,17 @@
 |---|---|---|---|---|---|---|---|
 | 02 引言、接續文字 ×2、03 接續文字 | `ui/PinText` | 228 | 28 | 72 | 28 | — | `pinText` |
 | 02 超哥引言（blur） | `ui/PinText` blur | 228 | 28 | 72 | 28 | 54 | `pinText` |
-| 02、03、04 章節大標 | `ui/BlurTitle` pin | 240 | 28 | 84 | 28 | 63 | `pinTitle` |
+| 02、03、04 章節大標 | `ui/BlurTitle` pin | 240 | 28 | 84 | 28 | 63 | `pinTitle`；03、04 淡入、全清從「上一段內容底緣到視窗一半」起算（`titleEnterLine`、`enterEarly`），貼頂前邊滑上來邊淡入 |
 | Hero「然而最後…」 | `01.hero/scene.ts` `HERO_TEXT.lastWords` | — | 25 | 50 | 25 | — | 場景時間軸 |
 | Hero 標題影片 | `HERO_TITLE_SCRUB` | — | 4-3 播完（原速或捲到 push 終點 T3+120）後依時間 200ms，完整停至少 0.5 秒 | （綁捲動播完 214，最快 1.5 秒） | — | — | 場景時間軸，見 `2026-12-17-hero-c4-title-timing-design.md` |
 | 02 火災圖表進場／退場 | `02.no-trapped/fireChart.ts` enter／exit | — | 28 | — | 28 | — | `pinFadeVh` |
 | 05 結尾導購 | `05.ending/collage.ts` `FINALE` | — | 50（in） | 60（hold） | 60（out） | — | `FINALE`（after 40）；照片淡完點火，火球影片真的開始播後，標題、內文、按鈕依時間 450／700／950ms 開始各淡入 600ms（`SUPPORT_REVEAL`，彼此重疊）；影片一直沒開始則點火後 750ms 照樣起算（標題最晚 1.2 秒，`maxTitleMs`、`reveal-gate.ts`） |
 
 接續的 pin 段落（`__chain`）用 `margin-top: stable-svh(-100)` 往上疊一個舞台高，前一段淡出完、下一段立刻淡入。
+
+模糊（`useScrollBlur`：BlurTitle、02 超哥引言、04 專家引言）的半徑設定在 `app/utils/scroll-blur.ts`：
+起始 10px（Mob 封頂 `MOB_MAX_BLUR` = 6）、`BLUR_STEP` = 1px 一階，值沒變就不寫 style、全清寫 `filter: none`；
+`will-change: filter` 只在 ScrollTrigger 範圍內、還沒全清時才加（CSS 不寫）。見第 4 節 2026-12-23「模糊濾鏡效能」。
 
 ### B. 場景時間軸（canvas 幻燈片＋字幕，以 vh 寫死在場景設定）
 
@@ -41,9 +45,9 @@
 |---|---|---|---|---|---|
 | 02 火災圖表 | `utils/02.no-trapped/fireChart.ts` `PHASES` | 權重 × 70 | 停留 42、35；動態 28～168 | 綁捲動 | `fireChartUnitVh` |
 | 03 火災圖表 | `utils/03.violation/fireChart.ts` `PHASES` | 權重 × 70 | 同上，無進退場淡化 | 綁捲動 | `fireChartUnitVh` |
-| 04 屏東地圖 | `ManpowerPingtung` | 100 | 5 | **時間動畫** 1.2 秒 | `manpower.pingtungStepVh` |
+| 04 屏東地圖 | `ManpowerPingtung` | 100 | 5 | **時間動畫** 鏡頭 1.2 秒；zoom 後白點 0.8 秒起淡入 0.6 秒，全亮後（1.4 秒）才淡入分隊名稱＋人數 | `manpower.pingtungStepVh`、`stations.ts` `PINGTUNG_REVEAL` |
 | 04 小分隊插畫 | `ManpowerIllustration`、`illustration.ts` | 80（2-1、4-1、5-2 為 120；7-x 閃爍 80） | 8（共 9.5 格＝760） | **時間動畫** 鏡頭 1.2 秒、淡化 0.6 秒 | `manpower.squadStepVh` |
-| 04 人力長條圖 | `ManpowerChart`、`chartDots.ts` | 80（前 55％＝44 移動、36 停留；stage 0 → 1、1 → 2 的移動再拆 45％前段（easeInOut）／55％後段（easeOut）） | 4（第 1 段不動） | 綁捲動 | `manpower.chartStepVh`、`chartMoveRatio`、`chartIntroSplit`、`chartCompareSplit` |
+| 04 人力長條圖 | `ManpowerChart`、`chartDots.ts` | 80（前 55％＝44 移動、36 停留；stage 0 → 1、1 → 2 的移動再拆 45％前段（easeInOut）／55％後段（easeOut）；1 → 2 後段的前 75％排橘點、後 25％淡入增減） | 4（第 1 段不動） | 綁捲動 | `manpower.chartStepVh`、`chartMoveRatio`、`chartIntroSplit`、`chartCompareSplit`、`chartFillEnd` |
 
 ### D. 觸發線、可見比例
 
@@ -105,3 +109,6 @@
 | 2026-12-23 | Hero 4-3 回光返照（#125） | 捲過 push 終點時影片還沒到回光返照，改 seek 到回光返照前（`C4_3_FLARE_FROM_S` 4.0 秒，`pushRate.tail`）而不是結尾，從那裡起最快 2 倍播到最後一格；推進中到這段也封頂 2 倍 | 捲動跑道不變；快捲時標題晚約 0.3 秒出現。見 `2026-12-17-hero-c4-title-timing-design.md`「1223」 |
 | 2026-12-23 | 05 結尾導購文字（1223 第 59 列） | 「不用等全部出現完才出現下一個」：`SUPPORT_REVEAL` 標題延遲 1000 → 450ms（火星 0.25 秒冒出、約 0.4 秒看得到後）、時間差 400 → 250ms（上一項淡入約 4 成就接下一項），淡入 600ms 不變；新增 `supportRevealDelays()` | 只改依時間的部分，捲動距離不變。點火到按鈕完整出現 2.4 → 1.55 秒（實測 PC：標題 1.03–1.55 → 0.48–1.00、內文 1.43–1.95 → 0.73–1.25、按鈕 1.83–2.35 → 0.97–1.50 秒）。減少動態仍直接顯示。改回：數值改回 1000／400 |
 | 2026-12-23 | 05 結尾導購文字起算點（1223 第 59 列追加） | 「先火球出現」：文字時間差改從火球影片 `play()` 成功（真的開始播）算起，不再從點火算起；新增 `utils/05.ending/reveal-gate.ts`（點火 arm、開播 started、離開導購 reset），Ending.vue 用 `textShown`／`--text` class 控制文字。影片一直沒開始（網路慢、播放被擋）時點火後 `fallbackStartMs` 750ms 照樣起算，標題最晚 1.2 秒（`SUPPORT_REVEAL.maxTitleMs`） | 捲動距離不變。影片立刻播時和上一列相同（實測標題 0.48 秒）；影片晚 600ms 開始 → 標題 1.07 秒；影片一直不播 → 標題 1.23 秒。往回捲離開導購時文字直接淡掉、作廢這次點火，再進來重新等開播。減少動態不播影片，文字仍隨導購直接出現。改回：Ending.vue 的 `--text` 條件改回 `finaleSupport` |
+| 2026-12-23 | 03、04 章節大標進場（1223 第 80 列） | 「上面的文字走到畫面一半，章節標題動畫就可以開始出現」：`BlurTitle` 新增 `enterEarly`，淡入、模糊變清楚改從「上一段內容（上一個 section 最後一塊）底緣捲到視窗 `titleEnterLine` = 0.5」開始，不等跑道貼頂；ScrollTrigger 起點提前 lead＝視窗高 × 0.5 ＋ 底緣到跑道的距離（`enterLeadPx`、`prevContentOf`），淡入 28、全清 63 的長度從新起點算，淡出位置不動（`leadScale`，`usePinFade`／`useScrollBlur` 的 `lead`）。舞台在跑道裡、跑道在上一段下方，進場時大標從畫面下方邊滑上來邊淡入，貼頂後照舊 pin 住，不會和上一段重疊 | 跑道長度、停留、淡出、頁面長度都不變。改前大標開始淡入時上一段底緣已捲出畫面（03：PC／Pad 上方 192px、Mob 104px；04：96／64px），底緣過一半後要再捲 57～71vh 才開始（PC 71／61、Pad 64／57、Mob 62／58，03／04）；改後 0。跑道貼頂時已完整顯示、模糊剩 0～1px（貼頂後幾 vh 內全清）。02 大標接在原地淡出的接續文字後面（`__chain`，中間沒有空白），不變。改回：拿掉 Violation.vue、Manpower.vue 的 `enter-early` |
+| 2026-12-23 | 04 人力長條圖依序出現（1223 第 60 列） | 「一個個、一排排由左到右出現，不是整塊縮放／不像俄羅斯方塊組合」：stage 0 → 1 後段，日本其他 723 點與台灣白底不再從角落那格展開，而是各自在定位，依「由下往上、每排由左到右」一顆顆淡入（`chartDots.ts` `order`、`revealCounts`、`dotT`），同一時間只有一顆半透明，日本數字跟著已出現的顆數跳；stage 1 → 2 後段，橘點不再從上方 40px 整塊落下，而是接在台灣白底最上排之後一顆顆淡入，台灣數字 724 → 1280 跟著跳。新增 `manpower.chartFillEnd` = 0.75：橘點在後段前 75％排完，「增加 77%」在剩下 25％淡入（`diffOpacity`） | 跑道長度、各段分界、stage 2 → 3 不變。+77% 淡入 1.7 → 1.95 改為約 1.86 → 2（橘點全部出現後才出現，約 6vh），淡出（2 → 2.25）不變。往回捲依同一順序倒退。改回：`stageEase` 的 `seq` 改回 −1、點的 stage 0 位置改回角落／橘點 y 改回 −40，`diffOpacity` 改回 1.7 → 1.95 |
+| 2026-12-23 | 模糊濾鏡效能（設計師回報開頭模糊卡頓、Safari 名單捲動火球消失） | `useScrollBlur` 的半徑量化成 1px 一階（`utils/scroll-blur.ts` `BLUR_STEP`，比較過 0.5px：1px → 0 的差別肉眼幾乎看不出），值沒變就不寫 style、全清寫 `filter: none`；Mob 起始半徑封頂 `MOB_MAX_BLUR` = 6（Mob 大標字身約 40px，blur(10px) 糊成色塊，6px 接近 pc 10px 的失焦程度；比較過 4px，已幾乎可讀）；`will-change: filter` 從 CSS 拿掉（BlurTitle、PinText、04 引言），改由 `useScrollBlur` 只在 ScrollTrigger 範圍內、半徑 > 0 時加上。Hero 名單 `.sec-hero__roll-list` 拿掉 `mix-blend-mode: screen`（`__roll` 有 transform 自成群組，screen 沒有效果，截圖比對前後相同）。評估過 BlurTitle 用「預先模糊一層＋清晰一層」交叉淡化：中間態是清楚的字加光暈（50% 時字已可讀），和逐步對焦差很多，不採用 | 捲動距離、時間點都不變。PC 1440×810 每幀捲 8px 捲過各模糊範圍，filter 寫入次數：02 大標 64 → 10、02 引言 55 → 10、03 大標 65 → 11、04 大標 65 → 11、04 引言 29 → 10（合計 278 → 52；改前每一幀都寫，捲得越慢次數越多，改後固定）；範圍內帶 `will-change: filter` 的幀約 15～35%（改前 7 個元素常駐）。Mob 起始模糊 10 → 6px。改回：`BLUR_STEP` 設很小、`MOB_MAX_BLUR` 設 10 |

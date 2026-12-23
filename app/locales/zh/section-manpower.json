@@ -88,9 +88,10 @@
     ],
     "chart": {
       "_chart": "捲動切換四個狀態：intro（一位民眾）→ 日本 → 日本 vs 台灣 → 五國長條；人數放 utils/04.manpower/staffing.ts，以 id 對應 countries",
+      "_intro": "label、question 裡的 \\n 是稿上指定的折行（1223 第 60 列）：中文問句只在手機折行，pad 以上不折（CSS 依語系決定）",
       "intro": {
         "label": "消防員總數與國家人口數換算",
-        "question": "一位消防員平均要服務多少民眾？",
+        "question": "一位消防員\n平均要服務多少民眾？",
         "person": "一位民眾"
       },
       "title": "每位消防員平均服務民眾",

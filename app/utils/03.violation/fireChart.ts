@@ -51,35 +51,79 @@ export interface FireChartLayout {
   chart: { x: number; top: number };
 }
 
-export const LAYOUTS: Record<LayoutId, FireChartLayout> = {
-  // pc 2878:240736 等：內容欄 620（330–950）
+export type Lang = 'zh' | 'en';
+
+/** 標題下緣 → 年份頂（1223 設計回饋「圖表標題＆年份 GAP:20」，中英文相同；原本 10） */
+export const PERIOD_GAP = 20;
+/** 長條圖標題下緣 → 圖例頂（1223 設計回饋：中文 20、英文 24；原本 pc／pad 18、mob 20） */
+export const LEGEND_GAP: Record<Lang, number> = { zh: 20, en: 24 };
+/** 年份頂 → 點陣底線：年份 35 ＋ 年份到近 10 年工廠點陣頂約 17 ＋ 點陣 87 排（稿上中英文都一樣，沿用原本的距離） */
+const PERIOD_TO_DOTS = 314.4;
+/**
+ * 設計稿 1、2 的點陣底線。1223 設計回饋稿把整組（標題～增減）在 720 高的 frame 裡上下置中，
+ * 標籤變成三行、英文標題兩行，所以中英文位置不同（照稿量，原本中英文都是 519.7／mob 544.7）：
+ *   中文 pc／pad 481.5（標題一行）；英文 pc／pad 512.5（標題兩行、標籤字小）；
+ *   mob 標題多一行，整組往下半行：英文稿 534.5（＝pc＋22）；中文 mob 沒有新稿，照同樣的置中推 pc＋25。
+ */
+const DOTS_BOTTOM: Record<Lang, Record<LayoutId, number>> = {
+  zh: { pc: 481.5, pad: 481.5, mob: 506.5 },
+  en: { pc: 512.5, pad: 512.5, mob: 534.5 },
+};
+
+/** 各斷點不分語系的部分：frame、標題框寬、點陣水平位置、長條圖位置 */
+type LayoutBase = Pick<FireChartLayout, 'frame' | 'groupX' | 'chart'> & { titleX: number; titleW: number };
+const BASE: Record<LayoutId, LayoutBase> = {
+  // 內容欄 620（330–950）
   pc: {
     frame: { w: 1280, h: 720 },
-    title: { x: 330, w: 620, bottom: { compare: 195.3, chart: 131.46 } },
-    periodTop: 205.3,
+    titleX: 330,
+    titleW: 620,
     groupX: { factory: 455, warehouse: 675 },
-    dotsBottom: 519.7,
     chart: { x: 330, top: 149.46 },
   },
-  // pad 2878:223848 等：圖表同 pc 寬 620（74–694）；設計稿 1–3 的標題框 574 放不下「居高不下」，改用圖表的 620
+  // 圖表同 pc 寬 620（74–694）；設計稿 1–3 的標題框原本 574（置中），沿用圖表的 620
   pad: {
     frame: { w: 768, h: 720 },
-    title: { x: 74, w: 620, bottom: { compare: 195.3, chart: 131.46 } },
-    periodTop: 205.3,
+    titleX: 74,
+    titleW: 620,
     groupX: { factory: 199, warehouse: 419 },
-    dotsBottom: 519.7,
     chart: { x: 74, top: 149.46 },
   },
-  // mob 2889:381668 等：內文欄 362（26–388），標題兩行；長條圖 620 寬超出畫面，靠平移（chartPan）看後半
+  // 內文欄 362（26–388）；長條圖 620 寬超出畫面，靠平移（chartPan）看後半
   mob: {
     frame: { w: 414, h: 720 },
-    title: { x: 26, w: 362, bottom: { compare: 220.3, chart: 155.46 } },
-    periodTop: 230.3,
+    titleX: 26,
+    titleW: 362,
     groupX: { factory: 32, warehouse: 232 },
-    dotsBottom: 544.7,
     chart: { x: 26, top: 175.46 },
   },
 };
+
+function buildLayout(id: LayoutId, lang: Lang): FireChartLayout {
+  const { titleX, titleW, ...base } = BASE[id];
+  const dotsBottom = DOTS_BOTTOM[lang][id];
+  const periodTop = dotsBottom - PERIOD_TO_DOTS;
+  return {
+    ...base,
+    title: { x: titleX, w: titleW, bottom: { compare: periodTop - PERIOD_GAP, chart: base.chart.top - LEGEND_GAP[lang] } },
+    periodTop,
+    dotsBottom,
+  };
+}
+
+const buildAll = (lang: Lang) =>
+  Object.fromEntries((['pc', 'pad', 'mob'] as const).map((id) => [id, buildLayout(id, lang)])) as Record<
+    LayoutId,
+    FireChartLayout
+  >;
+
+/** 各語系、各斷點的版面（元件依目前語系取） */
+export const LAYOUTS_BY_LANG: Record<Lang, Record<LayoutId, FireChartLayout>> = {
+  zh: buildAll('zh'),
+  en: buildAll('en'),
+};
+/** 中文版面（測試、預設用） */
+export const LAYOUTS = LAYOUTS_BY_LANG.zh;
 
 export const LABEL_GAP = 20;
 

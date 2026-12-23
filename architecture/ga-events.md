@@ -24,6 +24,16 @@
 
 量測 ID 與 livable-city、udn-75 共用（同一組數位新聞中心專題），不是誤植。
 
+### 延後載入
+
+四支外部腳本（`gtm.js`、`beacon.js`、`atrk.js`、`er.js`）都等 `window.load` 之後、瀏覽器閒置時才插入
+（`deferUntilIdle`，`requestIdleCallback` 最多等 `TRACKING_IDLE_TIMEOUT_MS` 2 秒），不跟開場的 hydration、hero 動畫搶主執行緒。
+
+- **不會漏事件**：`dataLayer`、`gtag()`、`_comscore`、`_qevents` 這些佇列仍在 `<head>` 同步建立，`gtm.start`、`gtag('config')` 也照常先推。
+  延後期間 `sendGA()` 送的事件都排在 `dataLayer` 裡，`gtm.js` 載入後依序處理（`test/tracking.spec.ts`）。
+- **代價**：`window.load` 之前就離開頁面的讀者，佇列來不及送出（`page_view` 也是）。跳出率極高的流量 GA 數字可能略少。
+- 驗證：開 devtools 看 `dataLayer`，`gtm.js` 載入後會多出 `gtm.dom`、`gtm.load`，之前推的 `config`、`event` 都還在。
+
 ## 事件總覽
 
 類型欄的意思：

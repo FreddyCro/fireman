@@ -54,6 +54,28 @@ export function fitTransform(
   };
 }
 
+/** 舞台 canvas 的 dpr 上限：一般裝置 2；低階裝置 1.5（見 isLowEndDevice） */
+export const CANVAS_DPR_MAX = 2;
+export const CANVAS_DPR_MAX_LOW_END = 1.5;
+
+/**
+ * 低階裝置：記憶體 ≤ 4GB 或 CPU ≤ 4 核。deviceMemory 只有 Chromium 有（Safari、Firefox 是 undefined，只看核心數）；
+ * 兩個都拿不到就當一般裝置
+ */
+export function isLowEndDevice(nav: { deviceMemory?: number; hardwareConcurrency?: number }): boolean {
+  const mem = nav.deviceMemory;
+  const cores = nav.hardwareConcurrency;
+  return (mem !== undefined && mem > 0 && mem <= 4) || (cores !== undefined && cores > 0 && cores <= 4);
+}
+
+/**
+ * 舞台 canvas 用的 dpr：滿版 canvas 每幀整張重畫，像素數 ∝ dpr²；低階機（例：Adreno 509）2 → 1.5 約省 44% 的填充量。
+ * 文字是 DOM，不受影響；插畫在 1.5 倍下仍比 1 倍清楚
+ */
+export function canvasDpr(dpr: number, nav: { deviceMemory?: number; hardwareConcurrency?: number }): number {
+  return Math.min(dpr || 1, isLowEndDevice(nav) ? CANVAS_DPR_MAX_LOW_END : CANVAS_DPR_MAX);
+}
+
 /** 設計畫布在舞台上實際看得到的矩形（舞台 CSS px），文字 overlay 對齊用 */
 export function visibleDesignRect(t: CoverTransform, design: { w: number; h: number }, stage: { w: number; h: number }) {
   const x = Math.max(0, t.offsetX);

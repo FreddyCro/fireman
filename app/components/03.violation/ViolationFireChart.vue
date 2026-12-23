@@ -17,7 +17,7 @@ import {
   drawFireChart,
   LABEL_GAP,
   labelX,
-  LAYOUTS,
+  LAYOUTS_BY_LANG,
   lerp,
   PERIODS,
   SERIES,
@@ -55,7 +55,8 @@ const scale = ref(1);
 const reduced = ref(false);
 // SSR 先用 pc，掛載後依視窗寬切換
 const layoutId = ref<LayoutId>('pc');
-const L = computed(() => LAYOUTS[layoutId.value]);
+// 版面依語系：1223 設計回饋稿中英文的字級、標題行數不同，設計稿 1、2 的上下位置也不同（見 LAYOUTS_BY_LANG）
+const L = computed(() => LAYOUTS_BY_LANG[locale.value === 'en' ? 'en' : 'zh'][layoutId.value]);
 const pos = computed(() => (reduced.value ? snapReduced(progress.value) : progress.value));
 const state = computed(() => stateAt(pos.value));
 

@@ -25,6 +25,7 @@ useScrollBlur(quote, quote);
       :svg-mob="str.titleSvgMob"
       :alt="str.title"
       pin
+      enter-early
     />
 
     <ManpowerPingtung v-ga-view="'manpower_pingtung'" :data="str.pingtung" />

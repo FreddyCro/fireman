@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { applySequenceEvent, chaseRate, chaseScrub, scrubFraction, syncVideo, videoEnded } from '../app/utils/paper-scroll/video';
+import {
+  applySequenceEvent,
+  chaseRate,
+  chaseScrub,
+  PLAY_RETRY_MS,
+  presentedFrames,
+  primeVideo,
+  RVFC_STALE_MS,
+  scrubFraction,
+  setPlayIntent,
+  syncVideo,
+  trackPresentedFrames,
+  tryPlay,
+  videoDrawable,
+  videoEnded,
+  wantsPlay,
+} from '../app/utils/paper-scroll/video';
 
 // node 沒有 HTMLVideoElement，用最小假物件；只碰 loop／paused／currentTime／duration／ended／seeking／playbackRate／play／pause
 function fakeVideo(
@@ -289,5 +305,92 @@ describe('videoEnded', () => {
     const v = fakeVideo({ duration: Number.NaN }).v;
     expect(videoEnded(v, 1000)).toBe(false);
     expect(videoEnded(v, 6100)).toBe(true);
+  });
+});
+
+describe('播放意圖（wantsPlay）', () => {
+  it('序列 play／reset、loop 看得到與否會設定意圖；scroll 影片永遠不要播', () => {
+    const { v } = fakeVideo();
+    applySequenceEvent(v, 'play');
+    expect(wantsPlay(v)).toBe(true);
+    applySequenceEvent(v, 'reset');
+    expect(wantsPlay(v)).toBe(false);
+    syncVideo(v, { mode: 'loop' }, 0, true, false);
+    expect(wantsPlay(v)).toBe(true);
+    syncVideo(v, { mode: 'loop' }, 0, false, false);
+    expect(wantsPlay(v)).toBe(false);
+    setPlayIntent(v, true);
+    syncVideo(v, { mode: 'scroll', range: [0, 1] }, 0.5, true, false);
+    expect(wantsPlay(v)).toBe(false);
+  });
+});
+
+describe('tryPlay（play() 被拒後不要每幀重試）', () => {
+  it(`被拒後 ${PLAY_RETRY_MS}ms 內不再叫 play，之後再試`, async () => {
+    let calls = 0;
+    const v = { play: () => (calls++, Promise.reject(new Error('NotAllowedError'))) } as unknown as HTMLVideoElement;
+    tryPlay(v);
+    await Promise.resolve();
+    await Promise.resolve();
+    const t = performance.now();
+    tryPlay(v, t + 10);
+    tryPlay(v, t + PLAY_RETRY_MS - 50);
+    expect(calls).toBe(1);
+    tryPlay(v, t + PLAY_RETRY_MS + 50);
+    expect(calls).toBe(2);
+  });
+});
+
+describe('primeVideo（先播一下讓 iOS 解碼第一格）', () => {
+  it('播起來後場景不要它播就停；場景要它播（序列已經 play）就不停', async () => {
+    const a = fakeVideo();
+    primeVideo(a.v);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(a.raw.paused).toBe(true);
+    const b = fakeVideo();
+    primeVideo(b.v);
+    setPlayIntent(b.v, true); // play 還沒 resolve 前序列就要它播
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(b.raw.paused).toBe(false);
+  });
+
+  it('play() 被拒不丟錯', async () => {
+    const v = { play: () => Promise.reject(new Error('NotAllowedError')) } as unknown as HTMLVideoElement;
+    expect(() => primeVideo(v)).not.toThrow();
+    await Promise.resolve();
+  });
+});
+
+describe('videoDrawable', () => {
+  it('readyState ≥ 2（HAVE_CURRENT_DATA）才能畫；只有 metadata 不算', () => {
+    expect(videoDrawable({ readyState: 1 } as HTMLVideoElement)).toBe(false);
+    expect(videoDrawable({ readyState: 2 } as HTMLVideoElement)).toBe(true);
+  });
+});
+
+describe('presentedFrames（rVFC 影格數）', () => {
+  const make = (paused: boolean) => {
+    let cb: ((now: number, meta: { presentedFrames: number }) => void) | undefined;
+    const v = { paused, requestVideoFrameCallback: (f: typeof cb) => ((cb = f), 1) } as unknown as HTMLVideoElement;
+    trackPresentedFrames(v);
+    return { v, fire: (n: number) => cb!(0, { presentedFrames: n }) };
+  };
+
+  it('沒有 rVFC 或還沒回呼：undefined（呼叫端改用 currentTime）', () => {
+    expect(presentedFrames({ paused: false } as HTMLVideoElement)).toBeUndefined();
+    expect(presentedFrames(make(false).v)).toBeUndefined();
+  });
+
+  it(`播放中超過 ${RVFC_STALE_MS}ms 沒回呼：當作瀏覽器沒在呈現，undefined；暫停時不過期`, () => {
+    const playing = make(false);
+    playing.fire(5);
+    const t = performance.now();
+    expect(presentedFrames(playing.v, t)).toBe(5);
+    expect(presentedFrames(playing.v, t + RVFC_STALE_MS + 50)).toBeUndefined();
+    const paused = make(true);
+    paused.fire(7);
+    expect(presentedFrames(paused.v, t + 10_000)).toBe(7);
   });
 });

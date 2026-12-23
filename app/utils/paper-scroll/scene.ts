@@ -6,7 +6,19 @@ import { advanceTime, loopIndex, scrollBlend, scrollTargetRaw, stepToward, timeB
 import { hexToRgb, sampleColor, sampleNumber, sampleStep } from './keyframes';
 import { INITIAL_SEQUENCE, advanceSequence, sequenceOpacities, type SequenceState } from './sequence';
 import type { ClipConfig, ElementConfig, PlaybackConfig, SceneConfig, SpriteConfig } from './types';
-import { applySequenceEvent, chaseScrub, pushEndTime, releaseVideo, scrubFraction, syncVideo, videoEnded } from './video';
+import {
+  applySequenceEvent,
+  chaseScrub,
+  presentedFrames,
+  pushEndTime,
+  releaseVideo,
+  resumeVideo,
+  scrubFraction,
+  suspendVideo,
+  syncVideo,
+  videoDrawable,
+  videoEnded,
+} from './video';
 import type { ComposeLayer } from './compose';
 import { fitTransform, type CoverTransform } from './viewport';
 
@@ -20,7 +32,12 @@ export interface LoadedStrip {
   video?: HTMLVideoElement;
   /** sprite.srcs：一格一個檔，各自的 source 與 pixelRatio（此時 source 是第一格） */
   frames?: { source: CanvasImageSource; pixelRatio: number }[];
+  /** 影片的網址：暫時釋放（suspendVideos）後載回用 */
+  url?: string;
 }
+
+/** needsDraw 的量化：x、y、scale 到 1/10000（設計畫布 1080 寬約 0.1px）、透明度到 1/255、角度到 0.01° */
+export const quantize = (v: number, steps: number) => Math.round(v * steps);
 
 /** 第 frame 格要從哪張圖的哪個位置取（裝置像素） */
 export function frameSource(strip: LoadedStrip, frame: number, cellW: number) {
@@ -206,6 +223,20 @@ const byLayer = (a: OrderEntry, b: OrderEntry) => a.layer - b.layer || a.i - b.i
 
 const blankLayer = (): ComposeLayer => ({ source: null as unknown as CanvasImageSource, sx: 0, sy: 0, sw: 0, sh: 0, weight: 0 });
 
+/** 影片還沒第一格時畫 poster：整張圖畫進格子（左上角 ox、oy，大小 cellW×cellH）裡 rect 比例的位置 */
+function drawPoster(
+  ctx: CanvasRenderingContext2D,
+  poster: LoadedStrip,
+  rect: [number, number, number, number],
+  ox: number,
+  oy: number,
+  cellW: number,
+  cellH: number,
+) {
+  const [x, y, w, h] = rect;
+  ctx.drawImage(poster.source, ox + x * cellW, oy + y * cellH, w * cellW, h * cellH);
+}
+
 function setLayer(out: ComposeLayer, strip: LoadedStrip, frame: number, cellW: number, cellH: number, weight: number) {
   const s = frameSource(strip, frame, cellW);
   out.source = s.source;
@@ -236,16 +267,22 @@ export class PaperScene {
   private one: ComposeLayer[] = [blankLayer()];
   private two: ComposeLayer[] = [blankLayer(), blankLayer()];
   /** 上次 draw 時的畫面參數（見 needsDraw）；空陣列＝一定要重畫 */
-  private drawnSig: number[] = [];
+  private drawnSig: (number | string)[] = [];
   /** 每支影片最後一次真的畫到 canvas 上的秒數（seek 完成、有畫面時才記）；pushRate 捲過終點時等它到結尾 */
   private presented = new Map<HTMLVideoElement, number>();
   /** pushRate 影片捲過 push 終點的時刻；seq 是當時序列的 since，重新進區（since 不同）就重新計時 */
   private pushEndAt = new Map<string, { seq: number; at: number }>();
-  private nextSig: number[] = [];
+  private nextSig: (number | string)[] = [];
+  /** sourceOf 的結果（每幀重複使用）：要畫的 strip；rect 有值＝畫的是 poster */
+  private src: { strip: LoadedStrip | null; rect: [number, number, number, number] | null } = { strip: null, rect: null };
+  /** suspendVideos 釋放、還沒 resumeVideos 載回的影片 */
+  private suspended = new Set<LoadedStrip>();
 
   constructor(
     readonly config: SceneConfig,
     private strips: Map<string, LoadedStrip>,
+    /** 影片的 poster（SpriteConfig.poster），key 是影片的 sprite.src；載到才放進來 */
+    private posters: Map<string, LoadedStrip> = new Map(),
   ) {
     this.srcOf = new Map(config.elements.map((e) => [e.id, e.sprite.src]));
     this.triggerOf = new Map(config.elements.flatMap((e) => (e.playback?.mode === 'trigger' ? [[e.id, e.playback]] : [])));
@@ -398,6 +435,60 @@ export class PaperScene {
   /** 卸載時釋放影片（停止播放與背景緩衝） */
   dispose() {
     for (const s of this.strips.values()) if (s.video) releaseVideo(s.video);
+    this.suspended.clear();
+  }
+
+  /**
+   * 離場景很遠時（見 usePaperScene）暫時釋放所有影片：停止播放、拿掉 src 丟掉緩衝與解碼的畫面。
+   * 之後 readyState 是 0，回來時場景先畫 poster（或墊在下面的靜態圖），resumeVideos 載回後自動接手
+   */
+  suspendVideos() {
+    for (const s of this.strips.values()) {
+      if (!s.video || !s.url || this.suspended.has(s)) continue;
+      suspendVideo(s.video);
+      this.presented.delete(s.video);
+      this.suspended.add(s);
+    }
+  }
+
+  /** 載回 suspendVideos 釋放的影片 */
+  resumeVideos() {
+    for (const s of this.suspended) resumeVideo(s.video!, s.url!);
+    this.suspended.clear();
+  }
+
+  /**
+   * 這個 sprite 現在要畫什麼，寫進 this.src：載到且（影片的話）有第一格就畫它；
+   * 影片還沒第一格時改畫 poster（rect 有值）；都沒有回 false（不畫）
+   */
+  private sourceOf(sprite: SpriteConfig): boolean {
+    const out = this.src;
+    const strip = this.strips.get(sprite.src);
+    if (strip && (!strip.video || videoDrawable(strip.video))) {
+      out.strip = strip;
+      out.rect = null;
+      return true;
+    }
+    const poster = sprite.poster ? this.posters.get(sprite.src) : undefined;
+    if (!poster) return false;
+    out.strip = poster;
+    out.rect = sprite.poster!.rect;
+    return true;
+  }
+
+  /**
+   * 看得到、是影片、但現在什麼都畫不出來（沒有第一格也沒有 poster）的元素 id，以逗號串起來；沒有就是空字串。
+   * 給頁面放替代內容（例：標題影片沒到時 Hero.vue 顯示文字標題）
+   */
+  missingVideos(): string {
+    let key = '';
+    for (const rt of this.runtimes) {
+      const r = this.resolved.get(rt.config.id);
+      if (!r || r.cfg.sprite.kind !== 'video' || r.state.opacity <= 0.001) continue;
+      if (this.sourceOf(r.cfg.sprite)) continue;
+      key = key ? `${key},${rt.config.id}` : rt.config.id;
+    }
+    return key;
   }
 
   /** 下次 needsDraw 一定回 true（canvas 被重設尺寸、內容已清空時用） */
@@ -407,22 +498,54 @@ export class PaperScene {
 
   /**
    * update 之後呼叫：畫面跟上次 draw 的一樣就回 false，呼叫端可以跳過 draw。
-   * 比對的是決定畫面的所有參數：進度（背景色、clip、trigger 都是進度的函數）、舞台尺寸、
-   * 每個元素的格數／交叉淡化／抖動／繪製狀態、影片目前時間（播放中或 seek 完成都會變），以及已載入的素材數。
+   * 比對的是「畫出來的樣子」而不是進度：舞台尺寸、背景色，以及每個看得到（透明度 > 0.001 且有東西可畫）的元素的
+   * 畫什麼（素材或 poster）、格數／交叉淡化／抖動、量化後的位置縮放角度透明度（見 quantize）、圖層、clip 矩形、影片目前的影格。
+   * 看不到的元素怎麼變都不重畫；捲動經過停格段（只有進度在變、畫面不變）也不重畫。
+   * 影片的影格：播放中用 requestVideoFrameCallback 的 presentedFrames（24fps 影片在 60Hz 約 2.5 幀才換一格），
+   * 暫停（scrub、停在某格）或拿不到時用 currentTime
    */
   needsDraw(stage: { w: number; h: number }, clips = false): boolean {
     const s = this.nextSig;
     s.length = 0;
-    s.push(this.progress, stage.w, stage.h, clips ? 1 : 0, this.strips.size);
-    for (const rt of this.runtimes) {
-      const st = this.resolved.get(rt.config.id)?.state;
-      s.push(rt.frame, rt.next ?? -1, rt.mix ?? 0, rt.jitterX, rt.jitterY, rt.jitterRot);
-      if (st) s.push(st.x, st.y, st.scale, st.rot, st.opacity, st.layer);
-      else s.push(NaN); // 還沒 update 過：NaN 不等於自己，一定重畫
+    s.push(stage.w, stage.h, clips ? 1 : 0, sampleColor(this.config.background, this.progress));
+    const now = performance.now();
+    for (let i = 0; i < this.runtimes.length; i++) {
+      const rt = this.runtimes[i]!;
+      const r = this.resolved.get(rt.config.id);
+      if (!r) {
+        s.push(i, NaN); // 還沒 update 過：NaN 不等於自己，一定重畫
+        continue;
+      }
+      const st = r.state;
+      if (st.opacity <= 0.001 || !this.sourceOf(r.cfg.sprite)) continue;
+      const poster = this.src.rect !== null;
+      // 每個看得到的元素推一樣多的值、開頭是元素序號：不同的元素組合不會剛好拼成同一串
+      s.push(
+        i,
+        poster ? 2 : 1,
+        rt.frame,
+        rt.next ?? -1,
+        quantize(rt.mix ?? 0, 255),
+        rt.jitterX,
+        rt.jitterY,
+        rt.jitterRot,
+        quantize(st.x, 1e4),
+        quantize(st.y, 1e4),
+        quantize(st.scale, 1e4),
+        quantize(st.rot, 100),
+        quantize(st.opacity, 255),
+        st.layer,
+      );
+      if (r.cfg.clip) {
+        const c = this.clipFor(r.cfg.clip);
+        if (c) s.push(quantize(c.x, 10), quantize(c.y, 10), quantize(c.w, 10), quantize(c.h, 10));
+        else s.push(-1, -1, -1, -1);
+      }
+      // seeking：設 currentTime 時數值立刻變、畫面要等 seek 完成，完成那一刻只有 seeking 變（不重畫的話新的一格畫不出來）
+      const v = poster ? undefined : this.src.strip!.video;
+      if (v) s.push((v.paused ? undefined : presentedFrames(v, now)) ?? v.currentTime, v.seeking ? 1 : 0);
+      else s.push(-1, -1);
     }
-    // seeking：設 currentTime 時數值立刻變、畫面要等 seek 完成，完成那一刻只有 seeking 變（不重畫的話新的一格畫不出來）
-    for (const strip of this.strips.values())
-      if (strip.video) s.push(strip.video.currentTime, strip.video.readyState, strip.video.seeking ? 1 : 0);
     const prev = this.drawnSig;
     let same = prev.length === s.length;
     for (let i = 0; same && i < s.length; i++) same = prev[i] === s[i];
@@ -463,8 +586,10 @@ export class PaperScene {
     for (const { rt } of this.order) {
       const r = this.resolved.get(rt.config.id);
       if (!r || r.state.opacity <= 0.001) continue;
-      const strip = this.strips.get(r.cfg.sprite.src);
-      if (!strip) continue;
+      if (!this.sourceOf(r.cfg.sprite)) continue;
+      const strip = this.src.strip!;
+      /** 影片還沒第一格、改畫 poster 時：poster 在格子裡的位置 */
+      const poster = this.src.rect;
       const { cellW, cellH, anchor = [0.5, 1] } = r.cfg.sprite;
       const clip = r.cfg.clip ? this.clipFor(r.cfg.clip) : null;
 
@@ -485,7 +610,9 @@ export class PaperScene {
           const { source, pr, sx } = frameSource(strip, frame, cellW);
           ctx.drawImage(source, sx, 0, cellW * pr, cellH * pr, -cellW / 2, -cellH / 2, cellW, cellH);
         };
-        if (mix > 0 && r.state.opacity < 0.999) {
+        if (poster) {
+          drawPoster(ctx, strip, poster, -cellW / 2, -cellH / 2, cellW, cellH);
+        } else if (mix > 0 && r.state.opacity < 0.999) {
           this.composer.draw(ctx, this.blendLayers(strip, rt, cellW, cellH), -cellW / 2, -cellH / 2, cellW, cellH, undefined, cacheKey);
         } else {
           drawFrame(rt.frame);
@@ -522,7 +649,9 @@ export class PaperScene {
       ctx.rotate(((r.state.rot + rt.jitterRot) * Math.PI) / 180);
       ctx.scale(r.state.scale, r.state.scale);
       const { source, pr, sx } = frameSource(strip, rt.frame, cellW);
-      if (r.cfg.edgeMask || mix > 0) {
+      if (poster) {
+        drawPoster(ctx, strip, poster, -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH);
+      } else if (r.cfg.edgeMask || mix > 0) {
         // 交叉淡化或邊緣遮罩：先在暫存 canvas 合成（見 compose.ts）
         this.composer.draw(ctx, this.blendLayers(strip, rt, cellW, cellH), -anchor[0] * cellW, -anchor[1] * cellH, cellW, cellH, r.cfg.edgeMask, cacheKey);
       } else {

@@ -3,8 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import str from '../app/locales/zh/section-hero.json';
+import { loadingGate } from '../app/utils/paper-scroll/assets';
+import { webpOf } from '../app/utils/webp';
 import {
   C4_3_FLARE_FROM_S,
+  C4_POSTER,
+  C4_POSTER_RECT,
   HERO_C4_3_PUSH,
   HERO_FAST,
   HERO_FIRST_IMAGE,
@@ -507,5 +511,44 @@ describe('hero 靜態圖加速（HERO_FAST）', () => {
 
   it('跑道 ＝ C3 起點 ＋ C3（原始 646vh）/HERO_FAST ＋ 3-6v 之後 1676 ＋ 一個畫面 100', () => {
     expect(HERO_TRACK_VH).toBe(Math.round(C3_ORIGINAL / HERO_FAST) + 646 / HERO_FAST + 150 + 140 + 400 + 222 + 214 + 100 + 100);
+  });
+});
+
+// 影片載入保護（architecture/2026-12-23-hero-video-loading-design.md）
+describe('hero 影片沒到時的保護', () => {
+  it('開場 Loading 只等首屏的 1-1～1-3（影片、後面的插畫都在背景載）', () => {
+    const sprites = scene.elements.map((e) => e.sprite);
+    expect([...loadingGate(sprites)]).toEqual(['1-1', '1-2', '1-3'].map((n) => `/img/hero/${n}.jpg`));
+  });
+
+  it.each(['pc', 'pad', 'mob'] as const)('%s：C4 火球影片都有 poster，圖檔（含 webp）存在，位置在格子附近', (d) => {
+    for (const el of heroScene(d).elements.filter((e) => /^4-\d$/.test(e.id))) {
+      const poster = el.sprite.poster;
+      expect(poster?.src, el.id).toBe(C4_POSTER);
+      expect(poster!.rect).toEqual(C4_POSTER_RECT[d]);
+      const [x, y, w, h] = poster!.rect;
+      // 火球在畫面中間：poster 的中心落在格子中央附近
+      expect(Math.abs(x + w / 2 - 0.5)).toBeLessThan(0.05);
+      expect(Math.abs(y + h / 2 - 0.35)).toBeLessThan(0.1);
+    }
+    expect(existsSync(resolve(__dirname, '../public', `.${C4_POSTER}`))).toBe(true);
+    expect(existsSync(resolve(__dirname, '../public', `.${webpOf(C4_POSTER)}`))).toBe(true);
+  });
+
+  it('poster 寬高比和 fire-loop.jpg（604×812）一致：對齊時沒有拉伸', () => {
+    const cells = { pc: [1920, 1080], pad: [1024, 1366], mob: [1080, 1920] } as const;
+    for (const d of ['pc', 'pad', 'mob'] as const) {
+      const [, , w, h] = C4_POSTER_RECT[d];
+      const [cw, ch] = cells[d];
+      expect((w * cw) / (h * ch), d).toBeCloseTo(604 / 812, 2);
+    }
+  });
+
+  it('標題、3-6v 沒有 poster：標題沒到時 Hero.vue 顯示文字標題，3-6v 下面墊 3-6 靜態圖', () => {
+    for (const d of ['pc', 'pad', 'mob'] as const) {
+      const els = heroScene(d).elements;
+      expect(els.find((e) => e.id === 'title')!.sprite.poster).toBeUndefined();
+      expect(els.find((e) => e.id === '3-6v')!.sprite.poster).toBeUndefined();
+    }
   });
 });

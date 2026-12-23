@@ -1,8 +1,10 @@
 // 04 各國消防員服務比（ManpowerChart.vue；圓點版面在 utils/04.manpower/chartDots.ts）
 // 設計稿：圖表 pc 720×720、pad 620×704（PC、PAD 規格相同）、mob 362 寬；圖表→註解 40
 // 字級（註記 2430:3085～2431:3094）：intro 小標 20/60、問句 30/60（pad 32、mob 25/40）、一位民眾 20/60（pad、mob 18）；
-// 標題見 __title；國家＋人 30（pad 32、mob 25）、大數字 72（mob 42）；長條國名 20（英文 mob 16）、數字 32、單位 16 50%
+// 標題見 __title；國家＋人 30（pad 32、mob 25）、大數字 72（mob 42）；長條國名 20（mob 中文 18、英文 14）、數字 32（mob 24）、單位 16 50%
 // （1203 稿 2v2～4v2；國名、數字字級表在 ManpowerChart.vue 的 FONT）
+// 1223 第 60 列（字級設定／距離）：問句改 semibold；英文小標 18/30 字距 0、問句 pad 以上 30/48 寬 590；
+// mob 中文小標、問句、標題字距 5%，標題 18/30；mob 小標＋問句上移到跟標題同高；+77% mob 中文 20/35 字距 5%
 // 國名、數字的字級由元件依捲動內插（大字 → 長條小字），這裡只給行高與顏色。
 // chartDots.ts 的 metrics() 依這裡的行高算點的可用高度，改行高要一起改。
 @use './ManpowerTokens' as *;
@@ -70,54 +72,100 @@
     color: $mp-white;
   }
 
+  // 小標＋問句。mob 上移到跟 stage 1 標題同高（1223 第 60 列「上移同高」）：
+  // 標題頂 30、行高 30；小標行高 30＋上方 15 留白 → 從 15 開始，第一行就跟標題那行重疊
+  &__intro-head {
+    position: absolute;
+    top: 15px;
+    right: 0;
+    left: 0;
+
+    @include rwd-min('tablet') {
+      position: static;
+    }
+  }
+
   // 設計稿 20/60；用 30 行高＋上下 15 留白湊出 60，換行（英文）時兩行才不會隔太開
+  // 中文 mob 字距 5%（1223 第 60 列）；英文稿 pc、pad、mob 都 18/30、字距 0
   &__intro-label {
     margin: 0;
     padding-block: 15px;
     font-size: 18px;
     line-height: 30px;
+    letter-spacing: 0.05em;
 
     @include rwd-min('tablet') {
       font-size: 20px;
+      letter-spacing: 0;
     }
 
-    // 英文稿 20/30（mob 18/30）、字距 10%
     &:lang(en) {
-      letter-spacing: 0.1em;
+      letter-spacing: 0;
+
+      @include rwd-min('tablet') {
+        font-size: 18px;
+      }
     }
   }
 
+  // 問句 semibold（1223 第 60 列，中英文、各尺寸都是）；中文 mob 25/40 字距 5%
   &__intro-question {
     margin: 0 0 60px;
     font-size: 25px;
+    font-weight: 600;
     line-height: 40px;
+    letter-spacing: 0.05em;
 
     @include rwd-min('tablet') {
       font-size: 32px;
       line-height: 60px;
+      letter-spacing: 0;
     }
 
     @include rwd-min('pc') {
       font-size: 30px;
     }
 
-    // 英文稿 pc、pad 都 30/40
+    // 英文稿 mob 25/40、pc 與 pad 30/48 文寬 590（在 How Many People 後折行）、字距 0
     &:lang(en) {
+      letter-spacing: 0;
+
       @include rwd-min('tablet') {
+        max-width: 590px;
         font-size: 30px;
-        line-height: 40px;
+        line-height: 48px;
       }
     }
   }
 
+  // 文案裡指定的折行：中文問句只在 mob 折（一位消防員／平均要服務多少民眾？）；英文小標、問句只在 pad 以上折
+  &__br {
+    @include rwd-min('tablet') {
+      display: none;
+    }
+
+    &:lang(en) {
+      display: none;
+
+      @include rwd-min('tablet') {
+        display: inline;
+      }
+    }
+  }
+
+  // mob 小標＋問句移到上方後，一位民眾＋大白點不跟著往上：往下推 80 → 大白點約在圖框 60% 高（稿上約 59%）
   &__person {
     display: flex;
     flex-direction: column;
     gap: $mp-gap-s;
     align-items: center;
-    margin: 0;
+    margin: 80px 0 0;
     font-size: 18px;
     line-height: 30px;
+
+    @include rwd-min('tablet') {
+      margin-top: 0;
+    }
 
     @include rwd-min('pc') {
       font-size: 20px;
@@ -138,22 +186,23 @@
   }
 
   // ── stage 1～3 ──
-  // 標題：中文 mob 25/40、pad 20/60、pc 20/50；英文 mob 18/30、pad 以上 20/30。字距都 10%
+  // 標題：中文 mob 18/30 字距 5%、英文 mob 18/30 字距 0（1223 第 60 列）；pad 以上中文 20/60（pc 20/50）、英文 20/30，字距 10%
   &__title {
     position: absolute;
     top: 30px;
     right: 0;
     left: 0;
     margin: 0;
-    font-size: 25px;
+    font-size: 18px;
     // 圖表標題 semibold，同 02、03（#131）
     font-weight: 600;
-    line-height: 40px;
-    letter-spacing: 0.1em;
+    line-height: 30px;
+    letter-spacing: 0.05em;
 
     @include rwd-min('tablet') {
       font-size: 20px;
       line-height: 60px;
+      letter-spacing: 0.1em;
     }
 
     @include rwd-min('pc') {
@@ -161,11 +210,11 @@
     }
 
     &:lang(en) {
-      font-size: 18px;
       line-height: 30px;
+      letter-spacing: 0;
 
       @include rwd-min('tablet') {
-        font-size: 20px;
+        letter-spacing: 0.1em;
       }
     }
   }
@@ -204,12 +253,13 @@
     }
   }
 
-  // +77%：台灣橘點頂端上方；mob 25/35、pad 以上 30（行高 40 讓位置不動）
+  // +77%：台灣橘點頂端上方；mob 中文 20/35 字距 5%、英文 25/35（1223 第 60 列）；pad 以上 30（行高 40 讓位置不動）
   &__diff {
     position: absolute;
     margin: 0;
-    font-size: 25px;
+    font-size: 20px;
     line-height: 35px;
+    letter-spacing: 0.05em;
     color: $mp-accent;
     white-space: nowrap;
     transform: translate(-50%, calc(-100% - 8px));
@@ -217,6 +267,16 @@
     @include rwd-min('tablet') {
       font-size: 30px;
       line-height: 40px;
+      letter-spacing: 0;
+    }
+
+    &:lang(en) {
+      font-size: 25px;
+      letter-spacing: 0;
+
+      @include rwd-min('tablet') {
+        font-size: 30px;
+      }
     }
   }
 

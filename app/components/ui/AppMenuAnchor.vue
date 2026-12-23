@@ -13,6 +13,7 @@
     pointer-events: none，這裡打開；箭頭、灰字照舊。跳的位置跟點其他章節一樣（大標完整顯示處）。
 -->
 <script setup lang="ts">
+import { lazySectionsBefore, whenSectionsHydrated } from '~/utils/lazy-sections';
 import { gaClickMenu, menuTerm } from '~/utils/tracking-event';
 
 defineOptions({ name: 'NmdMenuItem' });
@@ -40,9 +41,27 @@ async function go(e: MouseEvent) {
   const el = document.getElementById(props.anchor);
   if (!el) return;
   // pin 大標開場是透明的：data-anchor-at（跑道進度）指到大標完整顯示的位置；pin 的捲動距離 = 跑道高 − 視窗高
-  const at = Number(el.dataset.anchorAt ?? 0);
-  const offset = at * Math.max(0, el.offsetHeight - window.innerHeight);
-  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: 'instant' });
+  const jump = () => {
+    const at = Number(el.dataset.anchorAt ?? 0);
+    const offset = at * Math.max(0, el.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: 'instant' });
+  };
+  jump();
+
+  // 03 之後延後 hydration（utils/lazy-sections.ts）：跳過去之後，目標上方的 section 才 hydrate、高度微調，
+  // 等它們好了再對一次（最多等 3 秒）；使用者已經自己捲了就不動
+  const above = lazySectionsBefore(el.closest('section')?.id);
+  if (!above.length) return;
+  let userScrolled = false;
+  const markUser = () => (userScrolled = true);
+  const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+  events.forEach((ev) => addEventListener(ev, markUser, { once: true, passive: true }));
+  await Promise.race([whenSectionsHydrated(above), new Promise((r) => setTimeout(r, 3000))]);
+  await nextTick();
+  requestAnimationFrame(() => {
+    events.forEach((ev) => removeEventListener(ev, markUser));
+    if (!userScrolled) jump();
+  });
 }
 </script>
 

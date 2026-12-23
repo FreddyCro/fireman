@@ -1,6 +1,6 @@
 // 03 工廠、倉庫火災件數捲動動畫（ViolationFireChart.vue），pc、pad、mob 共用。
 // 舞台內是該斷點的設計座標（absolute，位置由元件依 utils/03.violation/fireChart.ts 的 LAYOUTS 給），
-// 整塊依視窗等比縮放；字級、色號照正式稿（三個斷點相同）。
+// 整塊依視窗等比縮放；字級、色號照正式稿（三個斷點相同；1223 設計回饋起中英文字級不同，英文寫在 :lang(en)）。
 .violation-fire-chart {
   $text: #f0f0f0;
   $muted: #979797;
@@ -52,27 +52,28 @@
     font-weight: 600;
     line-height: 50px;
 
-    // 英文 mob 稿 30/40
+    // 1223 設計回饋英文稿：Noto Sans SemiBold 28/44，三個斷點相同（原本 30/50、mob 30/40）
     &:lang(en) {
-      line-height: 40px;
-
-      @include rwd-min('tablet') {
-        line-height: 50px;
-      }
+      font-size: 28px;
+      line-height: 44px;
     }
   }
 
   // ── 設計稿 1、2 ──
-  // 年份：兩組疊在同一格交叉淡換
+  // 年份：兩組疊在同一格交叉淡換。1223 設計回饋：中文 24/35、英文 20/35（原本 25/35）；離標題 20（PERIOD_GAP）
   &__period {
     position: absolute;
     left: 50%;
     display: grid;
     margin: 0;
-    font-size: 25px;
+    font-size: 24px;
     line-height: 35px;
     white-space: nowrap;
     transform: translateX(-50%);
+
+    &:lang(en) {
+      font-size: 20px;
+    }
 
     span {
       grid-area: 1 / 1;
@@ -92,26 +93,45 @@
   }
 
   // 類別、數字各一行，中英文都是（1223 設計回饋：中文「工廠」／「2,947件」換行、拿掉冒號；12/22 曾是中文同一行）。
-  // 三行 44＋44＋35 = 123，標籤頂在點陣底線下 20：pc、pad 到 663、mob 到 688，都在 frame 720 內
+  // 字級照 1223 設計回饋稿：中文類別 20/44、數字 32/44、增減 18/35；英文類別 18/40、數字 32/40、增減 14/24。
+  // 稿上數字比類別的行高往上靠約 5（中英文都是），用負 margin 對齊。
+  // 標籤頂在點陣底線下 20：三行中文共 121、英文 99，下緣 pc、pad 到 623／632、mob 到 648／654，都在 frame 720 內
   &__name {
     display: block;
     font-size: 20px;
     line-height: 44px;
+
+    &:lang(en) {
+      font-size: 18px;
+      line-height: 40px;
+    }
   }
 
   &__value {
     display: block;
+    margin-top: -5px;
     font-size: 32px;
     line-height: 44px;
+
+    &:lang(en) {
+      line-height: 40px;
+    }
   }
 
-  // 增減（（增加1,390）／(Up 1,390)）：數字下一行，樣式同 02 圖表（#131 設計稿：18/35 #F0F0F0 透明度 60%）；
-  // 近 10 年才淡入（透明度由元件給）
+  // 增減（（增加1,390）／(Up 1,390)）：數字下一行（#F0F0F0 透明度 60%）；近 10 年才淡入（透明度由元件給）。
+  // 中文稿上離數字多約 3（英文貼齊）
   &__diff {
     display: block;
+    margin-top: 3px;
     font-size: 18px;
     line-height: 35px;
     color: rgb(240 240 240 / 60%); // $text 透明度 60%
+
+    &:lang(en) {
+      margin-top: 0;
+      font-size: 14px;
+      line-height: 24px;
+    }
   }
 
   // ── 設計稿 4、5 ──
@@ -127,10 +147,16 @@
     display: flex;
     gap: 20px;
     margin: 0;
-    // #131 設計稿：圖例 18/30，三個斷點、中英文相同（英文原為 Factories Fires／Warehouses Fires 寬約 328，1223 改單數後更窄，mob 收在內文欄 362 內）
+    // 1223 設計回饋稿：中文 18/30、英文 14/24，三個斷點相同（英文單數 Factory Fires／Warehouse Fires，一行收在 mob 內文欄 362 內）。
+    // 圖例頂（＝plot 左上角）不動，離標題中文 20、英文 24（LEGEND_GAP，標題往上移）
     font-size: 18px;
     line-height: 30px;
     white-space: nowrap;
+
+    &:lang(en) {
+      font-size: 14px;
+      line-height: 24px;
+    }
   }
 
   &__legend-item {

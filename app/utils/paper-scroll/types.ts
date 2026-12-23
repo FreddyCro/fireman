@@ -44,6 +44,17 @@ export interface SpriteConfig {
    * 不進 priority 以外的依序佇列；還沒載到時跟其他載入中的素材一樣先不畫
    */
   loadFrom?: number;
+  /**
+   * 開場 Loading 要等它（見 usePaperScene onLoadProgress）：首屏看得到的圖。priority 一定算；
+   * 場景裡沒有任何 priority／gate 時，Loading 等所有不延後載入的圖。影片一律不算（背景載，沒到時畫 poster）
+   */
+  gate?: boolean;
+  /**
+   * 只配 kind: 'video'：影片還沒有第一格（載入中、逾時、被擋、暫時釋放）時改畫這張靜態圖，影片到了自動接手。
+   * rect 是圖在格子裡的位置 [x, y, w, h]（格子的比例，可超出 0～1），圖整張畫進去；
+   * 圖要不透明、底色和影片一樣（例：hero 4-x 火球影片黑底，用同一支動畫的靜態格 ending/fire-loop.jpg）
+   */
+  poster?: { src: string; rect: [number, number, number, number] };
 }
 
 /**

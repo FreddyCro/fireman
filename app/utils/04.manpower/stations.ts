@@ -72,3 +72,17 @@ export const PINGTUNG_CAMERA = {
   cityPad: 0.005, // 設計稿屏東市形狀填滿 317×353 容器
   duration: 1.2,
 };
+
+/**
+ * zoom 進屏東市後的出場順序（秒，從切到 zoom 那一格起算；CSS transition，由元件帶成 CSS 變數）：
+ * 白點淡入 → 白點全亮後才淡入分隊名稱＋人數（設計回饋 #53「屏東放大完成後，等白點出現完全，再出現縣市文字和數字」）。
+ * 白點維持原本在 zoom 尾段開始淡入；標籤延遲＝白點延遲＋淡入時長，也晚於 zoom 結束。
+ * 往回捲（zoom out）不延遲，白點、標籤一起淡出。
+ */
+const DOT_DELAY = 0.8;
+const REVEAL_FADE = 0.6;
+export const PINGTUNG_REVEAL = {
+  dotDelay: DOT_DELAY,
+  fade: REVEAL_FADE,
+  labelDelay: DOT_DELAY + REVEAL_FADE,
+};

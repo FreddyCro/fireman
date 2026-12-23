@@ -12,14 +12,17 @@ import {
   stableVhUnit,
   watchViewport,
 } from '~/utils/paper-scroll/viewport';
+import { setBootViewport } from '~/utils/boot-viewport';
 import { isVhDebug, mountVhDebug } from '~/utils/vh-debug';
 
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   let last: string | null = null;
   watchViewport((vp) => {
     const vh = stableVhUnit(vp);
     const svh = stableUnit(measureSvh());
     if (`${vh} ${svh}` === last) return;
+    // 第一次：把剛量的視窗寬高留給 hydration 期間的元件，免得寫入變數後又被讀一次、多一次整頁強制 layout
+    if (last === null) nuxtApp.hooks.hookOnce('app:suspense:resolve', setBootViewport(vp.width, vp.safeHeight));
     const style = document.documentElement.style;
     style.setProperty(STABLE_VH_VAR, vh);
     style.setProperty(STABLE_SVH_VAR, svh);

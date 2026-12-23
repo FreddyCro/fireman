@@ -33,7 +33,7 @@ const stage = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const assetUrl = useAssetUrl();
 
-const { target, progress, fps, viewport, designRect, elements, showClips, sequence, setOverride } = usePaperScene({
+const { target, progress, fps, viewport, designRect, elements, showClips, sequence, missing, setOverride } = usePaperScene({
   track,
   stage,
   canvas,
@@ -71,7 +71,7 @@ const overlayStyle = computed(() => {
     </template>
     <div ref="stage" class="paper-stage__stage">
       <canvas ref="canvas" class="paper-stage__canvas" />
-      <div class="paper-stage__overlay" :style="overlayStyle"><slot :progress="progress" :sequence="sequence" /></div>
+      <div class="paper-stage__overlay" :style="overlayStyle"><slot :progress="progress" :sequence="sequence" :missing="missing" /></div>
       <div v-if="debug && markers?.length" class="paper-stage__marker-ref"><span>trigger line</span></div>
       <div
         v-if="debug && showSafe && viewport"

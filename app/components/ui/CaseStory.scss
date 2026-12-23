@@ -640,8 +640,9 @@ $ease: 0.3s ease;
     line-height: 36px;
     letter-spacing: 0.1em;
 
-    // 03 桃園（延燒路徑圖）的標題字距 0
-    .case-story--taoyuan & {
+    // 03 桃園（延燒路徑圖）的標題字距 0；屏東英文也是 0（設計師回饋 #41，1223 稿只標英文版）
+    .case-story--taoyuan &,
+    &:lang(en) {
       letter-spacing: 0;
     }
   }
@@ -667,12 +668,14 @@ $ease: 0.3s ease;
     opacity: 1;
   }
 
-  // 溫度計：12×196 圓角條（白 → 橘漸層）＋直排文字
+  // 溫度計：寬 12 的圓角條（白 → 橘漸層，30°C 處一條白線）＋直排文字。
+  // 設計師回饋 #41（1223 稿）：條的上下緣對齊圖（362 寬的版本圖 314×254、條 12×254），不再固定 196 高。
+  // 溫度計整欄 stretch 成 row 的高度；直排文字用 contain: size 不撐高 row，row 的高度只由圖決定
   &__thermo {
     display: flex;
     flex: none;
+    align-self: stretch;
     gap: 6px;
-    align-items: flex-start;
     transition: margin $ease;
 
     // mob 放大到滿版時不貼邊
@@ -686,8 +689,8 @@ $ease: 0.3s ease;
   }
 
   &__thermo-bar {
+    position: relative;
     width: 12px;
-    height: 196px;
     background: linear-gradient(
       to bottom,
       #fff calc(var(--thermo-white) * 1%),
@@ -697,14 +700,33 @@ $ease: 0.3s ease;
     transition:
       --thermo-white $ease,
       --thermo-orange $ease;
+
+    // 30°C 的刻度：滿寬 1px 白線，稿上在條高 205 / 254（81%），兩階段位置不變
+    &::after {
+      position: absolute;
+      top: 81%;
+      right: 0;
+      left: 0;
+      height: 1px;
+      content: '';
+      background: #fff;
+    }
   }
 
   &__thermo-label {
+    width: 20px; // 一行（line-height）；contain: size 後要自己給寬
     font-size: 16px;
     font-weight: 300;
     line-height: 20px;
     letter-spacing: 0.1em;
+    white-space: nowrap;
+    contain: size;
     writing-mode: vertical-rl;
     text-orientation: mixed;
+
+    // 英文字距 0（設計師回饋 #41）
+    &:lang(en) {
+      letter-spacing: 0;
+    }
   }
 }

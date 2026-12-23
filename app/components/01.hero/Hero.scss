@@ -10,6 +10,12 @@
 $hero-sans: $font-sans; // 中文頁 Noto Sans TC、英文頁 Noto Sans
 $hero-inter: Inter, $hero-sans;
 
+@keyframes sec-hero-title-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .sec-hero {
   background: #000;
   color: #fff;
@@ -146,7 +152,8 @@ $hero-inter: Inter, $hero-sans;
     margin: 0;
     padding: 0;
     list-style: none;
-    mix-blend-mode: screen;
+    // 不用 mix-blend-mode：__roll 有 transform／will-change 自成隔離群組，screen 只跟群組內透明底混合、看不出效果
+    // （截圖比對過，文字陰影在火球上照樣看得到），反而多一層混合合成（疑似 Safari 名單捲動時火球消失的原因之一）
 
     &:lang(en) {
       gap: 5.8cqw; // 24px
@@ -199,5 +206,24 @@ $hero-inter: Inter, $hero-sans;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+
+    // 標題影片畫不出來（沒有第一格，例：iOS 低耗電模式擋自動播放）時的替代：直接顯示文字標題。
+    // 影片到了 Hero.vue 就拿掉這個 modifier；透明度（粉末化區間跟著捲動淡出）由 Hero.vue 給
+    &--fallback {
+      top: 50%;
+      width: auto;
+      height: auto;
+      padding: 0 6.28cqw;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      font-size: 9.66cqw; // 40px
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.1em;
+      text-align: center;
+      transform: translateY(-50%);
+      animation: sec-hero-title-in 0.2s ease-out; // 同場景標題淡入（TITLE_AFTER_C4.durationMs）
+    }
   }
 }

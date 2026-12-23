@@ -1,7 +1,9 @@
 <!-- 「消防員之死」捲動動畫，原為 fire-story POC 的 C 版（paced）。分鏡與時間軸在 utils/01.hero/scene.ts。 -->
 <script setup lang="ts">
+import { bootViewport } from '~/utils/boot-viewport';
 import { deviceOfWidth, type Device } from '~/utils/get-device';
 import { webpOf } from '~/utils/webp';
+import { clamp01 } from '~/utils/paper-scroll/keyframes';
 import {
   HERO_C4_3_PUSH,
   HERO_FIRST_IMAGE,
@@ -32,12 +34,16 @@ useHead({
 // client 在 setup 就依寬度決定；場景只影響 canvas，不影響 DOM，hydration 不會不一致。之後跨斷點才重掛
 // 標題影片依語系選檔（沒有動態切換語系，換語系＝換頁）
 // 橫式幻燈片在直式的 mob 舞台載裁切版（heroMobCrop）；手機轉向跨過 3:4 時跟跨斷點一樣重掛
-const viewportState = () => {
-  const { clientWidth: w, clientHeight: h } = document.documentElement;
+// 開場用 stable-vh plugin 剛量好的值（utils/boot-viewport.ts），不再讀一次 clientWidth 逼出整頁強制 layout
+const viewportState = (boot = false) => {
+  const { width: w, height: h } = (boot && bootViewport()) || {
+    width: document.documentElement.clientWidth,
+    height: document.documentElement.clientHeight,
+  };
   const d = deviceOfWidth(w);
   return { device: d, mobCrop: heroMobCrop(d, w, h) };
 };
-const initial = import.meta.client ? viewportState() : { device: 'pc' as Device, mobCrop: false };
+const initial = import.meta.client ? viewportState(true) : { device: 'pc' as Device, mobCrop: false };
 const device = ref<Device>(initial.device);
 const mobCrop = ref(initial.mobCrop);
 const { locale } = useI18n();
@@ -72,6 +78,16 @@ const scrollStyle = (cue: HeroScrollCue, p: number, on = true) => {
   return { '--t': t, visibility: on && t > 0 && t < 1 ? 'visible' : 'hidden' } as const;
 };
 
+/**
+ * 標題影片畫不出來（PaperScene.missingVideos 有 title：沒有第一格，例：iOS 低耗電模式擋自動播放）時改顯示文字標題；
+ * 粉末化區間（HERO_TITLE_SCRUB）跟著捲動淡出。影片一到就拿掉，改回場景裡的影片
+ */
+const titleFallback = (missing: string, p: number) => {
+  if (!missing.split(',').includes('title')) return null;
+  const [a, b] = HERO_TITLE_SCRUB;
+  return { opacity: 1 - clamp01((p - a) / (b - a)) };
+};
+
 /** b. 原地淡入淡出 */
 const fadeStyle = (cue: HeroCue, p: number) => {
   const v = presence(cue, p);
@@ -93,7 +109,7 @@ const fadeStyle = (cue: HeroCue, p: number) => {
       :markers="debugMarkers"
       report-loading
     >
-      <template #default="{ progress, sequence }">
+      <template #default="{ progress, sequence, missing }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">
           <!-- 1223 #119：日期併進第一句（「2026.1.21，…」），不再單獨一行 -->
           <p class="sec-hero__incident-body">{{ str.incident.body }}</p>
@@ -115,8 +131,14 @@ const fadeStyle = (cue: HeroCue, p: number) => {
             </li>
           </ul>
         </div>
-        <!-- 畫面上的標題是場景裡的影片（scene.ts title），這裡只留給螢幕閱讀器與 SEO -->
-        <h1 class="sec-hero__title">{{ str.pageTitle }}</h1>
+        <!-- 畫面上的標題是場景裡的影片（scene.ts title），這裡只留給螢幕閱讀器與 SEO；影片畫不出來時才顯示（titleFallback） -->
+        <h1
+          class="sec-hero__title"
+          :class="{ 'sec-hero__title--fallback': titleFallback(missing, progress) }"
+          :style="titleFallback(missing, progress) ?? undefined"
+        >
+          {{ str.pageTitle }}
+        </h1>
       </template>
     </PaperStage>
   </section>

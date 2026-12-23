@@ -124,7 +124,7 @@ $maps-col-pc: 464px;
     }
   }
 
-  // 循環輪播：每張各自定位在中線，依與目前位置的距離 --o（…−1、0、1…）左右排開
+  // 循環輪播：四個縣市各一張，定位在中線，依與目前位置的距離 --o（−2～2）左右排開（規則見 utils/04.manpower/mapCarousel.ts）
   &__list {
     position: absolute;
     inset: 0;
@@ -133,6 +133,7 @@ $maps-col-pc: 464px;
     list-style: none;
   }
 
+  // contain: paint：每張的重繪不波及地圖帶其他部分
   &__item {
     position: absolute;
     top: 0;
@@ -141,6 +142,7 @@ $maps-col-pc: 464px;
     height: 100%;
     opacity: 0.3;
     cursor: pointer;
+    contain: paint;
     transform: translateX(calc(-50% + var(--o) * (var(--item) + var(--gap))));
     transition:
       transform $mp-fade-slow ease,
@@ -150,6 +152,16 @@ $maps-col-pc: 464px;
       opacity: 1;
       cursor: default;
     }
+
+    // 從畫面另一側繞回來的那張：這一幀瞬間移到進場那一側，下一幀才補間（不橫越畫面）
+    &--jump {
+      transition: none;
+    }
+  }
+
+  // 指標在地圖帶上／過場期間才升成合成層：先點陣化好，過場只做合成，不在滑動途中重新點陣化（閃爍）
+  &__list--hot &__item {
+    will-change: transform, opacity;
   }
 
   &__svg {

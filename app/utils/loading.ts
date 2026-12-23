@@ -1,5 +1,5 @@
 // 開場 Loading（設計師回饋 1222 第 123 列，Figma「修改｜增加 Loading畫面」）的純函式與時間設定。
-// 百分比 ＝ hero 首段素材載完幾個（見 usePaperScene 的 onLoadProgress）；畫面上的數字用 stepDisplay 平滑追上去。
+// 百分比 ＝ hero 首屏的圖載完幾個（見 usePaperScene 的 onLoadProgress、paper-scroll/assets.ts loadingGate，影片不等）；畫面上的數字用 stepDisplay 平滑追上去。
 // 元件在 ui/AppLoading.vue，狀態在 composables/useLoading.ts。
 
 /** 數字到 100 之後停多久才開始淡出（ms） */

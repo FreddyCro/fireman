@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { coverTransform, fitCanvas, needsRelayout, stableUnit, stableVhUnit, type ViewportInfo } from '../app/utils/paper-scroll/viewport';
+import {
+  CANVAS_DPR_MAX,
+  CANVAS_DPR_MAX_LOW_END,
+  canvasDpr,
+  coverTransform,
+  fitCanvas,
+  isLowEndDevice,
+  needsRelayout,
+  stableUnit,
+  stableVhUnit,
+  type ViewportInfo,
+} from '../app/utils/paper-scroll/viewport';
 
 const base: ViewportInfo = { width: 390, stageHeight: 844, safeHeight: 740, dpr: 2 };
 
@@ -74,5 +85,25 @@ describe('coverTransform', () => {
     expect(t.scale).toBeCloseTo(2560 / 1920);
     expect(t.offsetX).toBeCloseTo(0); // 可能是 -0，不能用 toBe
     expect(t.offsetY).toBeCloseTo(0);
+  });
+});
+
+describe('canvasDpr（舞台 canvas 的 dpr 上限）', () => {
+  it('一般裝置上限 2', () => {
+    expect(canvasDpr(3, { deviceMemory: 8, hardwareConcurrency: 8 })).toBe(CANVAS_DPR_MAX);
+    expect(canvasDpr(1.5, { deviceMemory: 8, hardwareConcurrency: 8 })).toBe(1.5);
+  });
+
+  it('低階裝置（記憶體 ≤ 4GB 或 ≤ 4 核）上限 1.5', () => {
+    expect(canvasDpr(3, { deviceMemory: 4, hardwareConcurrency: 8 })).toBe(CANVAS_DPR_MAX_LOW_END);
+    expect(canvasDpr(2.625, { deviceMemory: 8, hardwareConcurrency: 4 })).toBe(CANVAS_DPR_MAX_LOW_END);
+    expect(canvasDpr(1, { hardwareConcurrency: 2 })).toBe(1);
+  });
+
+  it('拿不到裝置資訊（Safari 沒有 deviceMemory）時只看核心數；兩個都沒有當一般裝置', () => {
+    expect(isLowEndDevice({ hardwareConcurrency: 6 })).toBe(false);
+    expect(isLowEndDevice({ hardwareConcurrency: 4 })).toBe(true);
+    expect(isLowEndDevice({})).toBe(false);
+    expect(canvasDpr(0, {})).toBe(1);
   });
 });

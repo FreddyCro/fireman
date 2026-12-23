@@ -3,13 +3,13 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { Ref } from 'vue';
-import { loadFrames, loadStrip, loadVideo } from '~/utils/paper-scroll/assets';
+import { loadFrames, loadingGate, loadStrip, loadVideo } from '~/utils/paper-scroll/assets';
 import { PaperScene, type LoadedStrip, type ModeOverride } from '~/utils/paper-scroll/scene';
 import type { SequenceState } from '~/utils/paper-scroll/sequence';
 import type { SceneConfig, SpriteConfig } from '~/utils/paper-scroll/types';
 import { supportsWebp, webpOf } from '~/utils/webp';
 import { releaseVideo } from '~/utils/paper-scroll/video';
-import { fitCanvas, visibleDesignRect, watchViewport, type ViewportInfo } from '~/utils/paper-scroll/viewport';
+import { canvasDpr, fitCanvas, visibleDesignRect, watchViewport, type ViewportInfo } from '~/utils/paper-scroll/viewport';
 import { whenNear } from '~/utils/whenNear';
 
 export interface UsePaperSceneOptions {
@@ -21,8 +21,8 @@ export interface UsePaperSceneOptions {
   /** 跑道接近畫面（前 LAZY_MARGIN）才開始載素材；給頁面中段、素材很大的場景用 */
   lazy?: boolean;
   /**
-   * 首段素材（不含 SpriteConfig.loadFrom 延後載入的）每載完一個（成功或失敗）回報一次 done／total，
-   * 一開始先回報 0／total。給開場 Loading 用（見 composables/useLoading.ts）
+   * 開場 Loading 要等的素材（priority、gate 的圖；都沒有時是不延後載入的圖，見 loadingGate）每載完一個（成功或失敗）
+   * 回報一次 done／total，一開始先回報 0／total。影片不算：背景載，沒到時畫 poster。給開場 Loading 用（見 composables/useLoading.ts）
    */
   onLoadProgress?: (done: number, total: number) => void;
 }
@@ -30,6 +30,12 @@ export interface UsePaperSceneOptions {
 
 /** priority 以外的素材同時最多載幾個 */
 const MAX_PARALLEL = 4;
+
+/**
+ * 離開跑道幾個畫面以外就暫時釋放影片（PaperScene.suspendVideos），回到這個距離內再載回。
+ * hero 的影片 5 支、preload=auto，讀者讀到後面的段落時還常駐在記憶體、繼續緩衝
+ */
+export const VIDEO_SUSPEND_SCREENS = 2;
 
 /**
  * 依序處理 items，最多 limit 個同時進行；回傳所有工作的結果（任一失敗就 reject，同 Promise.all）。
@@ -64,10 +70,15 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
   const showClips = ref(false);
   /** 影片序列狀態（場景沒有 sequence 時停在初始值）；給頁面決定文字何時出現 */
   const sequence = ref<SequenceState | null>(null);
+  /** 看得到、但畫不出來的影片元素 id（逗號串起來，見 PaperScene.missingVideos）；頁面放替代內容用 */
+  const missing = ref('');
 
   let scene: PaperScene | null = null;
   let trigger: ScrollTrigger | null = null;
   let io: IntersectionObserver | null = null;
+  let farTrigger: ScrollTrigger | null = null;
+  /** 離跑道超過 VIDEO_SUSPEND_SCREENS 個畫面（影片已暫時釋放） */
+  let far = false;
   let stopWatch: (() => void) | null = null;
   const stopDeferred: (() => void)[] = [];
   let visible = false;
@@ -93,6 +104,8 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     scene.update({ progress: progress.value, scrollPx: progress.value * distance, dtMs, nowMs: performance.now() });
     // 狀態物件只在區或子狀態改變時換新，比對 identity 就不會每幀觸發重繪
     if (scene.sequence !== sequence.value) sequence.value = scene.sequence;
+    const m = scene.missingVideos();
+    if (m !== missing.value) missing.value = m;
     // 畫面跟上一幀一樣（停著不捲、time 模式還沒換格、影片沒在播）就不重畫
     const size = { w: stage.clientWidth, h: stage.clientHeight };
     const ctx = canvas.getContext('2d');
@@ -130,13 +143,24 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     const sprites = [...new Map(opts.scene.elements.map((e) => [e.sprite.src, e.sprite])).values()];
     // 排隊中的也算 pending：場景靠它判斷「還在載」，不然影片序列會把還沒輪到的當成載入失敗跳過
     const pending = new Set(sprites.map((s) => s.src));
-    // 開場 Loading 的進度：只算首段（不含延後載入的），成功、失敗都算載完一個
-    const eager = new Set(sprites.filter((s) => s.loadFrom === undefined).map((s) => s.src));
-    let eagerDone = 0;
-    opts.onLoadProgress?.(0, eager.size);
+    // 開場 Loading 的進度：只算首屏的圖（loadingGate），成功、失敗都算載完一個。
+    // 影片不等（以前等全部首段素材、含 4 支影片，影片被 iOS 擋住時 Loading 卡到 20 秒保險絲）
+    const gate = loadingGate(sprites);
+    let gateDone = 0;
+    opts.onLoadProgress?.(0, gate.size);
+    // 影片的 poster（SpriteConfig.poster）：輪到影片時一起開始載，同一張圖只載一次；載到才放進 posters
+    const posters = new Map<string, LoadedStrip>();
+    const posterLoads = new Map<string, Promise<LoadedStrip>>();
+    const loadPoster = (s: SpriteConfig) => {
+      const url = toUrl(s.poster!.src);
+      let job = posterLoads.get(url);
+      if (!job) posterLoads.set(url, (job = loadStrip(url, 1, 1)));
+      job.then((p) => !disposed && posters.set(s.src, p)).catch((e) => console.warn(`[paper-scene] 無法載入 poster ${url}`, e));
+    };
     const loadOne = async (s: SpriteConfig) => {
       const url = toUrl(s.src);
       try {
+        if (s.kind === 'video' && s.poster) loadPoster(s);
         const strip = s.srcs
           ? await loadFrames(s.srcs.map(toUrl), s.cellW, s.priority)
           : s.kind === 'video'
@@ -145,8 +169,11 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
         // 已卸載才載到的影片要釋放，免得在背景播、繼續緩衝
         if (disposed) {
           if (strip.video) releaseVideo(strip.video);
+        } else {
+          strips.set(s.src, strip);
+          // 讀者已經離很遠才載到的影片：一樣先釋放，回來時再載
+          if (far && strip.video) scene?.suspendVideos();
         }
-        else strips.set(s.src, strip);
       } catch (e) {
         // 背景載入的失敗不會被 await 到：記下來就好（那個元素不畫，序列把它當播完）
         console.warn(`[paper-scene] 無法載入 ${s.src}`, e);
@@ -154,7 +181,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       } finally {
         pending.delete(s.src);
         scene?.pending.delete(s.src);
-        if (eager.has(s.src) && !disposed) opts.onLoadProgress?.(++eagerDone, eager.size);
+        if (gate.has(s.src) && !disposed) opts.onLoadProgress?.(++gateDone, gate.size);
       }
     };
     const first = sprites.filter((s) => s.priority).map(loadOne);
@@ -175,7 +202,7 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       return;
     }
 
-    scene = new PaperScene(opts.scene, strips);
+    scene = new PaperScene(opts.scene, strips, posters);
     for (const src of pending) scene.pending.add(src);
     scene.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -185,7 +212,9 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
       if (scene) designRect.value = visibleDesignRect(scene.transform(stageSize), opts.scene.design, stageSize);
       // canvas 在固定 100lvh 的 sticky 舞台裡，尺寸不影響跑道版面，不必 ScrollTrigger.refresh
       // （跑道高度變了由 stable-vh plugin 統一 refresh）；重設尺寸會清空畫布，下一幀要重畫
-      if (fitCanvas(canvas, vp)) scene?.invalidate();
+      // 低階裝置 canvas dpr 上限 1.5（見 canvasDpr）；只影響 canvas，viewport 的 dpr 照實際
+      const nav = navigator as Navigator & { deviceMemory?: number };
+      if (fitCanvas(canvas, { ...vp, dpr: canvasDpr(vp.dpr, nav) })) scene?.invalidate();
     });
 
     trigger = ScrollTrigger.create({
@@ -225,6 +254,25 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     );
     io.observe(stage);
 
+    // 離跑道超過 VIDEO_SUSPEND_SCREENS 個畫面就釋放影片（停播、丟掉緩衝），回到這個距離內再載回；
+    // 回來時影片要重新載入（正式站影片 no-store，不會從快取拿），所以提前 2 個畫面載，沒到之前畫 poster／墊底的靜態圖。
+    // 插畫的 ImageBitmap 不釋放：重新 decode 一張 2000px 圖要幾十 ms，從選單跳回 hero 時會黑一下（見 architecture/2026-12-23-hero-video-loading-design.md）
+    // 用 ScrollTrigger 而不是 IntersectionObserver：IO 的 rootMargin 在 iframe 裡（內嵌、同源 iframe 測試）會被 iframe 邊界裁掉、等於沒有
+    const setFar = (next: boolean) => {
+      if (next === far) return;
+      far = next;
+      if (far) scene?.suspendVideos();
+      else scene?.resumeVideos();
+    };
+    const margin = () => window.innerHeight * VIDEO_SUSPEND_SCREENS;
+    farTrigger = ScrollTrigger.create({
+      trigger: track,
+      start: () => `top bottom+=${margin()}`,
+      end: () => `bottom top-=${margin()}`,
+      onToggle: (self) => setFar(!self.isActive),
+    });
+    setFar(!farTrigger.isActive);
+
     gsap.ticker.add(tick);
     ready.value = true;
   });
@@ -234,10 +282,11 @@ export function usePaperScene(opts: UsePaperSceneOptions) {
     gsap.ticker.remove(tick);
     trigger?.kill();
     io?.disconnect();
+    farTrigger?.kill();
     stopWatch?.();
     for (const stop of stopDeferred) stop();
     scene?.dispose();
   });
 
-  return { target, progress, fps, ready, viewport, designRect, elements, showClips, sequence, setOverride };
+  return { target, progress, fps, ready, viewport, designRect, elements, showClips, sequence, missing, setOverride };
 }

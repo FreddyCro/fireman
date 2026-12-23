@@ -9,8 +9,18 @@
  */
 export const COLLAGE_PC_MAX_W = 2560;
 
-/** 縮小後的位置是各斷點 stack 裡的 'hero' */
-export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519 };
+/** 縮小後的位置是各斷點 stack 裡的 'hero'；圖說在滿版大圖（空位）的左下方，見 CAPTION */
+export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519, captionPad: 0 };
+
+/**
+ * 照片圖說（設計師回饋 1223 #59「中文版加上圖說」；文字在 locales 的 captions，英文稿沒有圖說）：
+ * 緊貼在照片下緣、一行 20px，黑底與照片同寬（會蓋住疊在下面的照片），跟著照片一起淡入、疊放。
+ * 字距、字色見 Ending.scss __caption。
+ *
+ * 左內距：pc／pad 照稿逐張給（CollagePhoto.captionPad，多半 0、少數 6，貼齊視窗左緣的蘆洲 16「不貼邊」）；
+ * mob 照片全是滿版、左緣就是視窗邊，一律用 mobPad（比照蘆洲的 16）。
+ */
+export const CAPTION = { lineHeight: 20, mobPad: 16 };
 
 /**
  * 大圖縮小定位的捲動區間（ScrollTrigger 以空位 `.sec-ending__hero` 為 trigger）：
@@ -77,15 +87,17 @@ export interface CollagePhoto {
   srcMob?: string;
   /** 框內隨捲動放大 */
   zoom?: boolean;
+  /** pc／pad 圖說的左內距（px），沒給＝0；見 CAPTION */
+  captionPad?: number;
 }
 
 export const PHOTOS: CollagePhoto[] = [
-  { id: 'rest', src: '/img/ending/photo-jingpeng-rest.jpg', zoom: true },
+  { id: 'rest', src: '/img/ending/photo-jingpeng-rest.jpg', zoom: true, captionPad: 6 },
   { id: 'search', src: '/img/ending/photo-chengzhong-search.jpg' },
   { id: 'sleep', src: '/img/ending/photo-chengzhong-sleep.jpg', zoom: true },
-  { id: 'funeral', src: '/img/ending/photo-taichung-funeral.jpg' },
-  { id: 'meifu', src: '/img/ending/photo-meifu.jpg' },
-  { id: 'luzhou', src: '/img/ending/photo-luzhou.jpg', srcMob: '/img/ending/photo-luzhou-mob.jpg' },
+  { id: 'funeral', src: '/img/ending/photo-taichung-funeral.jpg', captionPad: 6 },
+  { id: 'meifu', src: '/img/ending/photo-meifu.jpg', captionPad: 6 },
+  { id: 'luzhou', src: '/img/ending/photo-luzhou.jpg', srcMob: '/img/ending/photo-luzhou-mob.jpg', captionPad: 16 },
   { id: 'quanzhou', src: '/img/ending/photo-quanzhou.jpg' },
   { id: 'search2', src: '/img/ending/photo-chengzhong-search2.jpg' },
   // 1221 補換：pcpad 版重新裁切；mob 另出一張（828×628、828×552＝mob 框 414 寬的 2 倍）

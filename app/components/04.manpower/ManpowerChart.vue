@@ -1,13 +1,14 @@
 <!--
   04 各國消防員服務比（設計稿 pc 2423:5630＋旁邊狀態 2423:6578、2423:7940、2423:10049；pad 2423:26623；mob 2426:35）。
   跑道四段、舞台 sticky 100svh。圓點用 Canvas 逐顆畫，跟著捲動在四個 stage 之間連續移動（版面計算在 utils/04.manpower/chartDots.ts）：
-    0 一位民眾 → 1 日本 724（分兩段：大白點先移到左下第一格、邊移邊縮成一般格點，到位後其餘點才從那一格展開、
-      數字才從 1 跳到 724；分界 SCROLL_TIMING.manpower.chartIntroSplit）
-    → 2 日本 vs 台灣（分兩段：日本方塊與台灣白底先滑到位、「台灣」同時淡入顯示 724，到位後橘點才從上方淡入落下、
-      數字才跳到 1280，最後出現 +77%；分界 chartCompareSplit）
+    0 一位民眾 → 1 日本 724（分兩段：大白點先移到左下第一格、邊移邊縮成一般格點，到位後其餘點才一顆顆、一排排
+      由左到右出現，數字跟著從 1 跳到 724；分界 SCROLL_TIMING.manpower.chartIntroSplit）
+    → 2 日本 vs 台灣（分兩段：日本方塊與台灣白底先滑到位、「台灣」同時淡入顯示 724，到位後橘點才接著白底一顆顆、
+      一排排由左到右出現，數字跟著跳到 1280，排完才淡入「增加 77%」；分界 chartCompareSplit、chartFillEnd）
     → 3 五國長條（重排成長條，台灣整條轉橘，其他三國從底部長出）
   轉場一律直接位移：所有點同時出發、沿直線移動，不錯開（設計師回饋：不要扭動的感覺）。
-  例外是上面兩次拆段（1223 設計回饋）：前段 easeInOut 停穩，後段 easeOut 一開始就在動，中間不空等。
+  例外是上面兩次拆段（1223 設計回饋）：前段 easeInOut 停穩，後段 easeOut 一開始就在動，中間不空等；
+  後段的點不移動、依序淡入（1223 第 60 列：不是整塊縮放、不是像俄羅斯方塊一樣組合上去）。
   文字（標題、國名、數字）留在 HTML、跟著同一套座標移動；畫面是裝飾，另附一份給螢幕閱讀器的文字版。
   圖下方接註解與資料來源（不 pin）。
 -->
@@ -17,6 +18,7 @@ import {
   buildLayout,
   chartCounts,
   comparePhase,
+  diffOpacity,
   drawDots,
   easeOut,
   introPhase,
@@ -142,8 +144,9 @@ const diffPct = Math.round((to.perFirefighter / from.perFirefighter - 1) * 100);
 /** 各國標籤從哪個 stage 開始出現（日本 1、台灣 2、其他 3） */
 const appearAt = (id: CountryId) => (id === from.id ? 1 : id === to.id ? 2 : 3);
 
-// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字（[大, 小]，依 1203 稿 2v2～4v2）
-// 字距跟著縮：國名 0.1em → 0、數字 0.05em → 0
+// 字級：stage 1、2 是大字（國名＋大數字），stage 3 縮成長條上方的小字（[大, 小]，依 1203 稿 2v2～4v2；
+// mob 長條字 1223 第 60 列改：中文國名 18、英文 14，數字 24）
+// 字距跟著縮：國名 0.1em（英文 pad 以上 5%、mob 0）→ 0、數字 0.05em → 0
 const { locale } = useI18n();
 // 數字中英文都千分位（#131：1,280）
 const formatter = computed(() => createCountFormat(locale.value));
@@ -151,15 +154,16 @@ const fmt = (n: number) => formatter.value(n);
 const FONT = {
   pc: { name: [30, 20], value: [72, 32], unit: 30 },
   pad: { name: [32, 20], value: [72, 32], unit: 32 },
-  mob: { name: [25, 20], value: [42, 32], unit: 25 },
+  mob: { name: [25, 18], value: [42, 24], unit: 25 },
 };
-// 英文 pad 國名同 pc 30、mob 長條國名 16
+// 英文 pad 國名同 pc 30、mob 長條國名 14
 const FONT_EN: Partial<Record<keyof typeof FONT, Partial<(typeof FONT)['pc']>>> = {
   pad: { name: [30, 20] },
-  mob: { name: [25, 16] },
+  mob: { name: [25, 14] },
 };
 const MOB_BOX_W = 362;
-const NAME_LS = 0.1;
+// 國名字距：中文 10%；英文 pad 以上 5%（1223 第 60 列「Japan、Taiwan 調整字距 5%」）、mob 稿 0
+const nameLs = (en: boolean, device: keyof typeof FONT) => (!en ? 0.1 : device === 'mob' ? 0 : 0.05);
 const VALUE_LS = 0.05;
 // 長條標籤的字級上限（× 每條寬度）：414 寬以上照稿，更窄的手機才縮，避免「1280」「Singapore」撞到隔壁或超出圖框
 const BAR_CAP = { name: { zh: 0.4, en: 0.24 }, value: 0.44 };
@@ -179,6 +183,7 @@ const labels = computed(() => {
   }
   const barName = Math.min(f.name[1]!, L.slotW * BAR_CAP.name[en ? 'en' : 'zh']);
   const barValue = Math.min(f.value[1]!, L.slotW * BAR_CAP.value);
+  const ls = nameLs(en, device);
   const t3 = clamp01(pos.value - 2); // 往長條縮的進度
   return COUNTRIES.map((c) => {
     const start = appearAt(c.id);
@@ -200,7 +205,7 @@ const labels = computed(() => {
         opacity,
         visibility: opacity > 0 ? ('visible' as const) : ('hidden' as const),
       },
-      nameStyle: { fontSize: `${f.name[0]! + (barName - f.name[0]!) * t3}px`, letterSpacing: `${NAME_LS * (1 - t3)}em` },
+      nameStyle: { fontSize: `${f.name[0]! + (barName - f.name[0]!) * t3}px`, letterSpacing: `${ls * (1 - t3)}em` },
       valueStyle: { fontSize: `${f.value[0]! + (barValue - f.value[0]!) * t3}px`, letterSpacing: `${VALUE_LS * (1 - t3)}em` },
       // 單位只在大數字旁出現：進長條時連字級一起縮到 0，不佔長條標籤的寬度（長條改由「單位：人」註記）
       unitStyle: { fontSize: `${f.unit * (1 - t3)}px`, opacity: 1 - t3 },
@@ -208,13 +213,20 @@ const labels = computed(() => {
   });
 });
 
-// +77%：台灣橘點疊完才出現，進到長條前淡出
+// 增加 77%：台灣橘點全部出現後才淡入，進到長條前淡出（diffOpacity）
 const diffStyle = computed(() => {
   const L = layout.value;
   if (!L) return { opacity: 0 };
-  const opacity = clamp01((pos.value - 1.7) * 4) * clamp01(1 - (pos.value - 2) * 4);
-  return { left: `${L.labelX[to.id][2]}px`, top: `${L.diffY}px`, opacity };
+  return { left: `${L.labelX[to.id][2]}px`, top: `${L.diffY}px`, opacity: diffOpacity(pos.value) };
 });
+/**
+ * 小標、問句裡的 \n 是稿上指定的折行（1223 第 60 列）：換成 <br class="mp-chart__br">，哪個斷點折由 CSS 依語系決定
+ * （中文問句只在 mob 折；英文小標、問句只在 pad 以上折）。英文折行處補空白，不折時字才不會黏在一起
+ */
+const lines = (s: string) => s.split('\n');
+const lineSep = computed(() => (locale.value === 'en' ? ' ' : ''));
+/** 螢幕閱讀器版：去掉折行 */
+const flat = (s: string) => s.split('\n').join(lineSep.value);
 /** 大數字旁的小字單位：樣板 {count} 後面的字（中文「人」，英文沒有） */
 const unit = computed(() => props.data.count.split('{count}')[1] ?? '');
 /**
@@ -242,8 +254,19 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
           <!-- 畫面（裝飾） -->
           <div class="mp-chart__visual" aria-hidden="true">
             <div class="mp-chart__intro" :style="{ opacity: introOpacity }">
-              <p class="mp-chart__intro-label">{{ data.intro.label }}</p>
-              <p class="mp-chart__intro-question">{{ data.intro.question }}</p>
+              <!-- 小標＋問句：mob 上移到跟後面標題同高（1223 第 60 列「上移同高」），pad 以上照舊跟一位民眾一起置中 -->
+              <div class="mp-chart__intro-head">
+                <p class="mp-chart__intro-label">
+                  <template v-for="(line, i) in lines(data.intro.label)" :key="i"
+                    ><template v-if="i > 0">{{ lineSep }}<br class="mp-chart__br" /></template>{{ line }}</template
+                  >
+                </p>
+                <p class="mp-chart__intro-question">
+                  <template v-for="(line, i) in lines(data.intro.question)" :key="i"
+                    ><template v-if="i > 0">{{ lineSep }}<br class="mp-chart__br" /></template>{{ line }}</template
+                  >
+                </p>
+              </div>
               <p class="mp-chart__person">
                 {{ data.intro.person }}
                 <!-- 大白點由 Canvas 畫，這裡只佔位、給 Canvas 量位置 -->
@@ -276,7 +299,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
 
           <!-- 給螢幕閱讀器的文字版 -->
           <div class="mp-chart__sr">
-            <p>{{ data.intro.label }}{{ data.intro.question }}</p>
+            <p>{{ flat(data.intro.label) }}{{ flat(data.intro.question) }}</p>
             <p>{{ data.title }}</p>
             <ul>
               <li v-for="c in COUNTRIES" :key="c.id">{{ data.countries[c.id] }} {{ data.count.replace('{count}', fmt(c.perFirefighter)) }}</li>

@@ -3,18 +3,27 @@
   由上而下：導言（接在內文後，像內文最後一段）→ 目前縣市的名稱、說明 → 滿版地圖帶 → 圖例（#142：圖例「下放」到地圖下方）。
   地圖帶輪播：中間那張全亮、左右 30%，左右箭頭切換，點旁邊的圖也能切；手機一張一個畫面寬，左右不露出鄰圖（#142）。
   循環輪播：最後一張的下一張接回第一張，兩側永遠有鄰圖、箭頭不停用。
-  做法：pos 是不設上限的虛擬位置（目前縣市 = pos mod 4），只畫 pos 前後各 SPAN 張、以虛擬位置當 key；
-  每張依「與 pos 的距離」平移，捲動時既有的圖各自滑動、畫面外的一端補新圖另一端移除，不會倒捲回第一張。
-  地圖用鄉鎮界圖資畫（useTaiwanTowns），鄉鎮依火災通報數上色、疊消防分隊據點（資料在 utils/04.manpower/maps.ts，POC 先留空）。
+
+  效能（1223 設計師回報 Chrome／iPhone 13 mini 點擊卡頓、閃爍；護欄測試在 test/manpower-maps.spec.ts）：
+  - 圖資是 build 前預先投影＋簡化好的靜態檔（scripts/manpower-maps.mjs → app/assets/data/manpower-maps.json），
+    不在瀏覽器解 TopoJSON；path 總字元數約為原本的 1/14。
+  - 四個縣市各一張 SVG、key＝縣市 id，切換只改 --o（與目前位置的距離），不卸載重掛（原本以虛擬位置當 key、畫 7 張，
+    每次切換都要建新 SVG 並重新點陣化，就是閃爍的來源）。位置規則見 utils/04.manpower/mapCarousel.ts。
+  - 單張 SVG 是子元件（ManpowerMapsRegion），彈出視窗狀態只傳給中間那張；事件在地圖帶上用一個 listener 委派。
+  - 滑鼠在同一個鄉鎮裡移動不觸發 re-render，只在 rAF 裡改彈出視窗的位置。
+  - 指標進入地圖帶（或按下、focus）時才把地圖升成合成層（will-change），過場結束、指標離開後拿掉。
+  地圖鄉鎮依火災通報數上色、疊消防分隊據點（資料在 utils/04.manpower/maps.ts）。
   中間那張的鄉鎮可 hover／點擊，彈出鄉鎮名稱與通報數（設計註記 2477:7203）。
 -->
 <script setup lang="ts">
-import { townsBbox, useTaiwanTowns } from '~/composables/04.manpower/useTaiwanTowns';
-import { fitBox, project, viewBoxStr } from '~/utils/04.manpower/geo';
 import { FIRE_COUNTS, FIRE_STATIONS, MAP_ARROW, REGION_START, REGIONS, fireColor } from '~/utils/04.manpower/maps';
 import { mapPopupAction } from '~/utils/04.manpower/mapPopup';
+import { mod, pinsPath, planMove, regionOffsets } from '~/utils/04.manpower/mapCarousel';
+import type { MapShapes } from '~/utils/04.manpower/mapCarousel';
 import type { FireStation, RegionId } from '~/utils/04.manpower/maps';
 import { gaClickMap, toTerm, type GAMapArea } from '~/utils/tracking-event';
+import { whenNear } from '~/utils/whenNear';
+import ManpowerMapsRegion from './ManpowerMapsRegion.vue';
 import './ManpowerMaps.scss';
 
 const props = defineProps<{
@@ -31,118 +40,207 @@ const props = defineProps<{
 
 const assetUrl = useAssetUrl();
 const { locale } = useI18n();
+const N = REGIONS.length;
 /** 虛擬位置（不設上限）；目前縣市 = active */
 const pos = ref(REGION_START);
-const N = REGIONS.length;
-const mod = (v: number) => ((v % N) + N) % N;
-const active = computed(() => mod(pos.value));
-/** 前後各畫幾張：±2 在 pc 1990px 以下的寬度都在畫面外，多一張給更寬的螢幕 */
-const SPAN = 3;
+const active = computed(() => mod(pos.value, N));
+/** 過場時間（同 ManpowerMaps.scss 的 $mp-fade-slow） */
+const MOVE_MS = 600;
 
-// strip 在下面才宣告：用 getter，掛載時才讀
-const towns = useTaiwanTowns(
-  REGIONS.map((r) => r.county),
-  () => strip.value,
-);
+// ── 圖資：接近畫面才載（動態 import 獨立成一包），SSR 時地圖是空的 ──
+const strip = ref<HTMLElement | null>(null);
+const shapes = shallowRef<MapShapes | null>(null);
+let disposed = false;
+onMounted(async () => {
+  if (strip.value) await whenNear(strip.value);
+  if (disposed) return;
+  const data = await import('~/assets/data/manpower-maps.json');
+  if (!disposed) shapes.value = data.default as unknown as MapShapes;
+});
 
+/** 鄉鎮 TOWNCODE → 彈出視窗要的名稱、通報數（四縣市共用一張表，TOWNCODE 不重複） */
+const townInfo = computed(() => {
+  const map = new Map<string, { name: string; count?: number }>();
+  for (const r of Object.values(shapes.value?.regions ?? {})) {
+    for (const t of r.towns) map.set(t.code, { name: locale.value === 'en' ? t.nameEn : t.name, count: FIRE_COUNTS[t.code] });
+  }
+  return map;
+});
+
+// 只依圖資、文案變動；切換（pos）與彈出視窗不會讓它重算，子元件的 props 也就不變、不 re-render
 const regions = computed(() =>
   REGIONS.map((r) => {
-    const list = towns.value.filter((t) => t.county === r.county);
-    const view = list.length ? fitBox(townsBbox(list), 0.04) : null;
+    const copy = props.data.regions[r.id];
+    const shape = shapes.value?.regions[r.county];
+    if (!shape) return { ...r, ...copy, shape: null };
     return {
       ...r,
-      ...props.data.regions[r.id],
-      viewBox: view ? viewBoxStr(view) : undefined,
-      towns: list.map((t) => ({
-        code: t.code,
-        d: t.d,
-        name: locale.value === 'en' ? t.nameEn : t.name,
-        count: FIRE_COUNTS[t.code],
-        fill: fireColor(FIRE_COUNTS[t.code]),
-      })),
-      // 據點畫成一條 path：每點一段零長度線段，配圓頭＋不縮放線寬，各斷點都是固定像素大小的圓
-      pins: (FIRE_STATIONS as FireStation[])
-        .filter((s) => s.county === r.county)
-        .map((s) => {
-          const [x, y] = project(s.lon, s.lat);
-          return `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
-        })
-        .join(''),
+      ...copy,
+      shape: {
+        name: copy.name,
+        viewBox: shape.viewBox.join(' '),
+        towns: shape.towns.map((t) => ({ code: t.code, d: t.d, fill: fireColor(FIRE_COUNTS[t.code]) })),
+        pins: pinsPath(
+          shape,
+          (FIRE_STATIONS as FireStation[]).filter((s) => s.county === r.county),
+        ),
+      },
     };
   }),
 );
 
-/** 地圖帶上實際畫出的圖：虛擬位置 v、相對目前位置的距離 offset、對應的縣市 */
-const slots = computed(() =>
-  Array.from({ length: SPAN * 2 + 1 }, (_, k) => {
-    const v = pos.value - SPAN + k;
-    return { v, offset: v - pos.value, region: regions.value[mod(v)]! };
-  }),
-);
+// ── 輪播位置：每個縣市一張，--o ＝ 與目前位置的距離 ──
+// 一開始往左（−1）：第四張停在右邊 +2，第一次按「下一張」不必 jump
+let target = regionOffsets(pos.value, N, -1);
+const offsets = shallowRef(target);
+/** 這一幀關掉 transition、瞬間移到進場那一側的縣市（下一幀再補間到定位） */
+const jumping = shallowRef<number[]>([]);
+let jumpRaf = 0;
 
 /** GA 的縣市 term：'newTaipei' → 'new_taipei' */
-const regionTerm = (i: number) => toTerm(REGIONS[mod(i)]!.id);
+const regionTerm = (i: number) => toTerm(REGIONS[mod(i, N)]!.id);
 
 /** 往前／往後走 step 張（循環）；area 是 GA 記錄的切換方式 */
-const go = (step: number, area: Exclude<GAMapArea, 'town'>) => {
+function go(step: number, area: Exclude<GAMapArea, 'town'>) {
+  arm();
   pos.value += step;
-  popup.value = null;
+  hidePopup();
+  const plan = planMove(target, pos.value, step);
+  target = plan.final;
+  cancelAnimationFrame(jumpRaf);
+  offsets.value = plan.staged;
+  jumping.value = plan.jumps;
+  if (plan.jumps.length) {
+    // 兩層 rAF：第一層還在同一幀（樣式未計算），第二層才是下一幀，jump 的位置已經套用過
+    jumpRaf = requestAnimationFrame(() => {
+      jumpRaf = requestAnimationFrame(() => {
+        jumping.value = [];
+        offsets.value = plan.final;
+      });
+    });
+  }
+  scheduleDisarm();
   gaClickMap(area, regionTerm(pos.value));
-};
-
-/**
- * 點鄉鎮：只有中間那張會彈出人數，並擋住冒泡（不然 li 會當成點地圖）。
- * 旁邊的圖不擋，讓 click 冒泡到 li 去切換 —— 原本寫成 @click.stop 會無條件擋掉，
- * 點在縣市形狀上（旁邊的圖大部分面積）就切不過去。
- */
-function onTownClick(e: MouseEvent, offset: number, t: { code: string; name: string; count?: number }) {
-  if (offset !== 0) return;
-  e.stopPropagation();
-  showPopup(e as PointerEvent, t);
-  gaClickMap('town', regionTerm(pos.value));
 }
 
-// ── 彈出視窗：hover（滑鼠）或點擊（觸控）鄉鎮時出現在指標旁 ──
-const strip = ref<HTMLElement | null>(null);
-const popup = ref<{ code: string; text: string; x: number; y: number } | null>(null);
-
-function showPopup(e: PointerEvent, t: { code: string; name: string; count?: number }) {
-  const box = strip.value?.getBoundingClientRect();
-  if (!box) return;
-  const count = t.count == null ? '' : `｜${props.data.popupCount.replace('{count}', String(t.count))}`;
-  popup.value = { code: t.code, text: `${t.name}${count}`, x: e.clientX - box.left, y: e.clientY - box.top };
+// ── 合成層：指標在地圖帶上（或按下、focus）到過場結束後一小段時間，地圖帶上的圖 will-change: transform ──
+// 進場前就升好層、點陣化一次，過場時只做合成；平常不佔圖層記憶體
+const hot = ref(false);
+let inside = false;
+let focused = false;
+let disarmTimer: ReturnType<typeof setTimeout> | undefined;
+function arm() {
+  clearTimeout(disarmTimer);
+  hot.value = true;
+}
+function scheduleDisarm(delay = MOVE_MS + 400) {
+  clearTimeout(disarmTimer);
+  disarmTimer = setTimeout(() => {
+    if (!inside && !focused) hot.value = false;
+  }, delay);
+}
+function onStripEnter(e: PointerEvent) {
+  if (e.pointerType === 'mouse') inside = true;
+  arm();
+}
+function onFocusIn() {
+  focused = true;
+  arm();
+}
+function onFocusOut() {
+  focused = false;
+  scheduleDisarm();
 }
 
-// 滑鼠 hover 顯示／移出隱藏；觸控只看 click，pointerleave 不隱藏，否則點一下會閃（#142，見 mapPopup.ts）
-function onTownHover(e: PointerEvent, offset: number, t: { code: string; name: string; count?: number }) {
-  if (offset !== 0) return;
-  const type = e.type === 'pointerenter' ? 'enter' : 'move';
-  if (mapPopupAction({ type, pointerType: e.pointerType }) === 'show') showPopup(e, t);
-}
-
-function hidePopup(e: PointerEvent) {
-  if (mapPopupAction({ type: 'leave', pointerType: e.pointerType }) === 'hide') popup.value = null;
-}
-
-// 地圖帶是 overflow: hidden，彈出視窗不能超出：左右夾在帶內（留 8px），上方放不下就改放指標下方。
-// 寬高要等畫出來才量得到，先隱藏、量完再顯示（flush: post）
+// ── 彈出視窗：hover（滑鼠）或點擊（觸控）鄉鎮時出現在指標旁（顯示／隱藏規則見 mapPopup.ts） ──
+// 只有「換了鄉鎮」才改 reactive 狀態（父層＋中間那張各 re-render 一次）；同一個鄉鎮裡移動只在 rAF 裡改位置
+const popup = shallowRef<{ code: string; text: string } | null>(null);
 const popupEl = ref<HTMLElement | null>(null);
 const POPUP_GAP = 12;
 const POPUP_EDGE = 8;
-const popupPos = ref<{ left: number; top: number; below: boolean } | null>(null);
-watch(
-  popup,
-  (p) => {
-    const el = popupEl.value;
-    const w = strip.value?.clientWidth ?? 0;
-    if (!p || !el) return (popupPos.value = null);
-    const half = el.offsetWidth / 2;
-    const left = Math.min(Math.max(p.x, half + POPUP_EDGE), Math.max(half + POPUP_EDGE, w - half - POPUP_EDGE));
-    const below = p.y - el.offsetHeight - POPUP_GAP < POPUP_EDGE;
-    popupPos.value = { left, top: p.y, below };
-  },
-  { flush: 'post' },
-);
+let pointer = { x: 0, y: 0 };
+let placeRaf = 0;
+
+function showPopup(code: string, e: MouseEvent) {
+  pointer = { x: e.clientX, y: e.clientY };
+  if (popup.value?.code !== code) {
+    const t = townInfo.value.get(code);
+    const count = t?.count == null ? '' : `｜${props.data.popupCount.replace('{count}', String(t.count))}`;
+    popup.value = { code, text: `${t?.name ?? ''}${count}` };
+  }
+  // 位置在 rAF 裡算：Vue 已經把新的文字 patch 上去，量尺寸只會跟著這一幀本來就要做的 layout
+  if (!placeRaf) placeRaf = requestAnimationFrame(placePopup);
+}
+
+function hidePopup() {
+  popup.value = null;
+}
+
+// 地圖帶是 overflow: hidden，彈出視窗不能超出：左右夾在帶內（留 8px），上方放不下就改放指標下方
+function placePopup() {
+  placeRaf = 0;
+  const el = popupEl.value;
+  const box = strip.value?.getBoundingClientRect();
+  if (!el || !box) return;
+  const x = pointer.x - box.left;
+  const y = pointer.y - box.top;
+  const half = el.offsetWidth / 2;
+  const left = Math.min(Math.max(x, half + POPUP_EDGE), Math.max(half + POPUP_EDGE, box.width - half - POPUP_EDGE));
+  el.style.left = `${left}px`;
+  el.style.top = `${y}px`;
+  el.classList.toggle('mp-maps__popup--below', y - el.offsetHeight - POPUP_GAP < POPUP_EDGE);
+  el.style.visibility = '';
+}
+
+/** 事件委派：指標下的鄉鎮（只算中間那張） */
+function townAt(e: Event): string | null {
+  const el = (e.target as Element | null)?.closest?.('[data-town]');
+  if (!el?.closest('.mp-maps__item--active')) return null;
+  return el.getAttribute('data-town');
+}
+
+function onPointerMove(e: PointerEvent) {
+  const code = townAt(e);
+  if (code) {
+    const type = popup.value?.code === code ? 'move' : 'enter';
+    if (mapPopupAction({ type, pointerType: e.pointerType }) === 'show') showPopup(code, e);
+  } else if (popup.value && mapPopupAction({ type: 'leave', pointerType: e.pointerType }) === 'hide') {
+    // 滑鼠移出鄉鎮（到空白處、旁邊的圖）
+    hidePopup();
+  }
+}
+
+function onStripLeave(e: PointerEvent) {
+  inside = false;
+  scheduleDisarm();
+  if (mapPopupAction({ type: 'leave', pointerType: e.pointerType }) === 'hide') hidePopup();
+}
+
+/**
+ * 點中間那張的鄉鎮：彈出人數；點旁邊的圖：切過去；其他地方（空白）：關掉彈出視窗（觸控靠這個關）。
+ * 箭頭有自己的 click。
+ */
+function onStripClick(e: MouseEvent) {
+  const target = e.target as Element;
+  if (target.closest('.mp-maps__arrow')) return;
+  const code = townAt(e);
+  if (code) {
+    if (mapPopupAction({ type: 'tap' }) === 'show') showPopup(code, e);
+    gaClickMap('town', regionTerm(pos.value));
+    return;
+  }
+  if (mapPopupAction({ type: 'dismiss' }) === 'hide') hidePopup();
+  const li = target.closest<HTMLElement>('.mp-maps__item');
+  const offset = li ? offsets.value[Number(li.dataset.region)] : 0;
+  if (offset) go(offset, 'side');
+}
+
+onBeforeUnmount(() => {
+  disposed = true;
+  cancelAnimationFrame(jumpRaf);
+  cancelAnimationFrame(placeRaf);
+  clearTimeout(disarmTimer);
+});
 </script>
 
 <template>
@@ -167,52 +265,35 @@ watch(
         </div>
       </figcaption>
 
-      <!-- 點中間鄉鎮的 click 會擋住冒泡；其他地方（空白、旁邊的圖、箭頭）的 click 關掉彈出視窗（觸控靠這個關） -->
-      <div ref="strip" class="mp-maps__strip" @pointerleave="hidePopup" @click="popup = null">
-        <ul class="mp-maps__list">
+      <!-- 指標事件都委派在地圖帶上（不綁在每條 path）。pointerover：指標沒動、但底下換了鄉鎮（切換後、圖資剛載入）也要更新 -->
+      <div
+        ref="strip"
+        class="mp-maps__strip"
+        @pointerenter="onStripEnter"
+        @pointerdown="arm"
+        @pointerover="onPointerMove"
+        @pointermove="onPointerMove"
+        @pointerleave="onStripLeave"
+        @click="onStripClick"
+        @focusin="onFocusIn"
+        @focusout="onFocusOut"
+      >
+        <ul class="mp-maps__list" :class="{ 'mp-maps__list--hot': hot }">
           <li
-            v-for="{ v, offset, region: r } in slots"
-            :key="v"
+            v-for="(r, i) in regions"
+            :key="r.id"
             class="mp-maps__item"
-            :class="{ 'mp-maps__item--active': offset === 0 }"
-            :style="{ '--o': offset }"
-            :aria-hidden="offset !== 0"
-            @click="offset !== 0 && go(offset, 'side')"
+            :class="{ 'mp-maps__item--active': offsets[i] === 0, 'mp-maps__item--jump': jumping.includes(i) }"
+            :style="{ '--o': offsets[i] }"
+            :data-region="i"
+            :aria-hidden="offsets[i] !== 0"
           >
-            <svg
-              v-if="r.viewBox"
-              class="mp-maps__svg"
-              :viewBox="r.viewBox"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              :aria-label="r.name"
-            >
-              <path
-                v-for="t in r.towns"
-                :key="t.code"
-                class="mp-maps__town"
-                :class="{ 'mp-maps__town--hover': popup?.code === t.code }"
-                :d="t.d"
-                :style="{ fill: t.fill }"
-                @pointerenter="onTownHover($event, offset, t)"
-                @pointermove="onTownHover($event, offset, t)"
-                @pointerleave="hidePopup"
-                @click="onTownClick($event, offset, t)"
-              />
-              <!-- 據點：白邊＋灰點（同圖例） -->
-              <path class="mp-maps__pin mp-maps__pin--ring" :d="r.pins" />
-              <path class="mp-maps__pin" :d="r.pins" />
-            </svg>
+            <ManpowerMapsRegion v-if="r.shape" :region="r.shape" :hover="offsets[i] === 0 ? (popup?.code ?? null) : null" />
           </li>
         </ul>
 
-        <p
-          v-if="popup"
-          ref="popupEl"
-          class="mp-maps__popup"
-          :class="{ 'mp-maps__popup--below': popupPos?.below }"
-          :style="{ left: `${popupPos?.left ?? popup.x}px`, top: `${popup.y}px`, visibility: popupPos ? undefined : 'hidden' }"
-        >
+        <!-- 位置（left/top、--below）由 placePopup 直接寫，不走 reactive，滑鼠移動時不 re-render -->
+        <p v-if="popup" ref="popupEl" class="mp-maps__popup" style="visibility: hidden">
           {{ popup.text }}
         </p>
 

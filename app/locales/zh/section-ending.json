@@ -1,5 +1,5 @@
 {
-  "_alt": "照片 alt 以 id 對應 app/utils/05.ending/collage.ts；原始圖說保留在 _captions 供編輯參考",
+  "_alt": "照片 alt 以 id 對應 app/utils/05.ending/collage.ts；顯示在照片下方的圖說另見 captions",
   "hero": {
     "alt": "明揚國際科技廠區大火，火焰與濃煙吞沒廠房"
   },
@@ -16,6 +16,21 @@
     "sleep2": "高雄城中城大樓大火，消防員累癱倒地而睡",
     "gear": "敬鵬大火後，搶救一夜的消防員脫下滿身大汗的消防衣"
   },
+  "_captions": "照片下方的圖說（設計稿 1223 #59：中文版加上圖說），以 id 對應 collage.ts；英文稿沒有圖說，英文給空陣列整段蓋掉、不顯示",
+  "captions": [
+    { "id": "hero", "text": "2023.9.22 屏東明揚大火" },
+    { "id": "rest", "text": "2018.4.28 敬鵬大火" },
+    { "id": "search", "text": "2021.10.14 城中城大火" },
+    { "id": "meifu", "text": "2021.10.14 城中城大火" },
+    { "id": "funeral", "text": "2019.10.15 台中消防員公祭" },
+    { "id": "sleep", "text": "2021.10.14 城中城大火" },
+    { "id": "quanzhou", "text": "台北泉州路口火警" },
+    { "id": "luzhou", "text": "新北蘆洲區火警" },
+    { "id": "search2", "text": "2021.10.14 城中城大火" },
+    { "id": "feili", "text": "2024.9.10 高雄火警" },
+    { "id": "sleep2", "text": "2021.10.14 城中城大火" },
+    { "id": "gear", "text": "2018.4.28 敬鵬大火" }
+  ],
   "fireAlt": "",
   "support": {
     "title": "用你的方式支持聯合報",

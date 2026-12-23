@@ -6,6 +6,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
+  CAPTION,
   FINALE,
   FIRE_LOOP,
   HERO,
@@ -54,7 +55,19 @@ const photoVars = (id: string) => {
 };
 
 const heroStyle = photoVars(HERO.id);
-const photos = PHOTOS.map((p) => ({ ...p, alt: str.photos[p.id as keyof typeof str.photos] ?? '', style: photoVars(p.id) }));
+
+/** 圖說（見 collage.ts CAPTION）：以 id 對應；英文是空陣列＝都不顯示 */
+const captionOf = new Map(str.captions.map((c) => [c.id, c.text]));
+const capPad = (px = 0) => ({ '--cap-pad': `${px}px` });
+const heroCaption = captionOf.get(HERO.id);
+const rootStyle = { '--cap-lh': `${CAPTION.lineHeight}px`, '--cap-pad-mob': `${CAPTION.mobPad}px`, ...capPad(HERO.captionPad) };
+
+const photos = PHOTOS.map((p) => ({
+  ...p,
+  alt: str.photos[p.id as keyof typeof str.photos] ?? '',
+  caption: captionOf.get(p.id),
+  style: { ...photoVars(p.id), ...capPad(p.captionPad) },
+}));
 
 const FINALE_RUN_VH = FINALE.holdVh + FINALE.outVh + FINALE.inVh + FINALE.afterVh;
 const trackStyle = {
@@ -262,8 +275,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="ending" ref="root" class="sec-ending">
-    <div ref="heroSpacer" class="sec-ending__hero" aria-hidden="true" />
+  <section id="ending" ref="root" class="sec-ending" :style="rootStyle">
+    <!-- 大圖的圖說放在空位（滿版大圖）左下方：大圖本身會縮放，放在 figure 裡字會跟著縮 -->
+    <div ref="heroSpacer" class="sec-ending__hero">
+      <p v-if="heroCaption" class="sec-ending__caption">{{ heroCaption }}</p>
+    </div>
 
     <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport, 'sec-ending__track--text': finaleSupport && textShown }" :style="trackStyle">
       <div ref="collage" class="sec-ending__collage">
@@ -291,7 +307,7 @@ onBeforeUnmount(() => {
           :style="p.style"
           :data-finale="p.id === FINALE.id ? '' : undefined"
         >
-          <picture>
+          <picture class="sec-ending__photo-clip">
             <template v-if="p.srcMob">
               <source :media="MQ_MOB" :srcset="assetUrl(webpOf(p.srcMob))" type="image/webp" />
               <source :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
@@ -299,6 +315,7 @@ onBeforeUnmount(() => {
             <source :srcset="assetUrl(webpOf(p.src))" type="image/webp" />
             <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
           </picture>
+          <figcaption v-if="p.caption" class="sec-ending__caption">{{ p.caption }}</figcaption>
         </figure>
 
         <div class="sec-ending__support" :aria-hidden="!finaleSupport" :style="supportStyle">

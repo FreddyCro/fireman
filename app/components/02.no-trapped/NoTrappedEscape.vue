@@ -4,6 +4,7 @@
   三載具構圖不同，各有一份場景；斷點改變時以 :key 重掛 PaperStage。
 -->
 <script setup lang="ts">
+import { bootViewport } from '~/utils/boot-viewport';
 import {
   ESCAPE_CENTER_CUES,
   ESCAPE_CUES,
@@ -34,7 +35,10 @@ const onResize = () => {
 };
 onMounted(() => {
   debug.value = new URLSearchParams(location.search).has('debug');
-  onResize();
+  // 開場 hydration 期間用 stable-vh plugin 剛量好的寬度（utils/boot-viewport.ts），不多逼一次整頁強制 layout
+  const boot = bootViewport();
+  if (boot) device.value = escapeDeviceOf(boot.width);
+  else onResize();
   window.addEventListener('resize', onResize);
 });
 onBeforeUnmount(() => window.removeEventListener('resize', onResize));

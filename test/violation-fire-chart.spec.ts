@@ -10,7 +10,11 @@ import {
   FACTORY,
   GROUP_W,
   labelX,
+  LABEL_GAP,
   LAYOUTS,
+  LAYOUTS_BY_LANG,
+  LEGEND_GAP,
+  PERIOD_GAP,
   PERIODS,
   SERIES,
   shownAt,
@@ -175,5 +179,41 @@ describe('violation fireChart 點陣等距（裝置像素）', () => {
         const top = dotGridAt(g, PERIODS[1][s] - 1).y / K;
         expect(top, `${id} K=${K} 年份`).toBeGreaterThan(L.periodTop + 35);
       }
+  });
+});
+
+// 1223 設計回饋（表 51 列）：文字字級、間距照稿。設計稿 1、2 整組在 frame 裡上下置中，中英文字級、標題行數不同，位置也不同
+describe('violation fireChart 版面（中英文）', () => {
+  /** 點陣下方三行標籤的高度（ViolationFireChart.scss：類別＋數字−5＋增減；中文增減另 +3） */
+  const LABEL_H = { zh: 44 + 44 - 5 + 3 + 35, en: 40 + 40 - 5 + 24 };
+
+  it.each(['zh', 'en'] as const)('%s：標題下緣離年份 20、長條圖標題離圖例中文 20／英文 24，標籤不超出 frame', (lang) => {
+    for (const id of ['pc', 'pad', 'mob'] as const) {
+      const L = LAYOUTS_BY_LANG[lang][id];
+      expect(L.periodTop - L.title.bottom.compare, ).toBe(PERIOD_GAP);
+      expect(L.chart.top - L.title.bottom.chart, ).toBe(LEGEND_GAP[lang]);
+      expect(L.dotsBottom + LABEL_GAP + LABEL_H[lang], ).toBeLessThan(L.frame.h);
+    }
+  });
+
+  it('照稿量的點陣底線：中文 pc／pad 481.5、英文 512.5；mob 標題多一行往下（英文稿 +22、中文 +25）', () => {
+    const { zh, en } = LAYOUTS_BY_LANG;
+    expect(zh.pc.dotsBottom).toBe(481.5);
+    expect(zh.pad.dotsBottom).toBe(zh.pc.dotsBottom);
+    expect(zh.mob.dotsBottom - zh.pc.dotsBottom).toBe(25);
+    expect(en.pc.dotsBottom).toBe(512.5);
+    expect(en.pad.dotsBottom).toBe(en.pc.dotsBottom);
+    expect(en.mob.dotsBottom - en.pc.dotsBottom).toBe(22);
+    expect(LAYOUTS).toBe(zh);
+  });
+
+  it('中英文只差上下位置：點陣水平位置、長條圖位置相同', () => {
+    for (const id of ['pc', 'pad', 'mob'] as const) {
+      const { zh, en } = { zh: LAYOUTS_BY_LANG.zh[id], en: LAYOUTS_BY_LANG.en[id] };
+      expect(en.groupX).toEqual(zh.groupX);
+      expect(en.chart).toEqual(zh.chart);
+      expect(en.title.x).toBe(zh.title.x);
+      expect(en.title.w).toBe(zh.title.w);
+    }
   });
 });

@@ -1,6 +1,18 @@
 // 04 各國消防員服務比：圓點版面（chartDots.ts）
 import { describe, expect, it } from 'vitest';
-import { barCount, buildLayout, chartCounts, comparePhase, DOT_GROUP, dotAt, ease, easeOut, introPhase } from '../app/utils/04.manpower/chartDots';
+import {
+  barCount,
+  buildLayout,
+  chartCounts,
+  comparePhase,
+  diffOpacity,
+  DOT_GROUP,
+  dotAt,
+  ease,
+  easeOut,
+  introPhase,
+  revealCounts,
+} from '../app/utils/04.manpower/chartDots';
 import { SCROLL_TIMING } from '../app/utils/scroll-timing';
 import { COUNTRIES } from '../app/utils/04.manpower/staffing';
 
@@ -92,9 +104,26 @@ describe('stage 3 五國長條', () => {
   });
 });
 
+/**
+ * 某 stage 方塊裡的格位排序鍵：由下往上一排排、每排由左到右（y 大的排在前；同一排 x 小的在前）。
+ * 用來檢查「依序出現」：看得見的點必須是這個順序的前綴
+ */
+const rowMajor = (x: number, y: number) => -Math.round(y * 100) * 1e6 + Math.round(x * 100);
+/** 這群點在 pos 時，看得見（a ≥ 0.5）的是否剛好是格位順序的前綴；回傳看得見的數量 */
+function expectPrefix(ks: number[], pos: number, stage: number) {
+  const s = layout.stages[stage]!;
+  const d = { x: 0, y: 0, r: 0, a: 0, c: 0 };
+  const sorted = [...ks].sort((a, b) => rowMajor(s.x[a]!, s.y[a]!) - rowMajor(s.x[b]!, s.y[b]!));
+  const shown = sorted.map((k) => dotAt(layout, pos, k, d).a >= 0.5);
+  const n = shown.indexOf(false) === -1 ? shown.length : shown.indexOf(false);
+  expect(shown.slice(n).every((v) => !v), `pos ${pos}：第 ${n} 顆之後不該有點先出現`).toBe(true);
+  return n;
+}
+
 // 1223 設計回饋：stage 0 → 1 拆兩段——大白點先移到日本方塊左下第一格並縮成一般格點，
-// 到位後其他點（日本 723 顆＋台灣白底 724 顆）才從那一格展開、長出來（跑道長度不變）
-describe('stage 0 → 1：大白點先到角落，其他點才長出來', () => {
+// 到位後其他點（日本 723 顆＋台灣白底 724 顆）才出現（跑道長度不變）。
+// 1223 第 60 列：其他點一顆顆、一排排由左到右出現（不是整塊縮放／從角落展開），日本數字跟著跳
+describe('stage 0 → 1：大白點先到角落，其他點才依序出現', () => {
   const SPLIT = SCROLL_TIMING.manpower.chartIntroSplit;
   const d = { x: 0, y: 0, r: 0, a: 0, c: 0 };
   const s1 = layout.stages[1]!;
@@ -129,15 +158,39 @@ describe('stage 0 → 1：大白點先到角落，其他點才長出來', () => 
     }
   });
 
-  it('第二段：其他點從角落那一格往自己的格子展開', () => {
-    const cx = s1.x[big]!;
-    const cy = s1.y[big]!;
-    for (const k of small) {
-      dotAt(layout, SPLIT + (1 - SPLIT) * 0.5, k, d);
-      const full = Math.hypot(s1.x[k]! - cx, s1.y[k]! - cy);
-      const now = Math.hypot(d.x - cx, d.y - cy);
-      expect(now).toBeLessThan(full + 1e-6);
-      expect(d.a).toBeGreaterThan(0);
+  it('第二段：點不移動、不縮放，只在自己的格位淡入', () => {
+    for (const t of [0.05, 0.3, 0.5, 0.8]) {
+      for (const k of small) {
+        dotAt(layout, SPLIT + (1 - SPLIT) * t, k, d);
+        expect(d.x).toBeCloseTo(s1.x[k]!, 5);
+        expect(d.y).toBeCloseTo(s1.y[k]!, 5);
+        expect(d.r).toBeCloseTo(s1.r[k]!, 5);
+      }
+    }
+  });
+
+  it('第二段：一顆顆、一排排由左到右、由下往上出現（看得見的永遠是格位順序的前綴）', () => {
+    // 只看日本的點（台灣白底疊在同一格、同一個序號）
+    const jpDots = small.filter((k) => layout.group[k] === DOT_GROUP.fill && k < 724);
+    expect(jpDots).toHaveLength(723);
+    let prev = 0;
+    for (const t of [0, 0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
+      const n = expectPrefix(jpDots, SPLIT + (1 - SPLIT) * t, 1);
+      expect(n).toBeGreaterThanOrEqual(prev);
+      prev = n;
+    }
+    expect(prev).toBe(723);
+  });
+
+  it('同一時間最多一顆半透明（其餘不是全亮就是還沒出現）', () => {
+    for (const t of [0.13, 0.37, 0.61]) {
+      let partial = 0;
+      for (const k of small) {
+        if (k >= 724) continue; // 台灣白底與日本同序，只數日本
+        const a = dotAt(layout, SPLIT + (1 - SPLIT) * t, k, d).a;
+        if (a > 1e-6 && a < 1 - 1e-6) partial++;
+      }
+      expect(partial).toBeLessThanOrEqual(1);
     }
   });
 
@@ -148,15 +201,18 @@ describe('stage 0 → 1：大白點先到角落，其他點才長出來', () => 
     }
   });
 
-  it('第二段一開始就看得到小點在長（緩出曲線，不會先停一段）', () => {
+  it('第二段一開始就看得到點在出現（緩出曲線，不會先停一段），出現的點數跟著日本數字', () => {
     const pos = SPLIT + (1 - SPLIT) * 0.1;
     let shown = 0;
     for (const k of small) {
-      dotAt(layout, pos, k, d);
-      if (d.r > 0.2 && d.a > 0.02) shown++;
+      if (k >= 724) continue; // 台灣白底與日本同序，只數日本
+      if (dotAt(layout, pos, k, d).a >= 0.5) shown++;
     }
-    expect(shown).toBe(small.length);
     expect(easeOut(0.1)).toBeGreaterThan(0.25);
+    expect(shown).toBeGreaterThan(723 * 0.25);
+    expect(shown).toBeLessThan(723);
+    // 出現的點數 ＝ 日本數字 − 1（數字跟著點跳）
+    expect(shown).toBe(chartCounts(pos).jp - 1);
   });
 
   it('introPhase：第一段 travel 0→1、grow 停在 0；第二段 grow 0→1；之後都是 1', () => {
@@ -169,8 +225,9 @@ describe('stage 0 → 1：大白點先到角落，其他點才長出來', () => 
   });
 });
 
-// 1223 設計回饋：stage 1 → 2 也拆兩段——日本方塊、台灣白底先滑到位，橘點才從上方 40px 淡入落下
-describe('stage 1 → 2：台灣白底先到位，橘點才出現', () => {
+// 1223 設計回饋：stage 1 → 2 也拆兩段——日本方塊、台灣白底先滑到位，橘點才出現。
+// 1223 第 60 列：橘點接在白底後面一顆顆、一排排由左到右出現（不是整塊像俄羅斯方塊一樣疊上去），全部出現完才淡入增減
+describe('stage 1 → 2：台灣白底先到位，橘點才依序出現', () => {
   const S = SCROLL_TIMING.manpower.chartCompareSplit;
   const d = { x: 0, y: 0, r: 0, a: 0, c: 0 };
   const s1 = layout.stages[1]!;
@@ -207,12 +264,55 @@ describe('stage 1 → 2：台灣白底先到位，橘點才出現', () => {
     }
   });
 
-  it('第二段一開始橘點就看得見（緩出曲線）', () => {
-    for (const k of orange) {
-      dotAt(layout, 1 + S + (1 - S) * 0.1, k, d);
-      expect(d.a).toBeGreaterThan(0.2);
-      expect(d.y).toBeLessThan(s2.y[k]!);
+  it('第二段：橘點不移動（不從上方落下），只在自己的格位淡入', () => {
+    for (const t of [0.05, 0.3, 0.6]) {
+      for (const k of orange) {
+        dotAt(layout, 1 + S + (1 - S) * t, k, d);
+        expect(d.x).toBeCloseTo(s2.x[k]!, 5);
+        expect(d.y).toBeCloseTo(s2.y[k]!, 5);
+        expect(d.r).toBeCloseTo(s2.r[k]!, 5);
+      }
     }
+  });
+
+  it('第二段：第一顆橘點接在白底最上面那排（724 = 24 排 ＋ 4 顆）的右邊', () => {
+    const first = orange.find((k) => layout.order[k] === 0)!;
+    const twWhite = slide.filter((k) => s2.x[k]! > (layout.labelX.jp[2]! + layout.labelX.tw[2]!) / 2);
+    const topY = Math.min(...twWhite.map((k) => s2.y[k]!));
+    const topRow = twWhite.filter((k) => Math.abs(s2.y[k]! - topY) < 1e-3);
+    expect(topRow).toHaveLength(724 % 30);
+    expect(s2.y[first]).toBeCloseTo(topY, 5);
+    expect(s2.x[first]).toBeGreaterThan(Math.max(...topRow.map((k) => s2.x[k]!)));
+  });
+
+  it('第二段：一顆顆、一排排由左到右出現（看得見的永遠是格位順序的前綴），數字跟著跳', () => {
+    let prev = 0;
+    for (const t of [0, 0.03, 0.1, 0.3, 0.5, 0.7, SCROLL_TIMING.manpower.chartFillEnd, 0.9]) {
+      const pos = 1 + S + (1 - S) * t;
+      const n = expectPrefix(orange, pos, 2);
+      expect(n).toBeGreaterThanOrEqual(prev);
+      expect(n).toBe(chartCounts(pos).tw - 724);
+      prev = n;
+    }
+    expect(prev).toBe(556);
+  });
+
+  it('第二段一開始就有橘點出現（緩出曲線）', () => {
+    const pos = 1 + S + (1 - S) * 0.1;
+    expect(revealCounts(pos).tw).toBeGreaterThan(556 * 0.25);
+  });
+
+  it('增減：橘點全部出現後才淡入，pos 2 停留時全亮，進到長條前淡出', () => {
+    const END = SCROLL_TIMING.manpower.chartFillEnd;
+    for (const t of [0, 0.3, 0.6, END - 0.01, END]) {
+      expect(diffOpacity(1 + S + (1 - S) * t), `t ${t}`).toBe(0);
+    }
+    // 淡入那一刻，橘點已經全部出現
+    expect(revealCounts(1 + S + (1 - S) * END).tw).toBeCloseTo(556, 6);
+    expect(diffOpacity(1 + S + (1 - S) * (END + (1 - END) / 2))).toBeCloseTo(0.5, 5);
+    expect(diffOpacity(2)).toBe(1);
+    expect(diffOpacity(2.25)).toBe(0);
+    expect(diffOpacity(0.5)).toBe(0);
   });
 
   it('pos = 2：所有點等於 stage 2（終點不變）', () => {

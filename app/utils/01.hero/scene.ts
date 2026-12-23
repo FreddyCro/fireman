@@ -256,10 +256,27 @@ export type HeroScrollCue = keyof typeof HERO_SCROLL;
  * Mob 是 9:16 直式，和設計畫布同比例；Pad（1024×1366）、PC（1920×1080 橫式）不跟場景的 smart，蓋滿舞台。
  */
 function c4(name: string, d: Device): { sprite: SpriteConfig; cover?: ElementConfig['cover'] } {
-  if (d === 'pc') return { sprite: video(`${name}_pc`, 1920, 1080), cover: 'stage' };
-  if (d === 'pad') return { sprite: video(`${name}_pad`, 1024, 1366), cover: 'stage' };
-  return { sprite: video(`${name}_mob`) };
+  const poster = { src: C4_POSTER, rect: C4_POSTER_RECT[d] };
+  if (d === 'pc') return { sprite: { ...video(`${name}_pc`, 1920, 1080), poster }, cover: 'stage' };
+  if (d === 'pad') return { sprite: { ...video(`${name}_pad`, 1024, 1366), poster }, cover: 'stage' };
+  return { sprite: { ...video(`${name}_mob`), poster } };
 }
+
+/**
+ * C4 火球影片還沒有第一格（iOS 低耗電擋自動播放、網路慢、離開後暫時釋放）時畫的靜態圖（SpriteConfig.poster）。
+ * 沒有 4-x 專用的靜態格，先借導購的 ending/fire-loop.jpg：同一支火球動畫在 loop 起點（1.29 秒，就是 4-2 第一格）的畫面，
+ * 黑底、604×812。待設計師出 4-x 各載具的靜態格後換掉（見 architecture/2026-12-23-hero-video-loading-design.md）
+ */
+export const C4_POSTER = '/img/ending/fire-loop.jpg';
+/**
+ * fire-loop.jpg 在各載具 4-2 影片格子裡的位置 [x, y, w, h]（格子比例）：對齊兩邊火球亮部（亮度 > 60）的外框中心與大小，
+ * 兩者比例一致（mob 1.144、pad 1.004、pc 0.922 倍，寬高差 < 0.1%），量法見 test/hero-scene.spec.ts
+ */
+export const C4_POSTER_RECT: Record<Device, [number, number, number, number]> = {
+  mob: [0.0126, -0.0327, 0.96, 0.7259],
+  pad: [0.2017, 0.0611, 0.5919, 0.5965],
+  pc: [0.3542, -0.0099, 0.29, 0.6931],
+};
 
 /**
  * 4-3 播完（火熄滅）後標題依時間淡入。淡入不看捲動位置：停下來看火熄滅的人，火一熄標題就出現，不會停在全黑畫面；
@@ -354,8 +371,9 @@ export const heroScene = (d: Device, locale: HeroLocale = 'zh', mobCrop = false)
   elements: [
     // C1 窗內小火 → 越燒越旺（C1～C3 HERO_FAST 倍速：C1～C2 見 fast()、C3 見 c3()）
     slide('1-1', image('1-1', W, H, true), { layer: 1, hideAt: fast(136) }),
-    slide('1-2', image('1-2'), { layer: 2, fadeIn: [fast(59.5), fast(119)], hideAt: fast(221) }),
-    slide('1-3', image('1-3'), { layer: 3, fadeIn: [fast(136), fast(195.5)], hideAt: fast(425) }),
+    // 1-1～1-3 是開場 Loading 要等的首屏圖（gate），其餘素材與影片都在背景載
+    slide('1-2', { ...image('1-2'), gate: true }, { layer: 2, fadeIn: [fast(59.5), fast(119)], hideAt: fast(221) }),
+    slide('1-3', { ...image('1-3'), gate: true }, { layer: 3, fadeIn: [fast(136), fast(195.5)], hideAt: fast(425) }),
     // C2 火焰延燒出窗外、佔滿畫面：2-1 從原尺寸 zoom in 到 1.6，2-2 原尺寸淡入。
     // 2-1 起是橫式（2-1 是 1217 交件、2-2 起 1209 定稿）：不跟場景的 smart，cover 舞台；
     // 桌機在 1-3（置中直欄）→ 2-1 淡入時兩側黑邊被填滿。2-1 的 zoom 保留（使用者 2026-12-17 確認）

@@ -32,8 +32,7 @@
     display: flex;
     flex-direction: column;
     gap: $mp-gap-s;
-    margin-block: $mp-gap-l;
-    will-change: filter;
+    margin-block: $mp-gap-l; // will-change: filter 由 useScrollBlur 只在模糊範圍內加上
     @include mp-column($mp-quote-pad, $mp-col-pc);
 
     @include rwd-min('tablet') {

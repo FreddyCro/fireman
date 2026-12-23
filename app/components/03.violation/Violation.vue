@@ -25,6 +25,7 @@ const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
       :alt="str.title"
       natural
       pin
+      enter-early
     />
     <CaseStory v-for="c in CASES" :key="c.id" v-ga-view="`violation_${c.id}`" :layout="c" :copy="caseCopy(c.id)" />
 

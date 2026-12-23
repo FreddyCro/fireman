@@ -52,6 +52,12 @@
     transition: opacity $mp-fade-slow;
     @include mp-body;
 
+    // 中文左右對齊（齊頭齊尾，設計回饋 #53「中文文塊齊底」＋稿上便條「文字齊尾」，pc 稿每行行尾切齊）；
+    // 英文左右對齊會撐大字間空格，維持靠左（同 Hero、NoTrapped 的做法）
+    &:lang(zh) {
+      text-align: justify;
+    }
+
     &--active {
       opacity: 1;
     }
@@ -110,9 +116,12 @@
     transition: opacity $mp-fade-slow;
   }
 
+  // zoom 後出場順序（設計回饋 #53）：白點先淡入，全亮後才出分隊名稱＋人數（__station）。
+  // 延遲、時長由元件帶入（stations.ts 的 PINGTUNG_REVEAL）；只寫在 --zoomed，往回捲時不延遲、一起淡出
   &__map--zoomed &__dot {
     opacity: 1;
-    transition-delay: 0.8s;
+    transition-duration: var(--reveal-fade, #{$mp-fade-slow});
+    transition-delay: var(--dot-delay, 0.8s);
   }
 
   // 分隊之間移動的小圓點（opacity 由 JS 依位置給，停在端點時為 0）
@@ -164,7 +173,8 @@
 
   &__map--zoomed &__station {
     opacity: 1;
-    transition-delay: 0.8s;
+    transition-duration: var(--reveal-fade, #{$mp-fade-slow});
+    transition-delay: var(--label-delay, 1.4s);
   }
 
   &__station-name {

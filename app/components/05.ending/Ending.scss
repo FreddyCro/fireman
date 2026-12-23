@@ -8,7 +8,9 @@ $red: #ca2528;
   background: #000;
   overflow-x: clip;
 
+  // 也是大圖圖說的定位框（圖說在它的左下方之外）
   &__hero {
+    position: relative;
     aspect-ratio: 414 / 500;
 
     @include rwd-min('tablet') {
@@ -73,7 +75,6 @@ $red: #ca2528;
     display: var(--d-mob);
     width: var(--w-mob);
     margin: 0;
-    overflow: hidden;
     aspect-ratio: var(--ar-mob);
     opacity: 0;
     transition: opacity 1s ease-out;
@@ -105,10 +106,49 @@ $red: #ca2528;
     opacity: 1;
   }
 
+  // 其他照片的裁切在 __photo-clip（figure 不裁，下方要放圖說）；大圖的 <picture> 是 contents，裁切留在 figure
   &__photo--hero {
+    overflow: hidden;
     opacity: 1;
     transform-origin: 0 0;
     will-change: transform;
+  }
+
+  // 照片的 <picture>：裁掉框內放大（data-zoom）的部分
+  &__photo-clip {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+
+    > source {
+      display: none;
+    }
+  }
+
+  // 圖說（見 collage.ts CAPTION）：緊貼照片下緣，黑底至少與照片同寬，字比照片寬時跟著撐開
+  &__caption {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    padding-left: var(--cap-pad-mob);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: var(--cap-lh);
+    letter-spacing: 0.05em;
+    color: #969696;
+    white-space: nowrap;
+    pointer-events: none;
+    background: #000;
+    // 最後一幕跟照片一起淡出（大圖圖說在 track 外，沒有這個變數＝ 0）
+    opacity: calc(1 - var(--finale-out, 0));
+
+    @include rwd-min('tablet') {
+      padding-left: var(--cap-pad);
+    }
   }
 
   // 照片疊在導購上面，淡出後不能擋住按鈕

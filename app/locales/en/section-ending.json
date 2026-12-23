@@ -16,6 +16,8 @@
     "search2": "Firefighters search the scene of the Chengzhongcheng building fire in Kaohsiung",
     "sleep2": "Exhausted firefighters fall asleep on the ground after the Chengzhongcheng building fire in Kaohsiung"
   },
+  "_captions": "No photo captions in the English design: the empty array replaces the Chinese captions as a whole",
+  "captions": [],
   "fireAlt": "",
   "support": {
     "title": "Support United Daily News your way",

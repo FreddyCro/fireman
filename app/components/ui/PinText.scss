@@ -15,6 +15,7 @@
 
   &__content {
     width: 100%;
-    will-change: opacity, filter;
+    // filter 只在 blur 模式的模糊範圍內由 useScrollBlur 加上（常駐合成層吃記憶體）
+    will-change: opacity;
   }
 }

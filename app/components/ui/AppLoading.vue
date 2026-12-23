@@ -1,7 +1,8 @@
 <!--
   開場 Loading（設計師回饋 1222 第 123 列，Figma「修改｜增加 Loading畫面」）：滿版黑底，正中央「Loading N%」。
-  - 百分比：hero 首段素材（不含延後載入的 3-6v 轉場影片）載完幾個（useLoading，由 hero 的 PaperStage 回報）。
-    標題影片排在首段最後，跑到 100% ＝ 載到「標題動畫」（設計註記）。數字用 stepDisplay 平滑追上去。
+  - 百分比：hero 首屏的圖（1-1～1-3，見 utils/paper-scroll/assets.ts loadingGate）載完幾個（useLoading，由 hero 的 PaperStage 回報）。
+    原本照設計註記等到標題影片（100% ＝ 載到「標題動畫」），1223 改成不等影片：影片被 iOS 擋住時會卡到保險絲，
+    影片改在背景載、沒到時畫 poster（architecture/2026-12-23-hero-video-loading-design.md）。數字用 stepDisplay 平滑追上去。
   - 到 100% 停 LOADING_HOLD_MS 再淡出 LOADING_FADE_MS。淡出一開始就解鎖捲動。
   - prerender 的 HTML 就帶著這個畫面（JS 到之前不先露出內容）；捲動鎖用 CSS :has()，不必等 JS。
   - 保險絲 LOADING_MAX_WAIT_MS：hero 沒回報或素材卡住時自動放行。

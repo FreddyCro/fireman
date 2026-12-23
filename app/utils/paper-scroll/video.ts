@@ -91,11 +91,14 @@ export function syncVideo(
     return;
   }
   if (playback.mode === 'loop') {
-    if (visible && !reduceMotion) {
-      if (video.paused) void video.play().catch(() => {});
+    const on = visible && !reduceMotion;
+    setPlayIntent(video, on);
+    if (on) {
+      if (video.paused) tryPlay(video);
     } else if (!video.paused) video.pause();
     return;
   }
+  setPlayIntent(video, false);
   if (!video.paused) video.pause();
   // 看不到時也先 seek，淡入時才會是正確的那一格；超出區間後目標不變，不會一直 seek
   if (video.seeking || !Number.isFinite(video.duration)) return;
@@ -108,9 +111,90 @@ export function syncVideo(
  * 拿掉 src 再 load() 會中止下載、丟掉已解碼的畫面。
  */
 export function releaseVideo(video: HTMLVideoElement) {
+  suspendVideo(video);
+  video.remove?.(); // loadVideo 掛在 DOM 裡的影片一起拿掉
+}
+
+/**
+ * 暫時釋放（離開場景很遠時，見 usePaperScene）：同 releaseVideo，但留在 DOM、之後用 resumeVideo 載回。
+ * 拿掉 src 後 readyState 歸 0，場景改畫 poster（或墊在下面的靜態圖），載回來自動接手
+ */
+export function suspendVideo(video: HTMLVideoElement) {
+  setPlayIntent(video, false);
   video.pause();
   video.removeAttribute('src');
   video.load();
+}
+
+/** 載回 suspendVideo 釋放的影片（設 src 就會開始載），並 primeVideo 讓 iOS 解碼第一格 */
+export function resumeVideo(video: HTMLVideoElement, url: string) {
+  video.src = url;
+  primeVideo(video);
+}
+
+// ───────────── 播放意圖、play() 被拒、第一格 ─────────────
+
+/**
+ * 場景目前要不要這支影片在播（序列 play、loop 看得到時）。給「先 play 再停」的地方判斷該不該停：
+ * 手勢解鎖（assets.ts）、primeVideo 晚到的 play 成功——場景要它播的就不能被這些停掉
+ */
+const playIntent = new WeakMap<HTMLVideoElement, boolean>();
+export const wantsPlay = (video: HTMLVideoElement) => playIntent.get(video) === true;
+export function setPlayIntent(video: HTMLVideoElement, on: boolean) {
+  playIntent.set(video, on);
+}
+
+/** play() 被拒（iOS 低耗電模式、Safari「永不自動播放」）後隔多久才再試；loop 影片每幀都會想 play */
+export const PLAY_RETRY_MS = 1000;
+const rejectedAt = new WeakMap<HTMLVideoElement, number>();
+
+/** play()，被拒後 PLAY_RETRY_MS 內不再試（每幀叫 play 每次都被拒，白白產生一堆 rejected promise） */
+export function tryPlay(video: HTMLVideoElement, now = performance.now()) {
+  const last = rejectedAt.get(video);
+  if (last !== undefined && now - last < PLAY_RETRY_MS) return;
+  video.play()?.catch?.(() => rejectedAt.set(video, performance.now()));
+}
+
+/**
+ * 先 play 讓瀏覽器解碼第一格（iOS Safari 不播放就不解碼、loadeddata 不來），播起來後場景不要它播就停。
+ * play() 被拒時什麼都不做：等第一次手勢（assets.ts unlockOnGesture）再試
+ */
+export function primeVideo(video: HTMLVideoElement) {
+  video
+    .play()
+    ?.then?.(() => {
+      if (!wantsPlay(video)) video.pause();
+    })
+    .catch?.(() => {});
+}
+
+/** 能畫出畫面了：HAVE_CURRENT_DATA。只有 metadata（readyState 1）時 iOS 還沒解碼第一格，drawImage 是黑的或什麼都不畫 */
+export const videoDrawable = (video: HTMLVideoElement) => video.readyState >= 2;
+
+/**
+ * 已呈現的影格數（requestVideoFrameCallback 的 presentedFrames）：needsDraw 用它判斷播放中的影片是不是真的換了一格
+ * （24fps 影片在 60Hz 螢幕上，currentTime 每幀都變、畫面約 2.5 幀才換一次）。
+ * 不支援 rVFC、或播放中超過 RVFC_STALE_MS 沒有回呼（瀏覽器沒在呈現這支影片）時回 undefined，呼叫端改用 currentTime
+ */
+const frames = new WeakMap<HTMLVideoElement, { n: number; at: number }>();
+export const RVFC_STALE_MS = 250;
+type Rvfc = (cb: (now: number, meta: { presentedFrames: number }) => void) => number;
+
+export function trackPresentedFrames(video: HTMLVideoElement) {
+  const rvfc = (video as unknown as { requestVideoFrameCallback?: Rvfc }).requestVideoFrameCallback;
+  if (typeof rvfc !== 'function') return;
+  const cb = (_now: number, meta: { presentedFrames: number }) => {
+    frames.set(video, { n: meta.presentedFrames, at: performance.now() });
+    rvfc.call(video, cb);
+  };
+  rvfc.call(video, cb);
+}
+
+export function presentedFrames(video: HTMLVideoElement, now = performance.now()): number | undefined {
+  const f = frames.get(video);
+  if (!f) return undefined;
+  if (!video.paused && now - f.at > RVFC_STALE_MS) return undefined;
+  return f.n;
 }
 
 /**
@@ -121,6 +205,7 @@ export function releaseVideo(video: HTMLVideoElement) {
 export function applySequenceEvent(video: HTMLVideoElement, type: 'play' | 'reset') {
   video.loop = false;
   video.playbackRate = 1;
+  setPlayIntent(video, type === 'play');
   if (!video.paused) video.pause();
   video.currentTime = 0;
   if (type === 'play') void video.play().catch(() => {});
