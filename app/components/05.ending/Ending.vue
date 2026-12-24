@@ -286,19 +286,12 @@ onMounted(() => {
       onToggle: updatePadReveal,
       onRefresh: updatePadReveal,
     });
-    // 以空位當 trigger，不受縮小定位的 transform 影響
+    // 只有大圖隨捲動縮放，其他照片不縮放（設計師回饋 12/24）。以空位當 trigger，不受縮小定位的 transform 影響
     gsap.fromTo(
       heroImg.value,
       { scale: 1.25 },
       { scale: 1, ease: 'none', scrollTrigger: { trigger: heroSpacer.value, start: 'top bottom', end: 'bottom top', scrub: true } },
     );
-    root.value!.querySelectorAll<HTMLElement>('[data-zoom]').forEach((img) => {
-      gsap.fromTo(
-        img,
-        { scale: 1 },
-        { scale: 1.25, ease: 'none', scrollTrigger: { trigger: img, start: 'top bottom', end: 'bottom top', scrub: true } },
-      );
-    });
   }, root.value!);
 });
 
@@ -348,7 +341,7 @@ onBeforeUnmount(() => {
               <source :media="MQ_MOB" :srcset="assetUrl(p.srcMob)" />
             </template>
             <source :srcset="assetUrl(webpOf(p.src))" type="image/webp" />
-            <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" :data-zoom="p.zoom ? '' : undefined" loading="lazy" />
+            <img class="sec-ending__photo-img" :src="assetUrl(p.src)" :alt="p.alt" loading="lazy" />
           </picture>
           <figcaption v-if="p.caption" class="sec-ending__caption">{{ p.caption }}</figcaption>
         </figure>

@@ -14,7 +14,7 @@
       "before": {
         "title": "前10年重大火災數已呈逐年下降趨勢",
         "legend": {
-          "fires": "重大火災：35085件",
+          "fires": "重大火災：33381件",
           "deaths": "殉職總數17人"
         }
       },
@@ -31,7 +31,7 @@
     "source": "資料來源：內政部消防統計年報"
   },
   "fireChart": {
-    "_fireChart": "pc 版捲動動畫（02.no-trapped/NoTrappedFireChart）；平板、手機仍用上面的 chart。註解與資料來源沿用 chart.note / chart.source；數字在 utils/02.no-trapped/fireChart.ts。{n}、{d} 由元件代入（千分位，見 utils/chart-format.ts）；diff 是數字下一行的增減（#131、#132 設計稿：（增加10）（減少20,851）），{d} 代入絕對值",
+    "_fireChart": "pc 版捲動動畫（02.no-trapped/NoTrappedFireChart）；平板、手機仍用上面的 chart。註解與資料來源沿用 chart.note / chart.source；數字在 utils/02.no-trapped/fireChart.ts。{n}、{d} 由元件代入（千分位，見 utils/chart-format.ts）；diff 是數字下一行的增減（#131、#132 設計稿：（增加10）（減少19,147）），{d} 代入絕對值",
     "title": "近10年重大火災減少 殉職人數卻增加",
     "periods": [
       "2004-2014年",

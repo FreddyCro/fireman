@@ -129,16 +129,14 @@ export interface CollagePhoto {
   src: string;
   /** mob 裁切不同時另給一張 */
   srcMob?: string;
-  /** 框內隨捲動放大 */
-  zoom?: boolean;
   /** pc／pad 圖說的左內距（px），沒給＝0；見 CAPTION */
   captionPad?: number;
 }
 
 export const PHOTOS: CollagePhoto[] = [
-  { id: 'rest', src: '/img/ending/photo-jingpeng-rest.jpg', zoom: true, captionPad: 6 },
+  { id: 'rest', src: '/img/ending/photo-jingpeng-rest.jpg', captionPad: 6 },
   { id: 'search', src: '/img/ending/photo-chengzhong-search.jpg' },
-  { id: 'sleep', src: '/img/ending/photo-chengzhong-sleep.jpg', zoom: true },
+  { id: 'sleep', src: '/img/ending/photo-chengzhong-sleep.jpg' },
   { id: 'funeral', src: '/img/ending/photo-taichung-funeral.jpg', captionPad: 6 },
   { id: 'meifu', src: '/img/ending/photo-meifu.jpg', captionPad: 6 },
   { id: 'luzhou', src: '/img/ending/photo-luzhou.jpg', srcMob: '/img/ending/photo-luzhou-mob.jpg', captionPad: 16 },
@@ -150,7 +148,6 @@ export const PHOTOS: CollagePhoto[] = [
     id: 'sleep2',
     src: '/img/ending/photo-chengzhong-sleep2.jpg',
     srcMob: '/img/ending/photo-chengzhong-sleep2-mob.jpg',
-    zoom: true,
   },
   { id: 'gear', src: '/img/ending/photo-jingpeng-gear.jpg' },
 ];

@@ -24,7 +24,7 @@ describe('fireChart', () => {
   const dots = buildFireDots();
   const n = dots.x.length;
 
-  it('火災點：設計稿 1 有 35085 顆，減到設計稿 2 剩 14234 顆', () => {
+  it('火災點：設計稿 1 有 33381 顆，減到設計稿 2 剩 14234 顆', () => {
     expect(n).toBe(PERIODS[0].fires);
     expect(dots.removed).toBe(PERIODS[0].fires - PERIODS[1].fires);
     expect(dots.survivors).toBe(PERIODS[1].fires);
@@ -57,7 +57,7 @@ describe('fireChart', () => {
 
   // #131：火災點增減方向同殉職點（由左到右一排排）：減少時從最上面那排的最右邊開始消失
   it('剩 k 顆時，下一顆消失的點在最上面那排的最右邊', () => {
-    for (const k of [n, n - 1, n - 85, n - 86, PERIODS[1].fires, 201, 200, 2]) {
+    for (const k of [n, n - 1, n - 181, n - 182, PERIODS[1].fires, 201, 200, 2]) {
       const last = k - 1;
       let minY = Infinity;
       for (let i = 0; i < k; i++) minY = Math.min(minY, dots.y[i]!);
@@ -89,10 +89,12 @@ describe('fireChart', () => {
     }
   });
 
-  it('逐年資料：年份 23 根長條、折線 22 點；2015–2025 火災加總等於設計稿 2', () => {
+  it('逐年資料：年份 23 根長條、折線 22 點；兩段火災加總等於 PERIODS（1224 核稿：2004–2014 為 33381、減少 19147）', () => {
     expect(DEATHS).toHaveLength(YEARS.length);
     expect(FIRES).toHaveLength(YEARS.length - 1);
+    expect(FIRES.slice(0, 11).reduce((a, b) => a + b)).toBe(PERIODS[0].fires);
     expect(FIRES.slice(11).reduce((a, b) => a + b)).toBe(PERIODS[1].fires);
+    expect(PERIODS[0].fires - PERIODS[1].fires).toBe(19147);
     expect(DEATHS.slice(0, 11).reduce((a, b) => a + b)).toBe(PERIODS[0].deaths);
   });
 
@@ -187,7 +189,7 @@ describe('fireChart 點陣快取：看得到的點用矩形表示', () => {
       set.add(firesShown(dots, Math.round(dots.removed * s.shrink), Math.round((dots.survivors - 1) * s.collapse)));
     }
     for (let v = 1; v <= n; v += 37) set.add(v);
-    for (const base of [0, FIRE_COLS, FIRE_COLS * 2, FIRE_COLS * 71, FIRE_COLS * 175])
+    for (const base of [0, FIRE_COLS, FIRE_COLS * 2, FIRE_COLS * 71, FIRE_COLS * 166])
       for (const d of [-1, 0, 1, 2]) if (base + d >= 1 && base + d <= n) set.add(base + d);
     for (const v of [1, 2, 3, dots.survivors - 1, dots.survivors, dots.survivors + 1, n - 1, n]) set.add(v);
     return [...set];

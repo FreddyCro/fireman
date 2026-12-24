@@ -54,7 +54,7 @@ const props = defineProps<{
 }>();
 
 const { locale } = useI18n();
-// 數字中英文都千分位（#131：35,085件）；formatter 建一次，fmt 每次捲動會呼叫好幾次
+// 數字中英文都千分位（#131：33,381件）；formatter 建一次，fmt 每次捲動會呼叫好幾次
 const formatter = computed(() => createCountFormat(locale.value));
 const fmt = (n: number) => formatter.value(n);
 

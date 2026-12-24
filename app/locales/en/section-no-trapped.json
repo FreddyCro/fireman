@@ -14,7 +14,7 @@
       "before": {
         "title": "Earlier 10 Years: Major Fires Declined Steadily",
         "legend": {
-          "fires": "Major Fires: 35085",
+          "fires": "Major Fires: 33381",
           "deaths": "Line-of-Duty Deaths: 17"
         }
       },
@@ -31,7 +31,7 @@
     "source": "Source: National Fire Agency, Ministry of the Interior, Taiwan — Annual Fire Statistics."
   },
   "fireChart": {
-    "_fireChart": "title is the EN design title of the second chart slide; chartTitle has no English in the design and is translated from the Chinese (terms Major Fires / Line-of-Duty Deaths); diff is the change on the line below the number (design: (Up 10) (Down 20,851)), {d} is the absolute value",
+    "_fireChart": "title is the EN design title of the second chart slide; chartTitle has no English in the design and is translated from the Chinese (terms Major Fires / Line-of-Duty Deaths); diff is the change on the line below the number (design: (Up 10) (Down 19,147)), {d} is the absolute value",
     "title": "Most Recent 10 Years: Fewer Major Fires, More Firefighter Deaths",
     "periods": [
       "2004–2014",

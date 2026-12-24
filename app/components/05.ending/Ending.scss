@@ -109,7 +109,7 @@ $red: #ca2528;
     opacity: 1;
   }
 
-  // 其他照片的裁切在 __photo-clip（figure 不裁，下方要放圖說）；大圖的 <picture> 是 contents，裁切留在 figure
+  // 大圖框內會縮放，裁掉超出的部分（其他照片不縮放、不用裁）
   &__photo--hero {
     overflow: hidden;
     opacity: 1;
@@ -117,11 +117,10 @@ $red: #ca2528;
     will-change: transform;
   }
 
-  // 照片的 <picture>：裁掉框內放大（data-zoom）的部分
+  // 照片的 <picture>
   &__photo-clip {
     display: block;
     height: 100%;
-    overflow: hidden;
 
     > source {
       display: none;

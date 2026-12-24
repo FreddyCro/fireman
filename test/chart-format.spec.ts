@@ -10,7 +10,7 @@ const load = (lang: string, file: string) =>
 describe('chart-format', () => {
   it.each(['zh', 'en'])('%s：數字一律千分位', (lang) => {
     const fmt = createCountFormat(lang);
-    expect(fmt(35085)).toBe('35,085');
+    expect(fmt(33381)).toBe('33,381');
     expect(fmt(14234)).toBe('14,234');
     expect(fmt(1280)).toBe('1,280');
     expect(fmt(724)).toBe('724');
@@ -20,17 +20,17 @@ describe('chart-format', () => {
   it('增減：正數用 up、負數用 down，數字取絕對值並千分位', () => {
     const fmt = createCountFormat('zh');
     const tpl = { up: '（增加{d}）', down: '（減少{d}）' };
-    expect(formatDiff(-20851, tpl, fmt)).toBe('（減少20,851）');
+    expect(formatDiff(-19147, tpl, fmt)).toBe('（減少19,147）');
     expect(formatDiff(10, tpl, fmt)).toBe('（增加10）');
   });
 
-  it('02 圖表的增減文案照設計稿：中文（增加10）（減少20,851）、英文 (Up 10) (Down 20,851)', () => {
+  it('02 圖表的增減文案照設計稿：中文（增加10）（減少19,147）、英文 (Up 10) (Down 19,147)', () => {
     const zh = load('zh', 'section-no-trapped.json').fireChart.diff;
     const en = load('en', 'section-no-trapped.json').fireChart.diff;
     expect(formatDiff(10, zh, createCountFormat('zh'))).toBe('（增加10）');
-    expect(formatDiff(-20851, zh, createCountFormat('zh'))).toBe('（減少20,851）');
+    expect(formatDiff(-19147, zh, createCountFormat('zh'))).toBe('（減少19,147）');
     expect(formatDiff(10, en, createCountFormat('en'))).toBe('(Up 10)');
-    expect(formatDiff(-20851, en, createCountFormat('en'))).toBe('(Down 20,851)');
+    expect(formatDiff(-19147, en, createCountFormat('en'))).toBe('(Down 19,147)');
   });
 
   it('04 圖表日本 vs 台灣的 +77% 改成「增加77%」「Up 77%」', () => {
