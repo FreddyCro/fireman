@@ -23,11 +23,25 @@ $small-phone: 360px;
     padding: 96px 40px;
   }
 
+  // 開頭副標＋導言。1224 設計師回饋：PC／PAD 的副標字級、文寬、與導言的間距照設計稿
+  // 「消防員殉職-群組編輯1218版」上線前調整-1218 頁 node 5337-535（pad_內文圖、pc_內文圖）；mob 不動。
+  // 文寬：中文 pad 480、pc 500（稿上副標與導言同寬）；英文維持 620。
   &__intro {
     max-width: $column;
     margin: 0 auto;
+
+    &:not(:lang(en)) {
+      @include rwd-min('tablet') {
+        max-width: 480px;
+      }
+
+      @include rwd-min('pc') {
+        max-width: 500px;
+      }
+    }
   }
 
+  // 1224 設計師回饋：中文 pad 36/60、pc 44/68，與導言間距 20；英文 pad、pc 都 54/64，間距 28
   &__intro-title {
     margin: 0 0 20px;
     font-family: $serif;
@@ -37,9 +51,27 @@ $small-phone: 360px;
     letter-spacing: 0;
     color: $text;
 
+    &:not(:lang(en)) {
+      @include rwd-min('tablet') {
+        font-size: 36px;
+        line-height: 60px;
+      }
+
+      @include rwd-min('pc') {
+        font-size: 44px;
+        line-height: 68px;
+      }
+    }
+
     &:lang(en) {
       @include rwd-max($small-phone) {
         line-height: clamp(38px, stable-svh(8.6), 50px);
+      }
+
+      @include rwd-min('tablet') {
+        margin-bottom: 28px;
+        font-size: 54px;
+        line-height: 64px;
       }
     }
   }
