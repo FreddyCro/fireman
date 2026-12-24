@@ -1,0 +1,1 @@
+import{wt as e}from"./_MVmAG1j.js";import{O as t}from"#entry";function n(){let n=t(`loading`,()=>({done:0,total:0,finished:!1}));return{state:e(n),report:(e,t)=>{n.value={done:e,total:t,finished:t>0&&e>=t}}}}export{n as t};
