@@ -1,5 +1,5 @@
 {
-  "_credits": "英文設計稿 1203 Copy 2867:117（team_manager）。名單照稿；名字拼法一律照稿（含 Web design 的 Chih Ru Chen 無連字號、Ku-Ying Tung，設計師 1208 確認）。動畫名單順序照英文稿（與中文不同）；文字核閱英文稿只有 Yen-Min Lee（中文已刪掉佔位「名名名」，兩邊一致）",
+  "_credits": "英文設計稿 1203 Copy 2867:117（team_manager）。名單照稿；名字拼法一律照稿（含 Web design 的 Chih Ru Chen 無連字號、Ku-Ying Tung，設計師 1208 確認）。動畫名單順序照英文稿（與中文不同）；文字核閱 1222 調整清單 credit 列加上 Tzu-Teng Huang、Ming-Huang Yu，共 3 位，順序與中文相同",
   "credits": {
     "story": { "title": "Visual storyteller", "names": "Chih-Ru Chen" },
     "illustration": { "title": "Illustration", "names": "Chia-Yun Liu" },
@@ -11,7 +11,7 @@
       "names": "Chung-Yu Huang, Tsai-Ying Yu, Pei-Chun Lin, Hsueh-Sheng Liu, Yung-Chuan Hou, UDN file photos, courtesy of Taoyuan Fire Department, courtesy of Taichung Fire Department, courtesy of members of the public"
     },
     "engineer": { "title": "Engineer", "names": "Freddy Yang" },
-    "review": { "title": "Supervising editors", "names": "Yen-Min Lee" },
+    "review": { "title": "Supervising editors", "names": "Tzu-Teng Huang, Ming-Huang Yu, Yen-Min Lee" },
     "producer": { "title": "Executive producers", "names": "Ling-Chia Fan, Mao-Chen Wang, Hsiu-Chuan Lin" },
     "unit": { "title": "Produced by", "names": "Visual Design Center, News Department, United Daily News" }
   },
