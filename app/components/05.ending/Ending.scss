@@ -142,7 +142,9 @@ $small-phone: 360px;
     padding-left: var(--cap-pad-mob);
     font-size: 13px;
     font-weight: 400;
-    line-height: var(--cap-lh);
+    // mob 照片間距是稿的 20 / 414 寬、跟著視窗寬縮（320 寬剩 15.5px），圖說高也跟著縮，
+    // 不然比 414 窄的手機會被下一張照片壓到（設計師回饋 12/24，iPhone SE）。4.8vw 比 20 / 414 略小，留捨入的餘裕
+    line-height: min(var(--cap-lh), 4.8vw);
     letter-spacing: 0.05em;
     color: #969696;
     white-space: nowrap;
@@ -153,6 +155,7 @@ $small-phone: 360px;
 
     @include rwd-min('tablet') {
       padding-left: var(--cap-pad);
+      line-height: var(--cap-lh);
     }
   }
 

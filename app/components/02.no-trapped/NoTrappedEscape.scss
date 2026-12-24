@@ -64,6 +64,26 @@
     }
   }
 
+  // 最小的手機（iPhone SE：320 寬，Safari 可視高約 445，工具列收起約 526；設計師回饋 12/24「避免文字被裁切」）：
+  // 探勘、走路的字從人物腳下往下排，18px 時最後幾行超出畫面底。這兩句縮小字級、行高，還放不下就整段往上收
+  // （會疊到腳邊，字有陰影），字底一定在工具列展開時的可視高以上 12px。其他句在上方或置中、放得下，不縮。
+  // 高度也要限制：360 寬的一般手機（360×800）放得下，不縮
+  &--mob &__caption--below,
+  &--mob &__caption--below:lang(en) {
+    @media screen and (max-width: 360px) and (max-height: 600px) {
+      font-size: 16px;
+      line-height: 27px;
+      transform: translateY(min(0px, calc(stable-svh(100) - 12px - 100% - var(--caption-top))));
+    }
+  }
+
+  &--mob &__caption--below:lang(en) {
+    @media screen and (max-width: 360px) and (max-height: 600px) {
+      font-size: 15px;
+      line-height: 21px;
+    }
+  }
+
   // PC 英文走廊、關門照稿一句一行：元件把斷點換成 \n（escapeCaptionText），pre-line 讓它生效
   &--pc &__caption:lang(en) {
     white-space: pre-line;

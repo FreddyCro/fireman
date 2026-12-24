@@ -288,6 +288,9 @@ export const escapeMobDesignBottom = (y: number) =>
 export const escapeCaptionAnchored = (d: EscapeDevice, c: EscapeCue) =>
   d === 'pad' ? c in PAD_ANCHOR : d === 'mob' ? 'bottom' in (mobAnchor(c) ?? {}) : false;
 
+/** Mob 字頂靠人物、往下排的字幕（探勘、走路；元件加 --below）：矮畫面時 CSS 把它往上收，不超出畫面底 */
+export const escapeCaptionBelow = (d: EscapeDevice, c: EscapeCue) => d === 'mob' && 'top' in (mobAnchor(c) ?? {});
+
 /**
  * 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）。
  * PC 與 Pad 照稿的段落給 left／top／width；Pad 字底靠插畫的段落（PAD_ANCHOR）給 left／width ＋ top（最小值）＋ bottom，

@@ -108,8 +108,8 @@ function buildLayout(id: LayoutId, lang: Lang): FireChartLayout {
     title: {
       x: titleX,
       w: titleW,
-      // 1224 設計師回饋：只有中文 pc（框中線 640 ＝ 年份、兩組點陣的共同中線）
-      centered: lang === 'zh' && id === 'pc',
+      // 1224 設計師回饋：中文 pc、pad（框中線 ＝ 年份、兩組點陣的共同中線：pc 640、pad 384）
+      centered: lang === 'zh' && id !== 'mob',
       bottom: { compare: periodTop - PERIOD_GAP, chart: base.chart.top - LEGEND_GAP[lang] },
     },
     periodTop,
@@ -132,7 +132,7 @@ export const LAYOUTS_BY_LANG: Record<Lang, Record<LayoutId, FireChartLayout>> = 
 export const LAYOUTS = LAYOUTS_BY_LANG.zh;
 
 /**
- * 中文 pc 標題的水平位移（1224 設計師回饋：點陣階段置中，變成長條圖時移到靠左）：move 0 置中 → 1 靠左。
+ * 中文 pc、pad 標題的水平位移（1224 設計師回饋：點陣階段置中，變成長條圖時移到靠左）：move 0 置中 → 1 靠左。
  * 標題寬＝文字寬（max-content），所以「框寬一半 − 自己寬度一半」就是置中，不用量字寬，字型載入、縮放都不會偏；
  * move 同標題上移的 titleMove，水平、垂直一起走，路徑是直線。其他版面不位移。
  */

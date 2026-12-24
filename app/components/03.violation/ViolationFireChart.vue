@@ -61,7 +61,7 @@ const L = computed(() => LAYOUTS_BY_LANG[locale.value === 'en' ? 'en' : 'zh'][la
 const pos = computed(() => (reduced.value ? snapReduced(progress.value) : progress.value));
 const state = computed(() => stateAt(pos.value));
 
-// ── 標題：設計稿 1–3 在點陣上方，→ 4 移到圖表上方（以下緣定位，英文多行時往上長）；中文 pc 同時由置中移到靠左 ──
+// ── 標題：設計稿 1–3 在點陣上方，→ 4 移到圖表上方（以下緣定位，英文多行時往上長）；中文 pc、pad 同時由置中移到靠左 ──
 const titleStyle = computed(() => {
   const { title, frame } = L.value;
   const move = state.value.titleMove;

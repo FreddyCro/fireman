@@ -12,6 +12,7 @@ import {
   ESCAPE_MIDDLE_CUES,
   ESCAPE_TRACK_VH,
   escapeCaptionAnchored,
+  escapeCaptionBelow,
   escapeCaptionBox,
   escapeCaptionText,
   escapeDeviceOf,
@@ -55,7 +56,9 @@ const captionStyle = (cue: EscapeCue, p: number) => {
   const base = { opacity: v, visibility: v > 0 ? 'visible' : 'hidden' } as const;
   const box = escapeCaptionBox(device.value, lang, cue);
   if (!box) return base;
-  return box.width ? { ...base, ...box, right: 'auto' } : { ...base, ...box };
+  if (box.width) return { ...base, ...box, right: 'auto' };
+  // --caption-top：同一個 top，給 --below 在矮畫面算要往上收多少（NoTrappedEscape.scss）
+  return escapeCaptionBelow(device.value, cue) ? { ...base, ...box, '--caption-top': box.top } : { ...base, ...box };
 };
 </script>
 
@@ -79,6 +82,7 @@ const captionStyle = (cue: EscapeCue, p: number) => {
             'no-trapped-escape__caption--center': ESCAPE_CENTER_CUES.includes(cue),
             'no-trapped-escape__caption--middle': ESCAPE_MIDDLE_CUES.includes(cue),
             'no-trapped-escape__caption--anchored': escapeCaptionAnchored(device, cue),
+            'no-trapped-escape__caption--below': escapeCaptionBelow(device, cue),
           }"
           :style="captionStyle(cue, progress)"
         >

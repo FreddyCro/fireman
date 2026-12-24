@@ -3,10 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ESCAPE_CUES, escapeCaptionBelow, escapeMobOverlayY } from '../app/utils/02.no-trapped/escape';
 import { buildLayout } from '../app/utils/04.manpower/chartDots';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../app/components', p), 'utf8').replaceAll('\r\n', '\n');
 const noTrapped = read('02.no-trapped/NoTrapped.scss');
+const escape = read('02.no-trapped/NoTrappedEscape.scss');
 const chart = read('04.manpower/ManpowerChart.scss');
 const chartVue = read('04.manpower/ManpowerChart.vue');
 const ending = read('05.ending/Ending.scss');
@@ -74,5 +76,17 @@ describe('iPhone SE 一代（320 寬）', () => {
     expect(block(ending, '__fire')).toMatch(/rwd-max\(\$small-phone\) \{\s*width: 208px;\s*margin: -152px 0 -15px/);
     expect(block(ending, '__title')).toMatch(/rwd-max\(\$small-phone\) \{\s*font-size: 22px;\s*line-height: 28px/);
     expect(ending).toMatch(/rwd-max\(\$small-phone\) \{\s*margin: 8px 0;\s*line-height: 21px/);
+  });
+
+  // 超哥故事：字頂靠人物腳底、往下排的兩句，最後一行曾被畫面底裁掉
+  it('探勘、走路的字：縮小、並往上收到可視高以內', () => {
+    expect(ESCAPE_CUES.filter((c) => escapeCaptionBelow('mob', c))).toEqual(['acid', 'corridor']);
+    for (const d of ['pad', 'pc'] as const) expect(ESCAPE_CUES.some((c) => escapeCaptionBelow(d, c))).toBe(false);
+    const rules = [...escape.matchAll(/__caption--below(?::lang\(en\))? \{\n\s*@media screen and \(max-width: 360px\) and \(max-height: 600px\) \{([^}]*)\}/g)].map((m) => m[1]!);
+    expect(rules).toHaveLength(2);
+    expect(rules[0]).toContain('transform: translateY(min(0px, calc(stable-svh(100) - 12px - 100% - var(--caption-top))))');
+    expect(rules[1]).toMatch(/font-size: 15px;\s*line-height: 21px/);
+    // 走路：工具列收起（526）時英文 4 行 × 21 在腳下放得下，不用往上收到腳上
+    expect(escapeMobOverlayY(544, 320, 526) + 4 * 21).toBeLessThanOrEqual(526 - 12);
   });
 });
