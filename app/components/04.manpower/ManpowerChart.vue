@@ -56,6 +56,7 @@ const stage = ref<HTMLElement | null>(null);
 const box = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const introDot = ref<HTMLElement | null>(null);
+const introHead = ref<HTMLElement | null>(null);
 const titleEl = ref<HTMLElement | null>(null);
 const { progress } = useStepTrack(track, STAGES);
 // 解除鎖定後註解往上接：圖框底 → 註解 40px（設計稿 pc 2423:5630 圖 720、註解在 760；1210 設計回饋，見 usePinTail）
@@ -119,6 +120,8 @@ onMounted(() => {
   measure();
   resizeObs = new ResizeObserver(() => measure());
   resizeObs.observe(box.value!);
+  // 問句行數變了（字型載入完）會推動大白點，要重量
+  resizeObs.observe(introHead.value!);
 });
 onBeforeUnmount(() => {
   resizeObs?.disconnect();
@@ -166,7 +169,8 @@ const MOB_BOX_W = 362;
 const nameLs = (en: boolean, device: keyof typeof FONT) => (!en ? 0.1 : device === 'mob' ? 0 : 0.05);
 const VALUE_LS = 0.05;
 // 長條標籤的字級上限（× 每條寬度）：414 寬以上照稿，更窄的手機才縮，避免「1280」「Singapore」撞到隔壁或超出圖框
-const BAR_CAP = { name: { zh: 0.4, en: 0.24 }, value: 0.44 };
+// （英文「Singapore」寬約 4.8em、「1,280」約 2.6em，係數 × 寬度要 ≤ 1；1224 iPhone SE 回饋：原本 0.24、0.44 會相黏）
+const BAR_CAP = { name: { zh: 0.4, en: 0.207 }, value: 0.37 };
 
 const labels = computed(() => {
   const L = layout.value;
@@ -255,7 +259,7 @@ const sources = computed(() => SOURCES.map((s) => ({ ...s, name: props.data.sour
           <div class="mp-chart__visual" aria-hidden="true">
             <div class="mp-chart__intro" :style="{ opacity: introOpacity }">
               <!-- 小標＋問句：mob 上移到跟後面標題同高（1223 第 60 列「上移同高」），pad 以上照舊跟一位民眾一起置中 -->
-              <div class="mp-chart__intro-head">
+              <div ref="introHead" class="mp-chart__intro-head">
                 <p class="mp-chart__intro-label">
                   <template v-for="(line, i) in lines(data.intro.label)" :key="i"
                     ><template v-if="i > 0">{{ lineSep }}<br class="mp-chart__br" /></template>{{ line }}</template

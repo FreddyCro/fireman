@@ -53,6 +53,41 @@ describe('文案中英對照', () => {
     expect(load(lang, 'section-hero.json').roll.names).toHaveLength(total);
   });
 
+  // 核稿（12/24）：名單日期統一為離世日期（詹能傑、林尉熙和事件發生日不同天）；謝君杰的「杰」不是「傑」
+  it.each([
+    ['詹能傑', '-2026/1/22 (41歲)', 'Chan Neng-Chieh', 'Jan. 22, 2026 · Age 41'],
+    ['林尉熙', '-2018/5/6 (22歲)', 'Lin Wei-Hsi', 'May 6, 2018 · Age 22'],
+    ['陳鳳翔', '-2015/1/20 (26歲)', 'Chen Feng-Hsiang', 'Jan. 20, 2015 · Age 26'],
+    ['陳彥茗', '-2015/1/20 (22歲)', 'Chen Yen-Ming', 'Jan. 20, 2015 · Age 22'],
+    ['蔡長融', '-2015/1/20 (21歲)', 'Tsai Chang-Jung', 'Jan. 20, 2015 · Age 21'],
+    ['張桂彰', '-2015/1/20 (22歲)', 'Chang Kuei-Chang', 'Jan. 20, 2015 · Age 22'],
+    ['曾重仁', '-2015/1/20 (27歲)', 'Tseng Chung-Jen', 'Jan. 20, 2015 · Age 27'],
+    ['謝君杰', '-2015/1/20 (29歲)', 'Hsieh Chun-Chieh', 'Jan. 20, 2015 · Age 29'],
+  ])('hero 殉職名單離世日期：%s', (zhName, zhDate, enName, enDate) => {
+    const zhNames: { name: string; date: string }[] = load('zh', 'section-hero.json').roll.names;
+    const enNames: { name: string; date: string }[] = load('en', 'section-hero.json').roll.names;
+    const i = zhNames.findIndex((n) => n.name === zhName);
+    expect(zhNames[i]).toEqual({ name: zhName, date: zhDate });
+    // 兩版順序相同，同一個位置就是同一個人
+    expect(enNames[i]).toEqual({ name: enName, date: enDate });
+  });
+
+  it('hero 殉職名單：每個人中英文的日期、年齡相同，由新到舊排', () => {
+    const parse = (lang: string) =>
+      (load(lang, 'section-hero.json').roll.names as { date: string }[]).map(({ date }) => {
+        const zh = date.match(/^-(\d+)\/(\d+)\/(\d+) \((\d+)歲\)$/);
+        if (zh) return zh.slice(1).map(Number);
+        const en = date.match(/^([A-Z][a-z]{2})\.? (\d+), (\d+) · Age (\d+)$/);
+        if (!en) throw new Error(`日期格式不對：${date}`);
+        const month = 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(en[1]!) / 3 + 1;
+        return [Number(en[3]), month, Number(en[2]), Number(en[4])];
+      });
+    const zh = parse('zh');
+    expect(parse('en')).toEqual(zh);
+    const days = zh.map(([y, m, d]) => y! * 10000 + m! * 100 + d!);
+    expect(days).toEqual([...days].sort((a, b) => b - a));
+  });
+
   // #129：英文人名每個詞、連字號後的音節首字母都大寫（Chan Neng-Chieh，不是 Chan Neng-chieh）
   it('en：hero 殉職名單與開頭兩段內文的人名，連字號後首字母大寫', () => {
     const hero = load('en', 'section-hero.json');

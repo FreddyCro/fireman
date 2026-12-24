@@ -1,5 +1,8 @@
 $text: #f0f0f0;
 $red: #ca2528;
+// iPhone SE 一代（320 寬，可視高約 445）：英文導購整組比畫面高，火焰頂、訂閱按鈕被切掉（1224 設計師回饋）。
+// 火焰縮成 0.8 倍、文字行高與間距收緊，整組（含火焰）約 407 高。中文較短放得下，不縮。
+$small-phone: 360px;
 
 .sec-ending {
   position: relative; // 量大圖定位起點用的 offsetParent
@@ -262,6 +265,14 @@ $red: #ca2528;
     mix-blend-mode: screen;
     pointer-events: none;
 
+    // 實際顯示寬 260（max-width: 100%）× 0.8，負 margin 同比例
+    &:lang(en) {
+      @include rwd-max($small-phone) {
+        width: 208px;
+        margin: -152px 0 -15px;
+      }
+    }
+
     // 減少動態：不播影片，封面圖跟著捲動淡入
     @media (prefers-reduced-motion: reduce) {
       opacity: var(--finale-in);
@@ -278,6 +289,11 @@ $red: #ca2528;
 
     &:lang(en) {
       line-height: 35px;
+
+      @include rwd-max($small-phone) {
+        font-size: 22px;
+        line-height: 28px;
+      }
     }
   }
 
@@ -294,6 +310,11 @@ $red: #ca2528;
 
     &:lang(en) {
       text-align: left;
+
+      @include rwd-max($small-phone) {
+        margin: 8px 0;
+        line-height: 21px;
+      }
     }
   }
 

@@ -292,6 +292,32 @@ describe('素材欄寬度（CaseStory.scss）', () => {
     expect(rootBlock('pc')).toMatch(/--w-steps-active:\s*400px/);
     expect(scss).toMatch(/--w-active:\s*var\(--w-steps-active\)/);
   });
+
+  // 設計師回饋（12/24）：三個案件文件上方那行字，中文 mob 靠左、pad 與 pc 置中（案件一 pc 原本靠左）；英文都靠左
+  it('文件標題：中文 mob 靠左、pad 以上置中，英文都靠左', () => {
+    const block = scss.match(/\r?\n {2}&__doc-title \{[\s\S]*?\n {2}\}/)?.[0] ?? '';
+    // mob（最外層）靠左，置中只出現在 tablet 以上
+    expect(block.slice(0, block.indexOf('@include'))).toMatch(/text-align:\s*left/);
+    expect(block.match(/text-align:\s*center/g)).toHaveLength(1);
+    expect(block).toMatch(/@include rwd-min\('tablet'\)\s*\{\s*text-align:\s*center;?\s*\}/);
+    expect(block).toMatch(/&:lang\(en\)\s*\{[^}]*text-align:\s*left/);
+    // 沒有個別案件自己的對齊
+    expect(block.slice(block.indexOf('.case-story--'))).not.toMatch(/text-align/);
+  });
+
+  // 設計師回饋（12/24）：中文 mob 文件標題兩行接成一段（明揚、敬鵬），pad、pc 仍是兩行；只有明揚的日期前空一格
+  it('文件標題兩行：只有中文 mob 接成一段，明揚日期前空一格、敬鵬不空', () => {
+    const block = scss.match(/\r?\n {2}&__doc-line \{[\s\S]*?\n {2}\}/)?.[0] ?? '';
+    expect(block).toMatch(/^\s*&__doc-line \{\s*display:\s*block/);
+    expect(block).toMatch(
+      /\n {4}&:not\(:lang\(en\)\)\s*\{\s*@include rwd-max\('tablet'\)\s*\{\s*display:\s*inline;?\s*\}\s*\}/,
+    );
+    expect(block.match(/display:\s*inline/g)).toHaveLength(1);
+    expect(block).toMatch(
+      /\.case-story--pingtung &:not\(:lang\(en\)\):not\(:first-child\)::before\s*\{\s*@include rwd-max\('tablet'\)\s*\{\s*content:\s*' '/,
+    );
+    expect(block.match(/content:/g)).toHaveLength(1);
+  });
 });
 
 // 設計師回饋（12/24）：案件內文的粗體全部取消（中文屏東、英文台中大雅），中英文整段同一字重

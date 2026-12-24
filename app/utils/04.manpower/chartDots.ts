@@ -78,6 +78,7 @@ const BLOCK_COLS = 30;
 const BAR_COLS = 10;
 const DOT_RATIO = 0.34; // 半徑／點距
 const INTRO_R = 27; // 設計稿 54×54
+const MIN_BAR_PITCH = 1.2; // 長條最小點距
 
 /** 版面常數：mob ／ tablet 以上（對應 ManpowerChart.scss 的字級與行高） */
 const metrics = (wide: boolean) => ({
@@ -109,17 +110,19 @@ export function buildLayout(g: ChartGeom): ChartLayout {
   const jp = country(COMPARE.from);
   const tw = country(COMPARE.to);
   const baseline = g.h - m.bottom;
-  // 標題 → 國名：mob 拉開（1223 第 60 列「標題和國家文字間距拉開」，稿上約 40px 空白）
-  const labelTop = g.titleBottom + (g.wide ? 10 : 36);
-
   // 點距：塞得下最高的那疊（stage 2 台灣 1280 顆 → 43 列；stage 3 台灣長條 128 列）。
   // 再取裝置像素的整數倍（#131 1223 設計回饋「上下左右都等距、有摩爾紋」：dpr 1.5 時 7px = 10.5 裝置像素，
   // 圓點的反鋸齒一顆偏左一顆偏右，間距看起來 10、11 交錯）。整數倍之後同一方塊、同一長條的點落在同一個次像素位置
   const dpr = g.dpr ?? 1;
+  const barRows = Math.ceil(tw.perFirefighter / BAR_COLS);
+  // 標題 → 國名：mob 拉開 36（1223 第 60 列「標題和國家文字間距拉開」，稿上約 40px 空白）。
+  // 圖框太矮（iPhone SE 一代）時，最高的長條縮到最小點距仍會頂到數字，改縮這段間距，最少 12（1224 設計師回饋）
+  const minBarH = barRows * snapPitch(MIN_BAR_PITCH, dpr, MIN_BAR_PITCH);
+  const labelGap = g.wide ? 10 : Math.min(36, Math.max(12, baseline - g.titleBottom - m.barLabel - 8 - minBarH));
+  const labelTop = g.titleBottom + labelGap;
   const twRows = Math.ceil(tw.perFirefighter / BLOCK_COLS);
   const pitch = snapPitch(Math.min(m.maxPitch, (baseline - labelTop - m.bigLabel - m.diff - 8) / twRows), dpr, 2);
-  const barRows = Math.ceil(tw.perFirefighter / BAR_COLS);
-  const barPitch = snapPitch(Math.min(m.maxBarPitch, (baseline - labelTop - m.barLabel - 8) / barRows), dpr, 1.2);
+  const barPitch = snapPitch(Math.min(m.maxBarPitch, (baseline - labelTop - m.barLabel - 8) / barRows), dpr, MIN_BAR_PITCH);
 
   // 各國在各 stage 的方塊中心 x
   const blockW = BLOCK_COLS * pitch;

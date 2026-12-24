@@ -62,26 +62,31 @@
   }
 
   // ── stage 0：一位民眾 ──
+  // mob：第一列放小標＋問句，第二列放一位民眾＋大白點。第二列平常從圖框中線上方 12 開始（大白點約在圖框 60% 高）；
+  // 問句太長、圖框太矮時（iPhone SE 一代英文版）第一列由內容撐高，把它往下推，不會疊字（1224 設計師回饋）
   &__intro {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    grid-template-rows: minmax(max-content, calc(50% - 12px)) auto;
+    align-content: start;
     color: $mp-white;
+
+    @include rwd-min('tablet') {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
   }
 
   // 小標＋問句。mob 上移到跟 stage 1 標題同高（1223 第 60 列「上移同高」）：
   // 標題頂 30、行高 30；小標行高 30＋上方 15 留白 → 從 15 開始，第一行就跟標題那行重疊
   &__intro-head {
-    position: absolute;
-    top: 15px;
-    right: 0;
-    left: 0;
+    padding-top: 15px;
 
     @include rwd-min('tablet') {
-      position: static;
+      padding-top: 0;
     }
   }
 
@@ -110,13 +115,14 @@
 
   // 問句 semibold（1223 第 60 列，中英文、各尺寸都是）；中文 mob 25/40 字距 5%
   &__intro-question {
-    margin: 0 0 60px;
+    margin: 0 0 12px; // 跟「一位民眾」至少隔 12
     font-size: 25px;
     font-weight: 600;
     line-height: 40px;
     letter-spacing: 0.05em;
 
     @include rwd-min('tablet') {
+      margin-bottom: 60px;
       font-size: 32px;
       line-height: 60px;
       letter-spacing: 0;
@@ -153,19 +159,14 @@
     }
   }
 
-  // mob 小標＋問句移到上方後，一位民眾＋大白點不跟著往上：往下推 80 → 大白點約在圖框 60% 高（稿上約 59%）
   &__person {
     display: flex;
     flex-direction: column;
     gap: $mp-gap-s;
     align-items: center;
-    margin: 80px 0 0;
+    margin: 0;
     font-size: 18px;
     line-height: 30px;
-
-    @include rwd-min('tablet') {
-      margin-top: 0;
-    }
 
     @include rwd-min('pc') {
       font-size: 20px;

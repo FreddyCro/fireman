@@ -305,7 +305,7 @@ $ease: 0.3s ease;
     }
   }
 
-  // 文件標題＋分隔線
+  // 文件標題＋分隔線。中文 mob 靠左、pad 與 pc 置中，三個案件一致（1224 設計師回饋）；英文三載具都靠左
   &__doc-title {
     margin: 0;
     padding-bottom: 5px;
@@ -314,20 +314,20 @@ $ease: 0.3s ease;
     font-weight: 300;
     line-height: 35px;
     letter-spacing: 0.1em;
-    text-align: center;
+    text-align: left;
     border-bottom: 1px solid $text;
+
+    @include rwd-min('tablet') {
+      text-align: center;
+    }
 
     &:lang(en) {
       letter-spacing: 0;
       text-align: left;
     }
 
-    // 02 台中：中文 pc 稿靠左（pad、mob 置中）；英文三載具 16/25、字距 0%（1223 #125，原本 10%）
+    // 02 台中：英文三載具 16/25、字距 0%（1223 #125，原本 10%）
     .case-story--taichung & {
-      @include rwd-min('pc') {
-        text-align: left;
-      }
-
       &:lang(en) {
         line-height: 25px;
         letter-spacing: 0;
@@ -342,6 +342,20 @@ $ease: 0.3s ease;
 
   &__doc-line {
     display: block;
+
+    // 中文 mob 兩行接成同一段，隨螢幕寬度自然換行（1224 設計師回饋：明揚；敬鵬比照，避免窄螢幕落單字）；pad、pc 仍是兩行
+    &:not(:lang(en)) {
+      @include rwd-max('tablet') {
+        display: inline;
+      }
+    }
+
+    // 明揚第二行是日期，接起來要空一格；敬鵬「檢討／策進」是同一個詞組，不空
+    .case-story--pingtung &:not(:lang(en)):not(:first-child)::before {
+      @include rwd-max('tablet') {
+        content: ' ';
+      }
+    }
   }
 
   &__quote {

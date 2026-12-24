@@ -4,6 +4,11 @@
 $serif: $font-serif; // 中文頁 Noto Serif TC、英文頁 EB Garamond（見 assets/styles/fonts.scss）
 $text: #f0f0f0;
 $column: 620px;
+// iPhone SE 一代（320 寬，可視高約 445～526）：英文導言、圖表後引言照稿的行高會比 pin 舞台高，上下被切掉
+// （1224 設計師回饋；實測導言 544、引言 612）。字級不變，行高依可視高縮。
+// 不用 @container（iOS 16 才有，SE 一代最高 iOS 15）；用 stable-svh，捲動時工具列收合行高才不會跳。
+// 驗算見 test/iphone-se.spec.ts
+$small-phone: 360px;
 
 // mob 稿內文欄 362＝414 − 26×2，左右留 26
 .sec-no-trapped {
@@ -31,6 +36,12 @@ $column: 620px;
     line-height: 50px;
     letter-spacing: 0;
     color: $text;
+
+    &:lang(en) {
+      @include rwd-max($small-phone) {
+        line-height: clamp(38px, stable-svh(8.6), 50px);
+      }
+    }
   }
 
   &__intro-lead {
@@ -38,6 +49,12 @@ $column: 620px;
     font-size: 18px;
     line-height: 2;
     color: $text;
+
+    &:lang(en) {
+      @include rwd-max($small-phone) {
+        line-height: clamp(26px, stable-svh(6), 36px);
+      }
+    }
   }
 
   // ── 內文段落：pad 稿多數段落 530 寬，pc 620 ──
@@ -81,6 +98,12 @@ $column: 620px;
 
   &__text--pin {
     margin: 0 auto;
+
+    &:lang(en) {
+      @include rwd-max($small-phone) {
+        line-height: clamp(24px, stable-svh(5.6), 36px);
+      }
+    }
   }
 
   // 大標改用 ui/BlurTitle（SVG + 滾動 blur＋原地淡入淡出）；之後直接接台中案例（1210 拿掉「做與不做都兩難」導言）
