@@ -13,6 +13,8 @@ import {
   ESCAPE_MOB_GAP,
   ESCAPE_MOB_RUN_MIN_TOP,
   ESCAPE_PAD_GAP,
+  ESCAPE_PC_COVER_CUES,
+  ESCAPE_PC_COVER_MIN_TOP,
   ESCAPE_TEXT,
   ESCAPE_TRACK_VH,
   PAD_ILLUSTRATION_TOP,
@@ -23,6 +25,7 @@ import {
   escapeMobDesignBottom,
   escapeMobDesignTop,
   escapeMobOverlayY,
+  escapePcCoverTop,
   escapeScene,
   type EscapeCue,
   type EscapeDevice,
@@ -423,24 +426,63 @@ describe('escape 字幕位置', () => {
     expect(escapeCaptionBox('mob', 'en', 'stair')).toBeUndefined();
   });
 
-  // 設計師回饋 1223 #35「逃跑字體加粗放大」：Figma「建議調整後」（中英文｜超哥故事）逃跑 6-1 的稿與標註
-  // （PC/PAD 32/54、MOB 24/40，semi bold，字距 5%）。字變大，框位置照稿重量：
-  // PC 中文第一行中心約 y 101（32/54 → 框頂 74）；英文照標註也是 32/54、同樣兩行，框頂同中文（1223 使用者決定）；
-  // Pad 中文第一行中心約 y 131（→ 框頂 104，中英共用）
-  it('逃跑字幕水平置中（PC 中英文、Pad），框頂照 1223 稿，框寬放得下最長一行', () => {
-    expect(ESCAPE_CAPTION_PC.zh.run[1]).toBe(74);
-    expect(ESCAPE_CAPTION_PC.en.run[1]).toBe(74);
+  // 設計師回饋 1224「PC版 逃跑文字位置上移」：Figma「消防員殉職-群組編輯1218版」node 5311-453 的
+  // PC／PC_4-1（1280×720）文字框頂都是 y 88；兩張 PAD_story6-1（768×1024）都是 y 101；中文框寬 580.5、置中
+  it('逃跑字幕水平置中（PC 中英文、Pad），框頂照 1224 稿，框寬放得下最長一行', () => {
+    expect(ESCAPE_CAPTION_PC.zh.run[1]).toBe(88);
+    expect(ESCAPE_CAPTION_PC.en.run[1]).toBe(88);
     for (const lang of langs) {
       const [x, , w] = ESCAPE_CAPTION_PC[lang].run;
       expect(Math.abs(x + w / 2 - 640), lang).toBeLessThanOrEqual(1);
-      // 中文 32px、字距 0.05em：「然後連滾帶爬逃出來......」9 字 ＋ 6 個點約 372px
+      // 中文 26px、字距 0.05em：「然後連滾帶爬逃出來...」約 300px；照稿框寬 580
       expect(w, lang).toBeGreaterThanOrEqual(420);
     }
     const [x, y, w] = ESCAPE_CAPTION_PAD.run!;
-    expect(y).toBe(104);
+    expect(y).toBe(101);
     expect(Math.abs(x + w / 2 - 384)).toBeLessThanOrEqual(1);
     expect(w).toBeGreaterThanOrEqual(420);
     expect(x + w).toBeLessThanOrEqual(768);
+  });
+
+  // 逃跑的圖 cover 舞台，overlay 是 contain、最大 1 倍的設計畫布：PC 框頂改成圖上的 y 跟著圖縮放（ESCAPE_PC_COVER_CUES），
+  // 舞台比 1280×720 大時字不會掉到圖的下面（設計師 1800×1007 截圖裡第一行中心在畫面 24%，稿是 15%）
+  describe('PC 逃跑框頂跟著滿版的圖縮放', () => {
+    /** 把 escapePcCoverTop 的 CSS 在指定舞台（overlay 為 contain、最大 1 倍的設計畫布，垂直置中）算成舞台座標 px */
+    const stageTop = (css: string, sw: number, sh: number) => {
+      const c = Math.min(sw / 1280, sh / 720, 1);
+      const cqh = (720 * c) / 100;
+      const lvh = sh / 100;
+      const vw = sw / 100;
+      const m = css.match(/^calc\(50cqh \+ max\((\d+)px - 50lvh, \((-?\d+) - 360\) \* max\(100vw \/ 1280, 100lvh \/ 720\)\)\)$/)!;
+      expect(m, css).toBeTruthy();
+      const minTop = Number(m[1]);
+      const y = Number(m[2]);
+      const overlayTop = (sh - 720 * c) / 2;
+      return overlayTop + 50 * cqh + Math.max(minTop - 50 * lvh, (y - 360) * Math.max((100 * vw) / 1280, (100 * lvh) / 720));
+    };
+
+    it('只有逃跑；其他段落仍是設計畫布的百分比', () => {
+      expect(ESCAPE_PC_COVER_CUES).toEqual(['run']);
+      for (const lang of langs) {
+        expect(escapeCaptionBox('pc', lang, 'run')!.top).toBe(escapePcCoverTop(88));
+        expect(escapeCaptionBox('pc', lang, 'fire')!.top).toMatch(/%$/);
+      }
+      // Pad 的圖和設計畫布同比例（768×1024），照畫布百分比
+      expect(escapeCaptionBox('pad', 'zh', 'run')!.top).toBe(`${(101 / 1024) * 100}%`);
+    });
+
+    it('舞台 1280×720 時就是稿的 y 88；1800×1007 時對齊圖上的 y 88（原本照畫布會落在 217）', () => {
+      const css = escapePcCoverTop(88);
+      expect(stageTop(css, 1280, 720)).toBeCloseTo(88, 6);
+      const s = Math.max(1800 / 1280, 1007 / 720);
+      expect(stageTop(css, 1800, 1007)).toBeCloseTo(1007 / 2 + (88 - 360) * s, 6);
+      expect(stageTop(css, 1800, 1007)).toBeLessThan(130);
+    });
+
+    it('矮的舞台不鑽進 header（框頂至少 ESCAPE_PC_COVER_MIN_TOP）', () => {
+      expect(ESCAPE_PC_COVER_MIN_TOP).toBeGreaterThanOrEqual(60);
+      expect(stageTop(escapePcCoverTop(88), 1280, 600)).toBeCloseTo(ESCAPE_PC_COVER_MIN_TOP, 6);
+    });
   });
 
   // 設計師回饋 1222「文字的位置不是算 absolute top，而是根據中間插畫往上推算」（使用者決定：只改 Pad）：
@@ -739,8 +781,7 @@ describe('escape 載具與縮放', () => {
   });
 });
 
-// 設計師回饋 1223 #35「逃跑字體加粗放大」（All 載具／中&英）。Figma 標註：逃跑文字 #000、semi bold，
-// PC/PAD 32/54、MOB 24/40，字距 5%；PC 英文稿量起來 24px（行高約 40）。Pad 跟著設計畫布縮放（cqw）
+// 逃跑字幕字級：1223 #35「逃跑字體加粗放大」→ 1224「字級調整」中英各一套（PC/PAD）；Mob 維持 24/40。Pad 跟著設計畫布縮放（cqw）
 describe('escape 逃跑字幕字級', () => {
   const scss = readFileSync(
     resolve(__dirname, '../app/components/02.no-trapped/NoTrappedEscape.scss'),
@@ -761,28 +802,37 @@ describe('escape 逃跑字幕字級', () => {
   /** 區塊本身（不含巢狀區塊）的宣告 */
   const own = (body: string) => body.replace(/[^{};]*\{[^{}]*\}/g, '');
 
-  // 1223 使用者決定：英文照標註（32/54），不照英文稿量到的 24/40 → 中英文同一套，不再有 :lang(en) 覆寫
-  it('PC（預設）中英文 32/54，semi bold、字距 5%', () => {
+  // 設計師回饋 1224「字級調整」（Figma「消防員殉職-群組編輯1218版」node 5311-453 的標註）：
+  // 中文 Noto Sans TC semi bold、PC/PAD 26/44、字距 5%；英文 Noto Sans bold、PC/PAD 24/36、字距 0%（取代 1223 中英同一套的 32/54）
+  it('PC（預設）中文 26/44 semi bold、字距 5%；英文 24/36 bold、字距 0', () => {
     const run = block(scss, '&__caption--center');
     expect(own(run)).toMatch(/font-weight:\s*600;/);
-    expect(own(run)).toMatch(/font-size:\s*32px;/);
-    expect(own(run)).toMatch(/line-height:\s*54px;/);
+    expect(own(run)).toMatch(/font-size:\s*26px;/);
+    expect(own(run)).toMatch(/line-height:\s*44px;/);
     expect(own(run)).toMatch(/letter-spacing:\s*0\.05em;/);
-    expect(run).not.toContain(':lang(en)');
+    const en = block(run, '&:lang(en)');
+    expect(en).toMatch(/font-weight:\s*700;/);
+    expect(en).toMatch(/font-size:\s*24px;/);
+    expect(en).toMatch(/line-height:\s*36px;/);
+    expect(en).toMatch(/letter-spacing:\s*0;/);
   });
 
-  it('Pad 跟著設計畫布縮放：中英文 32/54（768 寬的設計 px）', () => {
+  it('Pad 跟著設計畫布縮放：中文 26/44、英文 24/36（768 寬的設計 px）', () => {
     const pad = block(scss, '&--pad &__caption--center');
-    expect(own(pad)).toMatch(/font-size:\s*calc\(32 \/ 768 \* 100cqw\);/);
-    expect(own(pad)).toMatch(/line-height:\s*calc\(54 \/ 32 \* 1em\);/);
-    expect(pad).not.toContain(':lang(en)');
+    expect(own(pad)).toMatch(/font-size:\s*calc\(26 \/ 768 \* 100cqw\);/);
+    expect(own(pad)).toMatch(/line-height:\s*calc\(44 \/ 26 \* 1em\);/);
+    const en = block(pad, '&:lang(en)');
+    expect(en).toMatch(/font-size:\s*calc\(24 \/ 768 \* 100cqw\);/);
+    expect(en).toMatch(/line-height:\s*calc\(36 \/ 24 \* 1em\);/);
   });
 
-  it('Mob 中英文 24/40，蓋過英文依畫面高度縮行高的規則（寫在它後面、權重一樣高）', () => {
+  it('Mob 中英文維持 24/40、semi bold、字距 5%，蓋過英文依畫面高度縮行高與 PC/PAD 的英文設定（寫在後面、權重較高）', () => {
     const sel = '&--mob &__caption--center,\n  &--mob &__caption--center:lang(en)';
     const mob = block(scss, sel);
+    expect(mob).toMatch(/font-weight:\s*600;/);
     expect(mob).toMatch(/font-size:\s*24px;/);
     expect(mob).toMatch(/line-height:\s*40px;/);
+    expect(mob).toMatch(/letter-spacing:\s*0\.05em;/);
     expect(scss.indexOf(sel)).toBeGreaterThan(scss.indexOf('&--mob &__caption:lang(en)'));
   });
 });

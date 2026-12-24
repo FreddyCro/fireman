@@ -139,10 +139,18 @@ $small-phone: 360px;
       align-items: flex-start;
     }
 
-    // 英文簡歷長很多：EN pc 稿（2761:119）整張卡 820 寬、照片 194×236
+    // 英文版（1218 稿「上線前調整-1218 (CH)」頁 5159:271676 pc_內文圖／mob_內文）：
+    // mob 直排照片→姓名→簡歷各間距 20；pc 照片與文字間距 32、整張卡 832（194＋32＋606）、
+    // 與上一段間距 60（上一段 margin-bottom 40，與這裡的 margin-top 重疊取大）。
+    // pad 沒有稿：沿用 pc 橫排間距 32
     &:lang(en) {
+      @include rwd-min('tablet') {
+        gap: 32px;
+      }
+
       @include rwd-min('pc') {
-        max-width: 820px;
+        max-width: 832px;
+        margin-top: 60px;
       }
     }
   }
@@ -154,10 +162,10 @@ $small-phone: 360px;
     aspect-ratio: 168 / 204;
     object-fit: cover;
 
+    // 英文照片 194×236，三載具同
     &:lang(en) {
-      @include rwd-min('pc') {
-        width: 194px;
-      }
+      width: 194px;
+      aspect-ratio: 194 / 236;
     }
   }
 
@@ -165,19 +173,24 @@ $small-phone: 360px;
     color: $text;
   }
 
-  // 英文字級：pad、mob 稿姓名 22/30、簡歷 15/20；pc 稿 18/30、12/20
+  // 英文（1218 稿 5159:271676）：姓名 mob 22/30、pc 20/30，字距 0；
+  // 姓名到簡歷 mob 20、pc 16（pad 沒有稿，橫排沿用 pc 16）
   &__profile-name {
     margin: 0 0 5px;
     font-size: 22px;
     line-height: 30px;
     letter-spacing: 0.1em;
 
-    // 英文字距 0（設計師回饋 12/24），三載具同
     &:lang(en) {
+      margin-bottom: 20px;
       letter-spacing: 0;
 
+      @include rwd-min('tablet') {
+        margin-bottom: 16px;
+      }
+
       @include rwd-min('pc') {
-        font-size: 18px;
+        font-size: 20px;
       }
     }
   }
@@ -188,14 +201,13 @@ $small-phone: 360px;
     line-height: 25px;
     text-align: justify;
 
-    // 英文左右對齊會把字間空格撐大，改靠左
+    // 英文簡歷 12/24、字距 0（mob、pc 稿同；pad 沒有稿，同規格）；
+    // 左右對齊會把字間空格撐大，改靠左
     &:lang(en) {
+      font-size: 12px;
+      line-height: 24px;
+      letter-spacing: 0;
       text-align: left;
-      line-height: 20px;
-
-      @include rwd-min('pc') {
-        font-size: 12px;
-      }
     }
   }
 

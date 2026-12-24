@@ -187,7 +187,8 @@
   }
 
   // ── stage 1～3 ──
-  // 標題：中文 mob 18/30 字距 5%、英文 mob 18/30 字距 0（1223 第 60 列）；pad 以上中文 20/60（pc 20/50）、英文 20/30，字距 10%
+  // 標題：中文 mob 18/30 字距 5%、英文 mob 18/30 字距 0（1223 第 60 列）；pad 以上中文 20/60（pc 20/50）字距 10%
+  // 英文 pad 以上 20/30 字距 0（1224 設計師回饋只提字距與間距，稿上字級 18 未照改；稿「消防員殉職-群組編輯1218版」上線前調整-1218 (CH) 頁「建議調整後／英文版PC/PAD」5139:250056）
   &__title {
     position: absolute;
     top: 30px;
@@ -210,12 +211,14 @@
       line-height: 50px;
     }
 
+    // 英文 pad 以上拉開標題和國名（1224 設計師回饋）：標題下方多留 20，國名起點跟中文 pc 同高。
+    // 國名頂端由 chartDots.ts 依標題底（含 padding）＋ 10 決定，這裡加 padding 就會一起往下推
     &:lang(en) {
       line-height: 30px;
       letter-spacing: 0;
 
       @include rwd-min('tablet') {
-        letter-spacing: 0.1em;
+        padding-bottom: 20px;
       }
     }
   }
