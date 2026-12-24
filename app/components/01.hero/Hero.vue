@@ -111,7 +111,7 @@ const fadeStyle = (cue: HeroCue, p: number) => {
     >
       <template #default="{ progress, sequence, missing }">
         <div class="sec-hero__scroll sec-hero__incident" :style="scrollStyle('incident', progress)">
-          <!-- 1223 #119：日期併進第一句（「2026.1.21，…」），不再單獨一行 -->
+          <!-- 1223 #119：日期併進第一句（「2026年1月21日，…」），不再單獨一行 -->
           <p class="sec-hero__incident-body">{{ str.incident.body }}</p>
         </div>
         <p class="sec-hero__scroll sec-hero__caption" :style="scrollStyle('mask', progress)">{{ str.mask }}</p>

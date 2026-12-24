@@ -23,6 +23,7 @@ import {
   SERIES,
   snapReduced,
   stateAt,
+  titleShift,
   TRACK_VH,
   valueH,
   VALUES,
@@ -60,10 +61,17 @@ const L = computed(() => LAYOUTS_BY_LANG[locale.value === 'en' ? 'en' : 'zh'][la
 const pos = computed(() => (reduced.value ? snapReduced(progress.value) : progress.value));
 const state = computed(() => stateAt(pos.value));
 
-// ── 標題：設計稿 1–3 在點陣上方，→ 4 移到圖表上方（以下緣定位，英文多行時往上長）──
-const titleBottom = computed(() =>
-  lerp(L.value.title.bottom.compare, L.value.title.bottom.chart, state.value.titleMove),
-);
+// ── 標題：設計稿 1–3 在點陣上方，→ 4 移到圖表上方（以下緣定位，英文多行時往上長）；中文 pc 同時由置中移到靠左 ──
+const titleStyle = computed(() => {
+  const { title, frame } = L.value;
+  const move = state.value.titleMove;
+  return {
+    left: `${title.x}px`,
+    width: title.centered ? 'max-content' : `${title.w}px`,
+    bottom: `${frame.h - lerp(title.bottom.compare, title.bottom.chart, move)}px`,
+    transform: titleShift(L.value, move),
+  };
+});
 
 // ── 設計稿 1、2 的年份（增加到一半時交叉淡換）與標籤 ──
 const swap = computed(() => clamp01((state.value.grow - 0.4) / 0.2));
@@ -166,7 +174,7 @@ onBeforeUnmount(() => {
           <!-- 標題：全程同一句 -->
           <p
             class="violation-fire-chart__title"
-            :style="{ left: `${L.title.x}px`, width: `${L.title.w}px`, bottom: `${L.frame.h - titleBottom}px` }"
+            :style="titleStyle"
             aria-hidden="true"
           >
             {{ copy.title }}

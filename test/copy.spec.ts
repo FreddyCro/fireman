@@ -99,7 +99,7 @@ describe('文案中英對照', () => {
 
   // 1223 #119：日期併進開頭第一句，不再有單獨一行的日期（取代 1222 #128 的 incident.date）
   it.each([
-    ['zh', '2026.1.21，'],
+    ['zh', '2026年1月21日，'],
     ['en', 'On Jan. 21, 2026, '],
   ])('%s：開頭事件第一句以日期開頭，沒有單獨的日期欄位', (lang, head) => {
     const { incident } = load(lang, 'section-hero.json');

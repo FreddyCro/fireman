@@ -1,4 +1,6 @@
 // 02 重大火災 vs 殉職 pc 動畫：點數要和設計稿的數字一致
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   barX,
@@ -312,5 +314,38 @@ describe('fireChart 點陣：點距不到 2px 時整片均勻填滿', () => {
     const high = fireGrid(L, 1 / (2 * 0.906));
     expect(high.pitch).toBeGreaterThanOrEqual(2);
     expect(high.alpha).toBe(1);
+  });
+});
+
+// 設計師回饋（12/24）：mob 標題折在「減少」後面、下方數字放大到同 03 工廠／倉庫圖
+describe('mob 標題折行與數字字級', () => {
+  const read = (p: string) => readFileSync(resolve(__dirname, '../app', p), 'utf8').replaceAll('\r\n', '\n');
+  const no = read('components/02.no-trapped/NoTrappedFireChart.scss');
+  const vi = read('components/03.violation/ViolationFireChart.scss');
+  /** 選擇器（可能是並列的其中一個）的所有規則內容 */
+  const rules = (scss: string, selector: string) =>
+    [...scss.matchAll(/^ {2}(&[^{]*?) \{\n([\s\S]*?)^ {2}\}/gm)]
+      .filter((m) => m[1]!.split(/,\s*/).includes(selector))
+      .map((m) => m[2]!)
+      .join('');
+  const prop = (css: string, name: string) => [...css.matchAll(new RegExp(`^\\s*${name}: ([^;]+);`, 'gm'))].map((m) => m[1]);
+
+  it('數字字級、行高同 03（中文 32/44、英文 32/40），mob 沒有另外縮小', () => {
+    const [viZh = '', viEn = ''] = rules(vi, '&__value').split('&:lang(en)');
+    expect(prop(rules(no, '&__value'), 'font-size')).toEqual(['32px']);
+    expect(prop(viZh, 'font-size')).toEqual(['32px']);
+    expect(prop(rules(no, '&__value'), 'line-height')).toEqual(prop(viZh, 'line-height'));
+    expect(prop(rules(no, '&--mob &__value:lang(en)'), 'line-height')).toEqual(prop(viEn, 'line-height'));
+    expect(prop(viEn, 'line-height')).toEqual(['40px']);
+    expect(rules(no, '&--mob &__value')).toBe('');
+    // 字重、字距兩邊都沒另外設（沿用內文）
+    for (const css of [rules(no, '&__value'), rules(vi, '&__value')]) expect(css).not.toMatch(/font-weight|letter-spacing/);
+  });
+
+  it('標題只在空格折行，每段都放得進 mob 標題框（30px 字）', () => {
+    expect(rules(no, '&--mob &__title')).toContain('word-break: keep-all');
+    const title: string = JSON.parse(read('locales/zh/section-no-trapped.json')).fireChart.title;
+    expect(title.split(' ')).toEqual(['近10年重大火災減少', '殉職人數卻增加']);
+    for (const part of title.split(' ')) expect(part.length * 30).toBeLessThanOrEqual(LAYOUTS.mob.title.w);
   });
 });

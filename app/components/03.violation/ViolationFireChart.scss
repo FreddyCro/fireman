@@ -43,7 +43,7 @@
     will-change: opacity;
   }
 
-  // 標題：靠左、以下緣定位（英文斷成多行時往上長，不壓到下面的點陣、圖例）
+  // 標題：靠左、以下緣定位（英文斷成多行時往上長，不壓到下面的點陣、圖例）；中文 pc 點陣階段置中，位移由元件給（titleShift）
   // 圖表標題 semibold（#131 設計稿 30/50 SemiBold）
   &__title {
     position: absolute;

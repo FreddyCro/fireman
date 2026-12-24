@@ -40,8 +40,8 @@ export const COLOR: Record<SeriesId, string> = { factory: ORANGE, warehouse: '#F
 export type LayoutId = 'pc' | 'pad' | 'mob';
 export interface FireChartLayout {
   frame: { w: number; h: number };
-  /** 標題框（靠左）；用下緣定位，英文斷成多行時往上長 */
-  title: { x: number; w: number; bottom: { compare: number; chart: number } };
+  /** 標題框（靠左）；用下緣定位，英文斷成多行時往上長。centered：設計稿 1–3 在框內置中，→ 4 才移到靠左（titleShift） */
+  title: { x: number; w: number; centered: boolean; bottom: { compare: number; chart: number } };
   /** 設計稿 1、2 的年份（水平置中） */
   periodTop: number;
   /** 兩組點陣的左緣與底線；標籤在底線下 20 */
@@ -105,7 +105,13 @@ function buildLayout(id: LayoutId, lang: Lang): FireChartLayout {
   const periodTop = dotsBottom - PERIOD_TO_DOTS;
   return {
     ...base,
-    title: { x: titleX, w: titleW, bottom: { compare: periodTop - PERIOD_GAP, chart: base.chart.top - LEGEND_GAP[lang] } },
+    title: {
+      x: titleX,
+      w: titleW,
+      // 1224 設計師回饋：只有中文 pc（框中線 640 ＝ 年份、兩組點陣的共同中線）
+      centered: lang === 'zh' && id === 'pc',
+      bottom: { compare: periodTop - PERIOD_GAP, chart: base.chart.top - LEGEND_GAP[lang] },
+    },
     periodTop,
     dotsBottom,
   };
@@ -124,6 +130,17 @@ export const LAYOUTS_BY_LANG: Record<Lang, Record<LayoutId, FireChartLayout>> = 
 };
 /** 中文版面（測試、預設用） */
 export const LAYOUTS = LAYOUTS_BY_LANG.zh;
+
+/**
+ * 中文 pc 標題的水平位移（1224 設計師回饋：點陣階段置中，變成長條圖時移到靠左）：move 0 置中 → 1 靠左。
+ * 標題寬＝文字寬（max-content），所以「框寬一半 − 自己寬度一半」就是置中，不用量字寬，字型載入、縮放都不會偏；
+ * move 同標題上移的 titleMove，水平、垂直一起走，路徑是直線。其他版面不位移。
+ */
+export function titleShift(L: FireChartLayout, move: number): string | undefined {
+  if (!L.title.centered) return undefined;
+  const k = 1 - move;
+  return `translateX(calc(${(L.title.w / 2) * k}px - ${50 * k}%))`;
+}
 
 export const LABEL_GAP = 20;
 
