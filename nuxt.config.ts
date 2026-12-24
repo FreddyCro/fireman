@@ -15,7 +15,7 @@ export default defineNuxtConfig({
 
   modules: ['@nuxtjs/i18n'],
 
-  // 中文 /、英文 /en，沒有動態切換、不偵測瀏覽器語言。
+  // 中文 /、英文 /en/，沒有動態切換、不偵測瀏覽器語言。
   // 只用模組的路由與 SEO（<html lang>、hreflang）；文案不走 vue-i18n messages，見 composables/useCopy.ts。
   i18n: {
     strategy: 'prefix_except_default',
@@ -25,6 +25,9 @@ export default defineNuxtConfig({
       { code: 'en', language: 'en' },
     ],
     detectBrowserLanguage: false,
+    // 網址最後一律有 /（語言切換、canonical、og:url、hreflang 都由這個設定產生）：
+    // vip.udn.com 收到沒有 / 的網址會 301 轉到內部網域（gcnm.udn.com.tw），讀者會被帶離正式站
+    trailingSlash: true,
     // hreflang 要絕對網址。只給 origin：模組會自己接上 app.baseURL（/fireman/），給完整 NUXT_URL 會重複
     baseUrl: (() => {
       try {
