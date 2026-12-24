@@ -85,6 +85,15 @@ describe('文案中英對照', () => {
     expect(duties.some((p) => p.startsWith('Given the staffing shortage, Cheng said'))).toBe(true);
   });
 
+  // 設計師回饋（12/24）：記者 Yang Chan-Hua 也要大寫，規則擴大到所有人名（姓＋名-名，例如 Li Pin-Cheng）
+  it('en：所有人名連字號後首字母大寫', () => {
+    for (const file of readdirSync(dir('en')).filter((f) => f.endsWith('.json'))) {
+      const text = readFileSync(resolve(dir('en'), file), 'utf8');
+      expect(text.match(/\b[A-Z][a-z]+ [A-Z][a-z]+-[a-z]+\b/g) ?? [], file).toEqual([]);
+    }
+    expect(load('en', 'section-no-trapped.json')).toSatisfy((c) => JSON.stringify(c).includes('Yang Chan-Hua'));
+  });
+
   // #129（使用者 1222 確認）：其他章節提到殉職者時，寫法要和 hero 名單一致；受訪者、記者等其他人名不在此限
   it('en：其他章節出現的殉職者名字，大小寫與 hero 名單一致', () => {
     const names: string[] = load('en', 'section-hero.json').roll.names.map((n: { name: string }) => n.name);

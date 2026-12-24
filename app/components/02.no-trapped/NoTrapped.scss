@@ -149,7 +149,10 @@ $column: 620px;
     line-height: 30px;
     letter-spacing: 0.1em;
 
+    // 英文字距 0（設計師回饋 12/24），三載具同
     &:lang(en) {
+      letter-spacing: 0;
+
       @include rwd-min('pc') {
         font-size: 18px;
       }

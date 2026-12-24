@@ -7,6 +7,7 @@ import { CASES as VIOLATION } from '../app/utils/03.violation/cases';
 import { isMedia, placeFor, stageCount, stepAt, type CaseItem } from '../app/utils/case-story';
 import zhNoTrapped from '../app/locales/zh/section-no-trapped.json';
 import zhViolation from '../app/locales/zh/section-violation.json';
+import enNoTrapped from '../app/locales/en/section-no-trapped.json';
 import enViolation from '../app/locales/en/section-violation.json';
 
 const PUBLIC = resolve(__dirname, '../public');
@@ -171,12 +172,13 @@ describe('#48 照片兩階段切換（敬鵬 04 外牆照）', () => {
   it('疊字、箭頭照稿位置換算到加高的照片（往下移 46 / 30.13 設計 px）', () => {
     const pc = { w: 400, h: 592, dy: 46 };
     const mob = { w: 262, h: (262 * 1184) / 800, dy: (46 * 262) / 400 };
-    // [語系, 載具, 稿上文字 (x, y), 稿上箭頭 (x, y)]
+    // [語系, 載具, 稿上文字 (x, y), 稿上箭頭 (x, y)]；mob 箭頭 y 稿上是 70、119.8，設計師回饋（12/24）上移；
+    // mob 文字的 y ＝ 箭頭上緣（文字塊固定停在它上方 11px，見 __overlay--start），所以兩個 y 相同
     const design = [
       ['zh', pc, [36, 19], [59, 88]],
       ['en', pc, [30, 17], [57.9, 105]],
-      ['zh', mob, [20, 11], [38, 70]],
-      ['en', mob, [20, 12], [35, 119.8]],
+      ['zh', mob, [20, 53.6], [38, 53.6]],
+      ['en', mob, [20, 94], [35, 94]],
     ] as const;
     for (const [locale, dev, text, arrow] of design) {
       const key = dev === pc ? 'pc' : 'mob';
@@ -213,7 +215,8 @@ describe('#48 照片兩階段切換（敬鵬 04 外牆照）', () => {
       const arrow = placeFor(a, locale);
       const text = placeFor(outside.overlayText!, locale);
       expect(arrow.pc.y).toBeGreaterThan(text.pc.y + 10);
-      expect(arrow.mob.y).toBeGreaterThan(text.mob.y + 10);
+      // mob 文字以箭頭上緣為基準往上長，間距才不會隨照片縮放改變
+      expect(text.mob.y).toBe(arrow.mob.y);
     }
   });
 
@@ -241,7 +244,9 @@ describe('#48 照片兩階段切換（敬鵬 04 外牆照）', () => {
     expect(ink).toMatch(/font-weight:\s*700;/);
     expect(ink).toMatch(/&:lang\(en\)\s*\{[^}]*font-weight:\s*600;/);
     const start = block('start');
-    expect(start).toMatch(/transform:\s*none;/);
+    // mob：文字塊下緣停在 y 上方 11px；pc/pad：y 是左上角
+    expect(start).toMatch(/transform:\s*translateY\(calc\(-100% - 11px\)\);/);
+    expect(start).toMatch(/rwd-min\('tablet'\)\s*\{[^}]*transform:\s*none;/);
     expect(start).toMatch(/white-space:\s*pre-line;/);
     expect(start).toMatch(/width:\s*var\(--at-wrap-mob, auto\)/);
   });
@@ -286,5 +291,24 @@ describe('素材欄寬度（CaseStory.scss）', () => {
     expect(rootBlock('tablet')).toMatch(/--w-steps-active:\s*600px/);
     expect(rootBlock('pc')).toMatch(/--w-steps-active:\s*400px/);
     expect(scss).toMatch(/--w-active:\s*var\(--w-steps-active\)/);
+  });
+});
+
+// 設計師回饋（12/24）：案件內文的粗體全部取消（中文屏東、英文台中大雅），中英文整段同一字重
+describe('案件內文不用粗體', () => {
+  const copies = { zhNoTrapped, zhViolation, enNoTrapped, enViolation };
+
+  for (const [name, copy] of Object.entries(copies)) {
+    it(`${name}：body 沒有 ** 標記`, () => {
+      const bodies = Object.values(copy.cases as Record<string, { body: string }>).map((c) => c.body);
+      expect(bodies.length).toBeGreaterThan(0);
+      for (const body of bodies) expect(body).not.toContain('**');
+    });
+  }
+
+  it('CaseStory 內文直接輸出，沒有 <strong>', () => {
+    const vue = readFileSync(resolve(__dirname, '../app/components/ui/CaseStory.vue'), 'utf8');
+    expect(vue).toContain('<p class="case-story__body">{{ copy.body }}</p>');
+    expect(vue).not.toMatch(/<strong/);
   });
 });

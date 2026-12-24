@@ -39,6 +39,6 @@ describe('尾聲照片圖說', () => {
   it('pc／pad 左內距照稿：多半 0、少數 6，貼齊視窗左緣的蘆洲 16；mob 一律 16', () => {
     const pad = Object.fromEntries([HERO, ...PHOTOS].map((p) => [p.id, p.captionPad ?? 0]));
     expect(pad).toMatchObject({ hero: 0, rest: 6, meifu: 6, funeral: 6, luzhou: 16, search: 0, gear: 0 });
-    expect(CAPTION).toEqual({ lineHeight: 20, mobPad: 16 });
+    expect(CAPTION).toEqual({ lineHeight: 20, mobPad: 16, mobBelow: 8 });
   });
 });

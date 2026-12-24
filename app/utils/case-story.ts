@@ -44,7 +44,8 @@ export interface CaseOverlayText extends TextPlace {
   fixed?: boolean;
   /**
    * fixed 疊字以哪一點定位：預設 center（x、y 是文字塊中心）；
-   * start ＝ x、y 是文字塊左上角（字在照片左上的天空、往右下長；換行照文案的 \n 與 wrap 寬）
+   * start ＝ 靠左對齊 x；pc/pad 的 y 是文字塊上緣（往下長），mob 的 y 是下方箭頭的上緣（文字塊停在它上方 11px、往上長）；
+   * 換行照文案的 \n 與 wrap 寬
    */
   origin?: 'center' | 'start';
   /** 黑色粗體字（1223 稿照片 04，淺色天空上）：中文 Noto Sans TC Bold、英文 Noto Sans SemiBold；預設白字 */

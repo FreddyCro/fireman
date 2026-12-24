@@ -177,14 +177,20 @@ onMounted(() => {
   const c = collage.value!;
   const gear = c.querySelector<HTMLElement>('[data-finale]')!;
 
-  // 拼貼用 sticky 定住（往回捲自然還原），定住時最後一張照片的中心在畫面中線
-  let gearC = 0;
+  // 拼貼用 sticky 定住（往回捲自然還原）；定住的位置在 Ending.scss __collage 的 top：
+  // mob 最後一張照片（含圖說）貼齊畫面底部，pad、pc 照片中心在畫面中線
   let collageH = 0;
+  let stickTop = 0;
   const measureFinale = () => {
-    gearC = gear.offsetTop + gear.offsetHeight / 2;
+    const gearC = gear.offsetTop + gear.offsetHeight / 2;
+    // 圖說和它下方的留白在拼貼框外（照片下緣之下）；英文沒有圖說
+    const caption = gear.querySelector('figcaption');
+    const captionH = caption ? caption.offsetHeight + CAPTION.mobBelow : 0;
     collageH = c.offsetHeight;
+    t.style.setProperty('--stick-h', `${collageH + captionH}px`);
     t.style.setProperty('--gear-c', `${gearC}px`);
     t.style.setProperty('--gear-below', `${collageH - gearC}px`);
+    stickTop = parseFloat(getComputedStyle(c).top) || 0;
   };
   measureFinale();
 
@@ -201,8 +207,8 @@ onMounted(() => {
   };
   finaleSt = ScrollTrigger.create({
     trigger: t,
-    start: () => `top+=${gearC} center`,
-    end: () => `bottom top+=${innerHeight / 2 + collageH - gearC}`,
+    start: () => `top ${stickTop}px`,
+    end: () => `bottom ${stickTop + collageH}px`,
     onRefreshInit: measureFinale,
     onUpdate: applyFinale,
     onRefresh: applyFinale,

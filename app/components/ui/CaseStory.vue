@@ -35,7 +35,6 @@ interface ItemCopy {
 interface CaseCopy {
   date: string;
   title: string[];
-  /** **…** 包起來的字＝重點（粗體白字） */
   body: string;
   /** 殉職人數圖檔名主幹：pad／mob 補 _pad／_mob.svg，pc 補 _pc.png（1210 交件 2 倍圖） */
   countSvg: string;
@@ -49,9 +48,6 @@ const assetUrl = useAssetUrl();
 const STEP_KEYS = ['a', 'b', 'c', 'd', 'e'];
 const MQ_MOB = `(max-width: ${TABLET_BREAKPOINTS - 0.02}px)`;
 const MQ_PAD = `(max-width: ${PC_BREAKPOINTS - 0.02}px)`;
-
-/** body 依 **…** 切段：偶數段一般文字、奇數段重點 */
-const bodyParts = computed(() => props.copy.body.split(/\*\*(.+?)\*\*/));
 
 const { locale } = useI18n();
 
@@ -219,12 +215,7 @@ onBeforeUnmount(() => {
             <h3 class="case-story__heading">
               <span v-for="l in copy.title" :key="l">{{ l }}</span>
             </h3>
-            <p class="case-story__body">
-              <template v-for="(part, i) in bodyParts" :key="i">
-                <strong v-if="i % 2" class="case-story__em">{{ part }}</strong>
-                <template v-else>{{ part }}</template>
-              </template>
-            </p>
+            <p class="case-story__body">{{ copy.body }}</p>
           </div>
           <picture ref="countEl" class="case-story__count" :class="{ 'case-story__count--shown': countShown[0] }">
             <!--

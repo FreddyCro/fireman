@@ -28,10 +28,10 @@ $red: #ca2528;
     --finale-out: 0;
     --finale-in: 0;
     margin-top: calc(min(100%, var(--max-mob)) * var(--overlap-mob) * -1);
-    // 拼貼鬆開後，導購（以最後一張照片中心置中）下方至少留半個畫面
-    margin-bottom: max(0px, stable-svh(50) - var(--gear-below));
 
     @include rwd-min('tablet') {
+      // 拼貼鬆開後，導購（以最後一張照片中心置中）下方至少留半個畫面；mob 的導購在畫面中央、拼貼底貼齊畫面底，本來就有
+      margin-bottom: max(0px, stable-svh(50) - var(--gear-below));
       margin-top: calc(min(100%, var(--max-pad)) * var(--overlap-pad) * -1);
     }
 
@@ -46,17 +46,20 @@ $red: #ca2528;
     }
   }
 
-  // --gear-c 由 Ending.vue 量測，JS 執行前不 sticky
+  // --stick-h（拼貼高＋最後一張的圖說高與留白）、--gear-c（最後一張照片的中心）由 Ending.vue 量測，JS 執行前不 sticky。
+  // mob：最後一張照片（含圖說）貼齊畫面底部定住，下方不露黑（設計師回饋 12/24）；用 vh（工具列收起時的高度），
+  // 往下捲時工具列是收起的，用 svh 會在底部多露一條。pad、pc：照片中心對畫面中線。
   &__collage {
     position: sticky;
-    top: calc(50vh - var(--gear-c));
-    top: calc(50svh - var(--gear-c));
+    top: calc(100vh - var(--stick-h));
     width: 100%;
     max-width: var(--max-mob);
     margin: 0 auto;
     aspect-ratio: var(--ratio-mob);
 
     @include rwd-min('tablet') {
+      top: calc(50vh - var(--gear-c));
+      top: calc(50svh - var(--gear-c));
       max-width: var(--max-pad);
       aspect-ratio: var(--ratio-pad);
     }
@@ -174,10 +177,12 @@ $red: #ca2528;
     opacity: calc(1 - var(--finale-out));
   }
 
-  // 以最後一張照片的中心置中：高度 0 讓內容上下等量溢出，不用 transform
+  // pad、pc 以最後一張照片的中心置中；mob 照片貼齊畫面底部，導購另外算到畫面中央（減掉定住時的 top）。
+  // 高度 0 讓內容上下等量溢出，不用 transform
   &__support {
     position: absolute;
-    top: var(--support-top-mob);
+    top: calc(var(--stick-h) - 50vh);
+    top: calc(var(--stick-h) - 100vh + 50svh);
     left: 50%;
     display: flex;
     flex-direction: column;

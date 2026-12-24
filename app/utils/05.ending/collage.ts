@@ -22,7 +22,12 @@ export const HERO = { id: 'hero', src: '/img/ending/hero.png', w: 1280, h: 519, 
  * 左內距：pc／pad 照稿逐張給（CollagePhoto.captionPad，多半 0、少數 6，貼齊視窗左緣的蘆洲 16「不貼邊」）；
  * mob 照片全是滿版、左緣就是視窗邊，一律用 mobPad（比照蘆洲的 16）。
  */
-export const CAPTION = { lineHeight: 20, mobPad: 16 };
+export const CAPTION = {
+  lineHeight: 20,
+  mobPad: 16,
+  /** mob 最後一張照片停在畫面底部時，圖說下方的留白（px，設計師回饋 12/24）；照片之間的間距不變 */
+  mobBelow: 8,
+};
 
 /**
  * 大圖縮小定位的捲動區間（ScrollTrigger 以空位 `.sec-ending__hero` 為 trigger）：
