@@ -146,9 +146,16 @@ let ctx: gsap.Context | null = null;
 const fireVideo = ref<HTMLVideoElement | null>(null);
 let fireIo: IntersectionObserver | null = null;
 let fireMotion = false;
+/**
+ * 播放被拒（iPhone 低耗電模式會擋所有自動播放，靜音也擋；或影片載入失敗）：改放成形火球的靜態圖。
+ * 不能用 poster：currentTime 一動過 poster 就不再顯示，影片停在全黑的第 0 格＝看不到火（設計師回饋 12/24，iPhone 13 mini）。
+ * 離開導購就收掉，下次進來再試播一次
+ */
+const fireBlocked = ref(false);
 function playFire(show: boolean) {
   const v = fireVideo.value;
   if (!v || !fireMotion) return;
+  fireBlocked.value = false;
   if (show) {
     const token = revealGate.arm();
     v.currentTime = 0;
@@ -156,7 +163,12 @@ function playFire(show: boolean) {
     void v
       .play()
       .then(() => revealGate.started(token))
-      .catch(() => {});
+      .catch((e: unknown) => {
+        // AbortError＝還沒開始播就被 pause()（往回捲、離開視窗），不是被擋
+        if (!finaleSupport.value || (e as DOMException)?.name === 'AbortError') return;
+        fireBlocked.value = true;
+        revealGate.started(token);
+      });
   } else {
     v.pause();
     v.currentTime = 0;
@@ -365,6 +377,7 @@ onBeforeUnmount(() => {
 
         <div class="sec-ending__support" :aria-hidden="!finaleSupport" :style="supportStyle">
           <video
+            v-show="!fireBlocked"
             ref="fireVideo"
             class="sec-ending__fire"
             :src="assetUrl(`${FIRE_LOOP.src}.mp4`)"
@@ -376,6 +389,14 @@ onBeforeUnmount(() => {
             playsinline
             preload="metadata"
             @ended="onFireEnded"
+          />
+          <img
+            v-if="fireBlocked"
+            class="sec-ending__fire sec-ending__fire--still"
+            :src="assetUrl(`${FIRE_LOOP.src}.jpg`)"
+            :width="FIRE_LOOP.w"
+            :height="FIRE_LOOP.h"
+            :alt="str.fireAlt"
           />
           <h2 class="sec-ending__title">{{ str.support.title }}</h2>
           <p class="sec-ending__body">{{ str.support.body }}</p>

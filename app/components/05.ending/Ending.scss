@@ -4,6 +4,12 @@ $red: #ca2528;
 // 火焰縮成 0.8 倍、文字行高與間距收緊，整組（含火焰）約 407 高。中文較短放得下，不縮。
 $small-phone: 360px;
 
+@keyframes sec-ending-fire-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .sec-ending {
   position: relative; // 量大圖定位起點用的 offsetParent
   padding-bottom: 80px;
@@ -274,6 +280,11 @@ $small-phone: 360px;
         width: 208px;
         margin: -152px 0 -15px;
       }
+    }
+
+    // 影片播放被擋（iPhone 低耗電模式）時頂替的靜態火球：大小、位置同影片，淡入代替點火
+    &--still {
+      animation: sec-ending-fire-in 0.6s ease-out;
     }
 
     // 減少動態：不播影片，封面圖跟著捲動淡入
