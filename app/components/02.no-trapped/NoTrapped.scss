@@ -51,10 +51,12 @@ $small-phone: 360px;
     letter-spacing: 0;
     color: $text;
 
+    // 中文 PC／PAD 置中（1224 設計師回饋「折行、置中」），斷行見 __intro-line
     &:not(:lang(en)) {
       @include rwd-min('tablet') {
         font-size: 36px;
         line-height: 60px;
+        text-align: center;
       }
 
       @include rwd-min('pc') {
@@ -72,6 +74,16 @@ $small-phone: 360px;
         margin-bottom: 28px;
         font-size: 54px;
         line-height: 64px;
+      }
+    }
+  }
+
+  // 副標以空格分的段（元件拆的）。中文 PC／PAD 每段一行（「10年27人殉職火場／火場救災致命環節」）；
+  // mob、英文維持行內，照一般換行
+  &__intro-line {
+    &:not(:lang(en)) {
+      @include rwd-min('tablet') {
+        display: block;
       }
     }
   }

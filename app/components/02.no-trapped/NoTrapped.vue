@@ -13,6 +13,10 @@ const str = useCopy().noTrapped;
 // 版面（CASES）與文案以 id 對應
 const caseCopy = (id: string) => str.cases[id as keyof typeof str.cases];
 
+// 副標依空格拆段：中文 PC／PAD 每段一行、置中（1224 設計師回饋「折行、置中」，見 NoTrapped.scss __intro-line）；
+// mob 與英文仍是一般行內文字，段之間補回空格
+const introTitleLines = str.intro.title.split(" ");
+
 const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
   src,
   alt: str.meifu.alt[i] ?? "",
@@ -23,7 +27,11 @@ const meifuPhotos = MEIFU_PHOTOS.map((src, i) => ({
   <section id="no-trapped" class="sec-no-trapped">
     <PinText>
       <header class="sec-no-trapped__intro">
-        <h2 class="sec-no-trapped__intro-title">{{ str.intro.title }}</h2>
+        <h2 class="sec-no-trapped__intro-title">
+          <template v-for="(line, i) in introTitleLines" :key="i"
+            >{{ i ? " " : "" }}<span class="sec-no-trapped__intro-line">{{ line }}</span></template
+          >
+        </h2>
         <p class="sec-no-trapped__intro-lead">{{ str.intro.lead }}</p>
       </header>
     </PinText>
