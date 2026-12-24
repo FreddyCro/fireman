@@ -11,6 +11,8 @@ import {
   FIRE_LOOP,
   HERO,
   HERO_DOCK,
+  heroCaptionCover,
+  heroCaptionX,
   heroDockStartLine,
   LAYOUTS,
   PHOTOS,
@@ -89,6 +91,7 @@ const trackStyle = {
 
 const root = ref<HTMLElement | null>(null);
 const heroSpacer = ref<HTMLElement | null>(null);
+const heroCaptionEl = ref<HTMLElement | null>(null);
 const track = ref<HTMLElement | null>(null);
 const collage = ref<HTMLElement | null>(null);
 const hero = ref<HTMLElement | null>(null);
@@ -225,6 +228,18 @@ onMounted(() => {
       scale: sp.offsetWidth / h.offsetWidth,
     };
   };
+  // 圖說跟著大圖左緣移動（見 collage.ts heroCaptionX）；英文沒有圖說
+  const moveCaption = (self: ScrollTrigger) => {
+    const el = heroCaptionEl.value;
+    if (!el) return;
+    const layout = LAYOUTS[getDeviceTypeByResolution()];
+    const left = c.offsetLeft - heroSpacer.value!.offsetLeft;
+    const k = c.offsetWidth / layout.frame.w;
+    const px = (x: number) => left + (x - layout.frame.x) * k;
+    const cover = heroCaptionCover(layout);
+    const heroEnd = px(layout.stack.find((r) => r.id === HERO.id)!.x);
+    gsap.set(el, { x: heroCaptionX(self.progress, heroEnd, cover && { left: px(cover.x), right: px(cover.x + cover.w) }) });
+  };
   dockSt = gsap.fromTo(
     hero.value,
     { x: () => dockFrom().x, y: () => dockFrom().y, scale: () => dockFrom().scale },
@@ -240,6 +255,8 @@ onMounted(() => {
         end: `bottom ${HERO_DOCK.endLine * 100}%`,
         scrub: true,
         invalidateOnRefresh: true,
+        onUpdate: moveCaption,
+        onRefresh: moveCaption,
       },
     },
   ).scrollTrigger!;
@@ -304,9 +321,9 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="ending" ref="root" class="sec-ending" :style="rootStyle">
-    <!-- 大圖的圖說放在空位（滿版大圖）左下方：大圖本身會縮放，放在 figure 裡字會跟著縮 -->
+    <!-- 大圖的圖說放在空位（滿版大圖）左下方：大圖本身會縮放，放在 figure 裡字會跟著縮；大圖縮小時由 moveCaption 帶著移動 -->
     <div ref="heroSpacer" class="sec-ending__hero">
-      <p v-if="heroCaption" class="sec-ending__caption">{{ heroCaption }}</p>
+      <p v-if="heroCaption" ref="heroCaptionEl" class="sec-ending__caption">{{ heroCaption }}</p>
     </div>
 
     <div ref="track" class="sec-ending__track" :class="{ 'sec-ending__track--support': finaleSupport, 'sec-ending__track--text': finaleSupport && textShown }" :style="trackStyle">

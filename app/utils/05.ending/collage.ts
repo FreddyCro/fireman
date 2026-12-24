@@ -182,6 +182,29 @@ export interface CollageLayout {
 
 export type Breakpoint = 'mob' | 'pad' | 'pc';
 
+/** 縮小後壓在大圖左下角上面的照片（pc、pad 是 search）；沒有就是 undefined */
+export function heroCaptionCover({ stack }: CollageLayout): CollageRect | undefined {
+  const i = stack.findIndex((r) => r.id === HERO.id);
+  const { x, y, h } = stack[i]!;
+  const bottom = y + h;
+  return stack.slice(i + 1).find((r) => r.x <= x && x < r.x + r.w && r.y <= bottom && bottom < r.y + r.h);
+}
+
+/**
+ * 大圖圖說隨縮小進度 p（0～1）往右移的距離（px，設計師回饋 12/24「大圖縮小時，圖說要跟著移動」）：
+ * 緊跟大圖左緣（縮小前後大圖下緣在同一高度，只需要水平移動）。
+ * 縮完時大圖左下角壓在 search 底下，停在那裡會看不到字；所以圖說左緣碰到 search（已經在它底下）之後走快一點，
+ * 從右側出來，縮完停在 search 右邊 HERO_CAPTION_GAP、大圖下緣。
+ * heroEnd＝縮完的大圖左緣，cover＝heroCaptionCover 的左右緣，都從空位左緣算起。
+ */
+export function heroCaptionX(p: number, heroEnd: number, cover?: { left: number; right: number }): number {
+  if (!cover || cover.left >= heroEnd) return heroEnd * p;
+  const hit = cover.left / heroEnd;
+  if (p <= hit) return heroEnd * p;
+  return cover.left + ((cover.right + HERO_CAPTION_GAP - cover.left) * (p - hit)) / (1 - hit);
+}
+export const HERO_CAPTION_GAP = 6;
+
 export const LAYOUTS: Record<Breakpoint, CollageLayout> = {
   // mob 大圖不縮，照片滿版往下排
   mob: {
