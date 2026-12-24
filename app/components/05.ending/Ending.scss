@@ -79,6 +79,8 @@ $small-phone: 360px;
     }
   }
 
+  // 高度照版位直接給（和 top 同一個基準），不用 aspect-ratio：aspect-ratio 的框會被內容撐高，
+  // iPhone SE 的 Safari 把蘆洲那張撐高約 6px，圖說被下一張照片蓋住（設計師回饋 12/24）
   &__photo {
     position: absolute;
     top: var(--t-mob);
@@ -86,8 +88,8 @@ $small-phone: 360px;
     z-index: var(--z-mob);
     display: var(--d-mob);
     width: var(--w-mob);
+    height: var(--h-mob);
     margin: 0;
-    aspect-ratio: var(--ar-mob);
     opacity: 0;
     transition: opacity 1s ease-out;
 
@@ -97,7 +99,7 @@ $small-phone: 360px;
       z-index: var(--z-pad);
       display: var(--d-pad);
       width: var(--w-pad);
-      aspect-ratio: var(--ar-pad);
+      height: var(--h-pad);
     }
 
     @include rwd-min('pc') {
@@ -106,7 +108,7 @@ $small-phone: 360px;
       z-index: var(--z-pc);
       display: var(--d-pc);
       width: var(--w-pc);
-      aspect-ratio: var(--ar-pc);
+      height: var(--h-pc);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -126,10 +128,11 @@ $small-phone: 360px;
     will-change: transform;
   }
 
-  // 照片的 <picture>
+  // 照片的 <picture>：鋪滿框、不參與框的高度
   &__photo-clip {
+    position: absolute;
+    inset: 0;
     display: block;
-    height: 100%;
 
     > source {
       display: none;

@@ -51,7 +51,7 @@ const photoVars = (id: string) => {
     vars[`--l-${bp}`] = pct(r.x - frame.x, frame.w);
     vars[`--t-${bp}`] = pct(r.y - frame.y, frame.h);
     vars[`--w-${bp}`] = pct(r.w, frame.w);
-    vars[`--ar-${bp}`] = `${r.w} / ${r.h}`;
+    vars[`--h-${bp}`] = pct(r.h, frame.h);
     vars[`--z-${bp}`] = i + 1;
   }
   return vars;

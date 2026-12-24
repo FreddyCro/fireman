@@ -60,4 +60,14 @@ describe('尾聲照片圖說', () => {
       }
     }
   });
+
+  // 設計師回饋（12/24）iPhone SE：蘆洲那張在 Safari 被內容撐高，圖說往下掉、被下一張蓋住
+  it('照片框高照版位給，不會被內容撐高', () => {
+    const read = (f: string) => readFileSync(resolve(__dirname, '../app/components/05.ending', f), 'utf8').replaceAll('\r\n', '\n');
+    const photo = read('Ending.scss').match(/\n {2}&__photo \{[\s\S]*?\n {2}\}/)![0];
+    for (const bp of ['mob', 'pad', 'pc']) expect(photo).toContain(`height: var(--h-${bp});`);
+    expect(photo).not.toContain('aspect-ratio');
+    expect(read('Ending.scss')).toMatch(/&__photo-clip \{\n\s*position: absolute;\n\s*inset: 0;/);
+    expect(read('Ending.vue')).toContain('vars[`--h-${bp}`] = pct(r.h, frame.h);');
+  });
 });
