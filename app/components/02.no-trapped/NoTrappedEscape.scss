@@ -4,7 +4,7 @@
 // 三載具同字級（Pad、Mob 稿量起來也是 18/40）。位置：PC 與 Pad 有稿的段落由元件依稿給 left／top／width，
 // Pad 沒稿的段落依插畫往上推算（--anchored）；Mob 腳踩水、走廊、逃跑、工廠大火依插畫定位（1223 #136，元件給 top／bottom，
 // 見 escape.ts mobAnchor），其他（Mob）用這裡的預設：上方、左右留邊；Mob 爆炸垂直置中（MOB_story5-6）。
-// 逃跑字幕另外加粗放大（1223 #35，見最下面 __caption--center）。
+// 逃跑字幕另外加粗、字級另訂（1223 #35、1224，見最下面 __caption--center）。
 
 .no-trapped-escape {
   // 滿版：抵銷 .sec-no-trapped 的左右 padding。不寫 margin-top：接在引言後面往上疊（NoTrapped.scss __chain）
@@ -113,32 +113,47 @@
 
   // 滿版逃跑 6-1：Figma「All_story6-*」三載具都是上方置中、黑字。
   // 換行照 Figma（文案裡的 \n，pre-line 讓它生效）
-  // 位置：PC、Pad 由元件依稿給 left／top／width（ESCAPE_CAPTION_PC／ESCAPE_CAPTION_PAD）；Mob 由元件給字底
-  // （Figma MOB 6-1 框頂 50＋兩行 ＝ 設計 y 130，跟著滿版的圖縮放，1223 #136「某些尺寸載具會壓圖」），這裡的 7% 只是預設
-  // 字級：設計師回饋 1223 #35「逃跑字體加粗放大」（All 載具／中&英），照「建議調整後」的標註：
-  // #000、semi bold、字距 5%；PC/PAD 32/54、MOB 24/40。中英文同一套：英文 PC 稿量起來只有 24/40，
-  // 1223 使用者決定照標註（32/54），不照英文稿
+  // 位置：PC、Pad 由元件依稿給 left／top／width（ESCAPE_CAPTION_PC／ESCAPE_CAPTION_PAD；PC 的 top 跟著滿版的圖縮放，
+  // 見 escape.ts ESCAPE_PC_COVER_CUES）；Mob 由元件給字底（Figma MOB 6-1 框頂 50＋兩行 ＝ 設計 y 130，
+  // 跟著滿版的圖縮放，1223 #136「某些尺寸載具會壓圖」），這裡的 7% 只是預設。
+  // 字級：設計師回饋 1224「PC版 逃跑文字位置上移／字級調整」（Figma「消防員殉職-群組編輯1218版」node 5311-453 的標註）：
+  // #000；中文 Noto Sans TC semi bold、PC/PAD 26/44、字距 5%；英文 Noto Sans bold、PC/PAD 24/36、字距 0%。
+  // （取代 1223 #35「逃跑字體加粗放大」中英同一套的 32/54。）Mob 沒有新標註，維持 1223 的 24/40、semi bold、字距 5%
   &__caption--center {
     top: 7%;
     text-align: center;
     white-space: pre-line;
     font-weight: 600;
-    font-size: 32px;
-    line-height: 54px;
+    font-size: 26px;
+    line-height: 44px;
     letter-spacing: 0.05em;
+
+    &:lang(en) {
+      font-weight: 700;
+      font-size: 24px;
+      line-height: 36px;
+      letter-spacing: 0;
+    }
   }
 
   // Pad 跟其他字幕一樣跟著設計畫布縮放（768 寬的設計 px）
   &--pad &__caption--center {
-    font-size: calc(32 / 768 * 100cqw);
-    line-height: calc(54 / 32 * 1em);
+    font-size: calc(26 / 768 * 100cqw);
+    line-height: calc(44 / 26 * 1em);
+
+    &:lang(en) {
+      font-size: calc(24 / 768 * 100cqw);
+      line-height: calc(36 / 24 * 1em);
+    }
   }
 
-  // Mob 中英文都 24/40。逃跑字只有兩行、在白底上方，不需要英文依畫面高度縮行高（上面 --mob :lang(en) 的規則），
-  // 這裡權重一樣高、寫在後面蓋過去
+  // Mob 中英文都 24/40、semi bold、字距 5%（蓋掉上面 PC/PAD 的英文設定）。逃跑字只有兩行、在白底上方，
+  // 不需要英文依畫面高度縮行高（上面 --mob :lang(en) 的規則），這裡權重一樣高、寫在後面蓋過去
   &--mob &__caption--center,
   &--mob &__caption--center:lang(en) {
+    font-weight: 600;
     font-size: 24px;
     line-height: 40px;
+    letter-spacing: 0.05em;
   }
 }

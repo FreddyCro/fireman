@@ -149,10 +149,12 @@ type CaptionBox = [number, number, number];
  * 英文字較多，框的位置、寬度和中文不同；寬度決定換行，英文寬度取「換行和稿一樣」的範圍內
  * （走廊、關門的英文稿是照句子手動斷行，PC 照稿斷行，見 ESCAPE_PC_BREAKS_EN；Pad／Mob 自動換行）。
  * 火燒工廠中文、爆炸中文沿用原本的分鏡位置。
- * 逃跑（中英文置中，見 ESCAPE_CENTER_CUES）：設計師回饋 1223 #35「逃跑字體加粗放大」，字級見 NoTrappedEscape.scss。
- * 框頂照「建議調整後」6-1 的稿：中文 32/54 第一行中心約 y 101 → 74；英文照標註也用 32/54（1223 使用者決定，
- * 英文稿量起來 24/40），一樣兩行，框頂同中文 74。
- * 框寬 560 置中（x 360～920），放得下中文最長一行（32px、字距 5%，「然後連滾帶爬逃出來......」約 372）。
+ * 逃跑（中英文置中，見 ESCAPE_CENTER_CUES）：設計師回饋 1224「PC版 逃跑文字位置上移」，照 Figma
+ * 「消防員殉職-群組編輯1218版」node 5311-453 的 PC（中文）與 PC_4-1（英文）畫格（1280×720，圖滿版）：
+ * 中文 26/44 文字框 x 350、y 88、寬 580.5（靠上對齊）；英文 24/36 文字框 y 88、寬 236 置中（x 521）→ 中英文框頂都是 88，
+ * 框寬 580 置中（x 350～930），放得下中文最長一行（26px、字距 5%）。字級見 NoTrappedEscape.scss。
+ * 逃跑的圖是滿版 cover 舞台，y 88 是量在圖上的位置，所以 PC 的框頂跟著圖縮放（見 ESCAPE_PC_COVER_CUES），
+ * 不是設計畫布的百分比。
  */
 export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>> = {
   zh: {
@@ -163,7 +165,7 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     labels: [152, 174, 303],
     closeDoor: [152, 174, 303],
     explosion: [447, 300, 387],
-    run: [360, 74, 560],
+    run: [350, 88, 580],
     burn: [453, 116, 387],
   },
   en: {
@@ -175,7 +177,7 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
     labels: [136, 163, 444],
     closeDoor: [136, 163, 400],
     explosion: [373, 280, 540],
-    run: [360, 74, 560],
+    run: [350, 88, 580],
     burn: [403, 78, 490],
   },
 };
@@ -183,13 +185,35 @@ export const ESCAPE_CAPTION_PC: Record<EscapeLang, Record<EscapeCue, CaptionBox>
 /**
  * Pad 字幕位置（設計畫布 768×1024），中英文共用（Figma 只有英文的 pad_內文圖）。
  * 水簾洞、腳踩水、爆炸照稿；火燒工廠、走廊、鋼瓶標示、關門、工廠大火字底靠插畫（見 PAD_ANCHOR），
- * 逃跑（上方置中）照 1223「建議調整後」PAD_story6-1（中文 32/54，第一行中心約 y 131 → 框頂 104；英文沒稿，共用），框寬 600 置中
+ * 逃跑（上方置中）照 1224 Figma「消防員殉職-群組編輯1218版」node 5311-453 的兩張 PAD_story6-1：
+ * 中文 26/44 文字框 x 94、y 101、寬 580.5；英文 24/36 文字框 y 101、寬 236 置中 → 中英共用框頂 101，框寬 580 置中（x 94～674）
  */
 export const ESCAPE_CAPTION_PAD: Partial<Record<EscapeCue, CaptionBox>> = {
   stair: [74, 182, 368],
   acid: [136, 170, 486],
   explosion: [164, 409, 440],
-  run: [84, 104, 600],
+  run: [94, 101, 580],
+};
+
+/**
+ * PC 框頂跟著滿版的圖縮放的字幕（設計師回饋 1224「PC版 逃跑文字位置上移」）。
+ * 逃跑 6-1 是 cover: 'stage'（圖蓋滿舞台、置中裁切），但字幕 overlay 是 contain 進舞台、最大 1 倍的設計畫布：
+ * 舞台比 1280×720 大時（例：設計師的 1800×1007 截圖，圖放大 1.4 倍、畫布仍 1280×720 置中），
+ * 照畫布百分比放的字會比圖上的位置低很多（截圖裡第一行中心在畫面 24%，稿是 15%）。
+ * 所以框頂改成「圖上的 y」換算到舞台：舞台 y ＝ 舞台高/2 ＋ (y − 360) × 圖的縮放，圖的縮放 ＝ max(舞台寬/1280, 舞台高/720)，
+ * 再減掉 overlay 的頂（overlay 在舞台裡垂直置中，所以舞台中線 ＝ overlay 的 50cqh）。
+ * 舞台寬用 100vw（舞台滿版，只差捲軸約 15px，縮放誤差約 1%、框頂差 3px 內）、舞台高 100lvh（同 PaperStage）。
+ * 框頂最高到舞台頂往下 ESCAPE_PC_COVER_MIN_TOP，不鑽進 header。水平仍照設計畫布（圖與畫布都水平置中，中線一致）
+ */
+export const ESCAPE_PC_COVER_CUES: EscapeCue[] = ['run'];
+
+/** PC 跟著圖縮放的字幕，框頂離舞台頂至少這麼多（px）：header 高 60，留 8 */
+export const ESCAPE_PC_COVER_MIN_TOP = 68;
+
+/** 圖上的設計 y（1280×720）→ PC overlay 的 top（CSS），見 ESCAPE_PC_COVER_CUES */
+export const escapePcCoverTop = (y: number) => {
+  const { w: W, h: H } = SPEC.pc.design;
+  return `calc(50cqh + max(${ESCAPE_PC_COVER_MIN_TOP}px - 50lvh, (${y} - ${H / 2}) * max(100vw / ${W}, 100lvh / ${H})))`;
 };
 
 interface PadAnchor {
@@ -293,7 +317,7 @@ export const escapeCaptionBelow = (d: EscapeDevice, c: EscapeCue) => d === 'mob'
 
 /**
  * 字幕框換成設計畫布的百分比（overlay 就是看得到的設計畫布）。
- * PC 與 Pad 照稿的段落給 left／top／width；Pad 字底靠插畫的段落（PAD_ANCHOR）給 left／width ＋ top（最小值）＋ bottom，
+ * PC 與 Pad 照稿的段落給 left／top／width（PC 逃跑的 top 跟著滿版的圖縮放，見 ESCAPE_PC_COVER_CUES）；Pad 字底靠插畫的段落（PAD_ANCHOR）給 left／width ＋ top（最小值）＋ bottom，
  * 元件加 --anchored（flex 靠底）；Mob 依插畫定位的段落（mobAnchor）給 top 或 top（最小值）＋ bottom，
  * 其他 Mob 段落回 undefined，用 CSS 預設
  */
@@ -325,7 +349,8 @@ export function escapeCaptionBox(
   const box = d === 'pc' ? ESCAPE_CAPTION_PC[lang][c] : d === 'pad' ? ESCAPE_CAPTION_PAD[c] : undefined;
   if (!box) return undefined;
   const [x, y, w] = box;
-  return { left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, width: `${(w / W) * 100}%` };
+  const top = d === 'pc' && ESCAPE_PC_COVER_CUES.includes(c) ? escapePcCoverTop(y) : `${(y / H) * 100}%`;
+  return { left: `${(x / W) * 100}%`, top, width: `${(w / W) * 100}%` };
 }
 
 type IllustrationRect = { left: number; top: number; width: number };
